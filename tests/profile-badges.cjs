@@ -57,7 +57,7 @@ async function check() {
     await fields.locator('.siteImageField input').fill('/img/jetty.svg')
     await page.locator('.siteApply button.submit').click()
     await page.locator('.profileBadges').first().waitFor({ state: 'hidden' })
-    await page.keyboard.press('Control+s')
+    await page.keyboard.press('ControlOrMeta+s')
     for (let i = 0; i < 60 && !read(file).includes(id); i++) await delay(100)
     const output = read(file)
     for (const part of [

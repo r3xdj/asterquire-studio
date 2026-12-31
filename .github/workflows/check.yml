@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-22.04]
+        os: [windows-latest, ubuntu-22.04, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     env:
@@ -50,6 +50,12 @@ jobs:
         run: npm run test:preview
       - working-directory: studio
         run: node node_modules/electron/install.js
+      - if: runner.os == 'macOS'
+        working-directory: studio
+        run: |
+          node scripts/check-macos.mjs
+          npm run test:desktop
+          node tests/profile-badges.cjs
       - if: runner.os == 'Linux'
         working-directory: studio
         run: |
@@ -61,7 +67,8 @@ jobs:
           npm run test:desktop
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node tests/profile-badges.cjs
-      - working-directory: studio
+      - if: runner.os != 'macOS'
+        working-directory: studio
         run: npm run pack
       - if: always()
         working-directory: studio
