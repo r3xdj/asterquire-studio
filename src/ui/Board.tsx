@@ -746,7 +746,7 @@ function PlanEditor({ base: card, destination, close }: Editor & { close: () => 
           {board && onlyLocal && card.shared && !card.localOnly && (
             <small className="cloudNotice">
               {tr(
-                '下次同步會從其他裝置移除這張卡。本機會保留卡片，先前同步的版本仍在私人庫的 Git 歷史裡。',
+                '這台裝置會停止同步這張卡。遠端和其他裝置上的版本會保留。',
               )}
             </small>
           )}

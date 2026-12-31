@@ -10,6 +10,7 @@ import { useStudio } from './studio'
 import { stages } from '../shared/planning'
 function label(key: string) {
   const names: Record<string, string> = {
+    card: '計畫卡',
     title: '同步名稱',
     caption: '卡片題目',
     memo: '私人備忘',

@@ -58,6 +58,7 @@ import { watch, type FSWatcher } from 'chokidar'
 import { commands, type Input, type Results } from '../shared/api'
 import { practiceRoot, guardPractice } from './practice'
 import { Workspace } from './workspace'
+import { localDraft } from './local-drafts'
 import { inside, storageError, atomic, read, type Vault } from './store'
 import { siteAction, installPreviewNavigation } from './site-frame'
 import { assetFolders } from './asset-folders'
@@ -94,6 +95,7 @@ const games = new PackagePlayer()
 const monitors = new WeakMap<Workspace, Monitor>()
 const reviews = new WeakMap<Workspace, NonNullable<Results['remoteReview']>>()
 let statusScan: ReturnType<BlogGit['status']> | undefined
+let syncingState = false
 let busy = false,
   quitting = false
 const reader: ReaderWindow = new ReaderWindow(
@@ -263,7 +265,7 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
   }
   if (key === 'inspect') return inspectTheme(arg)
   if (key === 'attach') {
-    if (busy) throw Error('目前有其他作業進行中')
+    if (busy || syncingState || statusScan) throw Error('目前有其他作業進行中')
     busy = true
     try {
       return await attach(arg)
@@ -383,49 +385,59 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
     await reader.syncDisplay(win).catch(() => {})
     return
   }
+  if (
+    (busy && ['stateSync', 'backup', 'remoteReview'].includes(key)) ||
+    (syncingState && key === 'stateSync')
+  )
+    throw Error('目前有其他作業進行中')
   if (key === 'stateSync') {
-    const link = stateLink
-    if (!link) throw Error('目前無法同步設定')
-    if (arg.action === 'pair') {
-      const remote = await verify(arg.config.repo).catch(() => {
-        throw Error('無法核實私人設定庫，請檢查名稱、管理權限和 gh 登入')
-      })
-      const response = await dialog.showMessageBox(win, {
-        icon: path.join(__dirname, 'asterquire.png'),
-        type: 'question',
-        title: '配對私人設定庫',
-        message: remote.url,
-        detail:
-          '只同步你選取的項目 · ' +
-          [
-            arg.config.settings && '工作室明暗模式',
-            (arg.config.typography ?? arg.config.settings) && '編輯字級與行距',
-            arg.config.paper && '目前寫作版面',
-            arg.config.presets && '所有具名版面（含名稱）',
-            arg.config.actions && '常用指令',
-            arg.config.layout && '側欄與分類順序',
-            arg.config.plans &&
-              (arg.config.board
-                ? '整個手動看板，含現有與新增的靈感、卡片標題、分類及私人備忘（Git 會保留歷史）'
-                : '指定的計畫卡及選填的同步名稱'),
-            arg.config.pins && '釘選',
-            arg.config.templates && '逐份確認的正文範本',
-          ]
-            .filter(Boolean)
-            .join('、') +
-          '。在開啟及關閉工作區時將自動嘗試更新這個私人庫。',
-        buttons: ['取消', '確認配對'],
-        defaultId: 0,
-        cancelId: 0,
-      })
-      if (response.response !== 1 || link !== stateLink) throw Error('已取消配對')
-      await link.enable(arg.config, remote.id)
+    syncingState = true
+    try {
+      const link = stateLink
+      if (!link) throw Error('目前無法同步設定')
+      if (arg.action === 'pair') {
+        const remote = await verify(arg.config.repo).catch(() => {
+          throw Error('無法核實私人設定庫，請檢查名稱、管理權限和 gh 登入')
+        })
+        const response = await dialog.showMessageBox(win, {
+          icon: path.join(__dirname, 'asterquire.png'),
+          type: 'question',
+          title: '配對私人設定庫',
+          message: remote.url,
+          detail:
+            '只同步你選取的項目 · ' +
+            [
+              arg.config.settings && '工作室明暗模式',
+              (arg.config.typography ?? arg.config.settings) && '編輯字級與行距',
+              arg.config.paper && '目前寫作版面',
+              arg.config.presets && '所有具名版面（含名稱）',
+              arg.config.actions && '常用指令',
+              arg.config.layout && '側欄與分類順序',
+              arg.config.plans &&
+                (arg.config.board
+                  ? '整個手動看板，含現有與新增的靈感、卡片標題、分類及私人備忘（Git 會保留歷史）'
+                  : '指定的計畫卡及選填的同步名稱'),
+              arg.config.pins && '釘選',
+              arg.config.templates && '逐份確認的正文範本',
+            ]
+              .filter(Boolean)
+              .join('、') +
+            '。在開啟及關閉工作區時將自動嘗試更新這個私人庫。',
+          buttons: ['取消', '確認配對'],
+          defaultId: 0,
+          cancelId: 0,
+        })
+        if (response.response !== 1 || link !== stateLink) throw Error('已取消配對')
+        await link.enable(arg.config, remote.id)
+      }
+      if (arg.action === 'template') link.queueTemplate(arg)
+      if (arg.action === 'disable') link.disable()
+      if (arg.action === 'run') await link.run(arg.choices, arg.review)
+      if (stateLink !== link) throw Error('工作區已切換')
+      return { status: link.status(), prefs: w.store.load('prefs.json', {}) }
+    } finally {
+      syncingState = false
     }
-    if (arg.action === 'template') link.queueTemplate(arg)
-    if (arg.action === 'disable') link.disable()
-    if (arg.action === 'run') await link.run(arg.choices, arg.review)
-    if (stateLink !== link) throw Error('工作區已切換')
-    return { status: link.status(), prefs: w.store.load('prefs.json', {}) }
   }
   if (key === 'backup') return w.backup(arg)
   if (key === 'exportTemplates') {
@@ -445,7 +457,7 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
       .map((tx) => ({ id: tx.id, label: tx.label, paths: tx.files.map((f) => f.path) }))
   if (key === 'remoteReview') {
     if (!w.info.git) throw Error('尚未連接 Git')
-    const review = await new BlogGit(w.root).review()
+    const review = await new BlogGit(w.root, w.store).review()
     if (w !== workspace) throw Error('工作區已切換')
     if (review) reviews.set(w, review)
     else reviews.delete(w)
@@ -454,7 +466,7 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
   if (key === 'remotePatch') {
     const review = reviews.get(w)
     if (!review || review.tip !== arg.tip) throw Error('請重新檢視遠端差異')
-    const result = await new BlogGit(w.root).remotePatch(review, arg.path)
+    const result = await new BlogGit(w.root, w.store).remotePatch(review, arg.path)
     if (w !== workspace) throw Error('工作區已切換')
     return result
   }
@@ -466,13 +478,13 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
   }
   if (key === 'incoming') {
     if (!w.info.git) return null
-    const update = await new BlogGit(w.root).incoming()
+    const update = await new BlogGit(w.root, w.store).incoming()
     return w === workspace ? update : null
   }
   if (key === 'monitor') {
     if (!w.info.git) throw Error('尚未連接 Git')
     monitors.delete(w)
-    const report = await new BlogGit(w.root).monitor()
+    const report = await new BlogGit(w.root, w.store).monitor()
     if (w !== workspace) throw Error('工作區已切換')
     monitors.set(w, report)
     return report
@@ -498,6 +510,19 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
   if (key === 'keepCopy') return w.keepCopy(arg.path, arg.raw)
   // The initial background status can overlap the first editor command.
   // Only wait for this read, never enqueue work behind a Git mutation or build.
+  if (key === 'git' && arg.operation === 'status') {
+    if (!w.info.git) throw Error('尚未連接 Git')
+    if (busy) throw Error('正在處理 Git 或建置，請稍候')
+    if (statusScan) return statusScan
+    const scan = (statusScan = new BlogGit(w.root, w.store).status())
+    try {
+      const state = await scan
+      if (workspace !== w) throw Error('工作區已切換')
+      return state
+    } finally {
+      if (statusScan === scan) statusScan = undefined
+    }
+  }
   if (statusScan) {
     await statusScan.catch(() => undefined)
     if (w !== workspace) throw Error('工作區已切換')
@@ -516,6 +541,8 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
   switch (key) {
     case 'writeFont':
       return writeWebFont(w.store, Buffer.from(arg, 'base64'))
+    case 'localDraft':
+      return localDraft(w, arg)
     case 'readFont': {
       const file = w.store.file('assets/fonts/' + arg)
       if (fs.statSync(file).size > 12582912) throw Error('字型過大')
@@ -644,15 +671,20 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
       if (!w.info.git) throw Error('尚未連接 Git')
       busy = true
       try {
-        return await new BlogGit(w.root).undo(w.store, arg.path, arg.token)
+        return await new BlogGit(w.root, w.store).undo(w.store, arg.path, arg.token)
       } finally {
         busy = false
       }
     }
+    case 'commitScope':
+    case 'sourceScope':
+    case 'stickyResolution':
     case 'rewritePlan':
     case 'rewrite':
     case 'check':
     case 'git':
+      if (syncingState && ['git', 'rewrite', 'stickyResolution'].includes(key))
+        throw Error('請等目前的設定同步結束')
       busy = true
       try {
         if (
@@ -663,7 +695,31 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
           reader.close()
         if (key === 'check') return await preview.check()
         if (!w.info.git) throw Error('尚未連接 Git')
-        if (key === 'rewritePlan') return await new BlogGit(w.root).rewritePlan()
+        const source = new BlogGit(w.root, w.store)
+        if (key === 'sourceScope') return await source.sourceScope(arg)
+        if (key === 'commitScope') return await source.commitScope(arg.files)
+        if (key === 'stickyResolution') {
+          if (arg.token) {
+            preview.stop()
+            reader.close()
+          }
+          return await source.resolveStickies(arg)
+        }
+        if (key === 'git' && arg.operation === 'pull') {
+          const review = reviews.get(w)
+          if (
+            !review ||
+            review.dirty ||
+            review.access !== arg.expectedAccess ||
+            review.head !== arg.expectedHead ||
+            review.remote !== arg.expectedRemote ||
+            review.tip !== arg.expectedTip
+          )
+            throw Error('請重新檢視遠端差異')
+          reviews.delete(w)
+          w.authorize()
+        }
+        if (key === 'rewritePlan') return await new BlogGit(w.root, w.store).rewritePlan()
         if (key === 'rewrite') {
           const prompt = await dialog.showMessageBox(win, {
             icon: path.join(__dirname, 'asterquire.png'),
@@ -685,22 +741,14 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
           })
           if (prompt.response !== 1) throw Error('已取消覆寫')
           w.authorize()
-          return await new BlogGit(w.root).overwrite(arg)
+          return await new BlogGit(w.root, w.store).overwrite(arg)
         }
         if (arg.operation === 'commit') {
           const issue = audit(w).issues.find((i) => i.blocking && arg.files?.includes(i.path))
           if (issue) throw Error('請先修正 ' + issue.path + ' · ' + issue.message)
         }
-        if (arg.operation === 'status') {
-          statusScan = new BlogGit(w.root).status()
-          try {
-            return await statusScan
-          } finally {
-            statusScan = undefined
-          }
-        }
         if (!['status', 'diff'].includes(arg.operation)) preview.stop()
-        return await new BlogGit(w.root).act(arg)
+        return await new BlogGit(w.root, w.store).act(arg)
       } finally {
         busy = false
       }
@@ -775,7 +823,7 @@ if (!app.requestSingleInstanceLock()) {
         throw Error('拒絕不受信任的呼叫')
       if (k === 'quit') {
         if (statusScan) await statusScan.catch(() => undefined)
-        if (!busy) {
+        if (!busy && !syncingState) {
           quitting = true
           win.close()
         } else throw Error('作業進行中')

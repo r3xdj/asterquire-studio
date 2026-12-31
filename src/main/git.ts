@@ -1,3 +1,15 @@
+import { mergeStickies } from '../shared/sticky-merge'
+import {
+  deviceScope,
+  requireScope,
+  requireDownload,
+  unverified,
+  scopeChanged,
+  scopeReport,
+  saveScope,
+  selectionStamp,
+} from './source-sync'
+import { checkProtectedTree, sensitiveHistory, checkGroup, classifySelection } from './sensitive-files'
 import { gitEnvironment } from './git-env'
 import { displayRemote, githubName, inspectAccess, requirePushAccess } from './git-access'
 import { commitIdentity, unavailable } from './startup'
@@ -30,7 +42,11 @@ function commitSummaries(log: string) {
   return commits
 }
 export class BlogGit {
-  constructor(readonly root: string) {}
+  constructor(
+    readonly root: string,
+    private readonly store?: Store,
+    private readonly inspect = inspectAccess,
+  ) {}
   private async run(args: string[], mode?: 'probe' | 'preview') {
     const pushReport = args[0] === 'push' && args[1] === '--porcelain'
     try {
@@ -46,7 +62,6 @@ export class BlogGit {
             'core.fsmonitor=false',
             // Preview and startup must not prompt to unlock the desktop keyring.
             ...(mode ? ['-c', 'credential.interactive=false'] : []),
-            ...(mode && process.platform === 'linux' ? ['-c', 'credential.helper='] : []),
             ...args,
           ],
           {
@@ -89,7 +104,7 @@ export class BlogGit {
           err.stdout || '',
         )
       )
-        throw Error('遠端 main 有新提交。請先查看遠端差異，再 Pull --rebase 後重新推送。')
+        throw Error('遠端 main 有新提交。請先查看遠端差異，整合變更後再重新推送。')
       // --no-index uses 1 to indicate an ordinary difference.
       if (args[0] === 'diff' && args[1] === '--no-index' && err.code === 1 && err.stdout)
         return err.stdout
@@ -130,6 +145,9 @@ export class BlogGit {
     const { head, remote, dirty, tip, known } = update
     // Explicit review downloads only the missing objects. No destination ref,
     // tracking updates, tags or FETCH_HEAD until the user approves the pull.
+    const start = await this.inspect(this.root)
+    if (start.tip !== tip || start.remote !== remote || start.head !== head) throw Error(scopeChanged)
+    requireDownload(start, this.store)
     if (!known)
       await this.run(
         [
@@ -171,7 +189,26 @@ export class BlogGit {
         removed: hidden ? 0 : Number(b) || 0,
       })
     }
-    return { head, remote, dirty, tip, base, count: Number(total), commits, files }
+    const end = await this.inspect(this.root)
+    requireDownload(end, this.store)
+    if (
+      end.tip !== tip ||
+      end.head !== head ||
+      end.remote !== remote ||
+      deviceScope(start).binding !== deviceScope(end).binding
+    )
+      throw Error(scopeChanged)
+    return {
+      access: end.fingerprint,
+      head,
+      remote,
+      dirty,
+      tip,
+      base,
+      count: Number(total),
+      commits,
+      files,
+    }
   }
   async remotePatch(review: RemoteReview, file: string): Promise<Results['remotePatch']> {
     const change = review.files.find((f) => f.path === file)
@@ -202,41 +239,141 @@ export class BlogGit {
       return { large: true }
     return { patch }
   }
-  private async pushTarget(protectedEdit = false, revision = 'HEAD', approvedUrl?: string) {
-    const url = (await this.run(['remote', 'get-url', '--push', '--all', 'origin'])).trim()
-    const fetch = (await this.run(['remote', 'get-url', '--all', 'origin'])).trim()
-    if (!url || url !== fetch || url.includes('\n')) throw Error('遠端推送與抓取位置不同，已停止')
-    if (approvedUrl !== undefined && approvedUrl !== url) throw Error('本機提交或遠端已變更，請重新核對')
-    if (
-      protectedEdit ||
-      (
-        await this.run([
-          'log',
-          '--full-history',
-          '-1',
-          '--format=%H',
-          revision,
-          '--',
-          'source/_protected/',
-          'source/_drafts/',
-        ])
-      ).trim()
-    ) {
-      const repo = githubName(url)
-      if (!repo) throw Error('無法驗證私人遠端')
-      const result = await run('gh', ['repo', 'view', repo, '--json', 'visibility,nameWithOwner'], {
-        timeout: 15000,
-        windowsHide: true,
-        env: { ...process.env, GH_HOST: 'github.com', GH_PROMPT_DISABLED: '1' },
-      }).catch(() => {
-        throw Error('請先核實私人庫與 gh 登入')
-      })
-      const info = JSON.parse(result.stdout)
-      if (info.visibility !== 'PRIVATE' || info.nameWithOwner.toLowerCase() !== repo.toLowerCase())
-        throw Error('含上鎖內容或草稿的歷史只能送到已核實的私人 Blog')
+  private assertCleanBuffers() {
+    this.store?.assertSettled()
+    if (Object.keys(this.store?.load('buffers.json', {}) ?? {}).length)
+      throw Error('請先處理未存稿與復原緩衝，再套用遠端變更。')
+  }
+  async sourceScope(arg: Input['sourceScope']): Promise<Results['sourceScope']> {
+    const store = this.store
+    if (!store) throw Error(scopeChanged)
+    const state = await this.status()
+    const access = await this.inspect(this.root)
+    const report = await scopeReport(this.root, access, store)
+    if (arg.action === 'review') return report
+    if (arg.action === 'save') saveScope(store, access, report, arg.expected, arg.scope)
+    else {
+      if (
+        report.fingerprint !== arg.expected ||
+        state.branch !== 'main' ||
+        state.inProgress ||
+        state.rebasing ||
+        new Set(arg.files).size !== arg.files.length ||
+        arg.files.some(
+          (name) =>
+            !report.files.some((f) => f.path === name && f.ignored && !f.tracked && !f.committed),
+        )
+      )
+        throw Error(scopeChanged)
+      const flags = await classifySelection(this.root, arg.files)
+      requireScope(access, flags, store)
+      for (const f of arg.files) {
+        if (
+          !fs.lstatSync(inside(this.root, f)).isFile() ||
+          /(^|\/)(?:\.env(?:\.|$)|node_modules\/|dist\/)/i.test(f)
+        )
+          throw Error(scopeChanged)
+      }
+      store.assertSettled()
+      // Record only the user's paths without staging content or editing ignore rules.
+      await this.run(['add', '--intent-to-add', '--force', '--', ...arg.files])
     }
-    if ((await this.run(['remote', 'get-url', '--push', '--all', 'origin'])).trim() !== url)
-      throw Error('本機提交或遠端已變更，請重新核對')
+    return scopeReport(this.root, access, store)
+  }
+  async commitScope(files: string[]): Promise<Results['commitScope']> {
+    await checkGroup(this.root, files)
+    const flags = await classifySelection(this.root, files)
+    if (!flags.drafts && !flags.locked && !flags.stickyDrafts) return null
+    const access = await this.inspect(this.root)
+    requireScope(access, flags, this.store)
+    if (!this.store) throw Error(scopeChanged)
+    const report = await scopeReport(this.root, access, this.store)
+    const untracked = report.files
+      .filter((f) => files.includes(f.path) && !f.committed)
+      .map((f) => f.path)
+    return { ...flags, stamp: selectionStamp(this.root, files, report), untracked }
+  }
+  private async pushTarget(revision: string, approved: Awaited<ReturnType<typeof inspectAccess>>) {
+    const history = await sensitiveHistory(this.root, revision)
+    const outgoing = approved.tip
+      ? await sensitiveHistory(this.root, approved.tip + '..' + revision)
+      : history
+    if (outgoing.locked) await checkProtectedTree(this.root, revision)
+    const access = await this.inspect(this.root)
+    if (!access.same || access.fingerprint !== approved.fingerprint) throw Error(scopeChanged)
+    if (Object.values(history).some(Boolean) && !deviceScope(access, this.store).eligible)
+      throw Error(unverified)
+    requireScope(access, outgoing, this.store)
+    this.store?.assertSettled()
+  }
+  private async guardIgnored(head: string, tip: string) {
+    // Check both prefix directions (a directory may become a file and vice versa).
+    const paths = (s: string) => s.split('\0').filter(Boolean)
+    const normalize = (s: string) => s.normalize('NFC').toLowerCase()
+    const changes = paths(
+      await this.run([
+        'diff',
+        '--name-only',
+        '--no-renames',
+        '--diff-filter=ACMT',
+        '-z',
+        head,
+        tip,
+        '--',
+      ]),
+    )
+    const parents = (p: string) =>
+      p
+        .split('/')
+        .slice(1)
+        .map((_, i) =>
+          p
+            .split('/')
+            .slice(0, i + 1)
+            .join('/'),
+        )
+    const targets = new Set(changes.map(normalize)),
+      dirs = new Set([...targets].flatMap(parents))
+    const roots = [...new Set(changes.map((p) => p.split('/')[0]))]
+    if (!roots.length) return
+    const ignored = paths(
+      await this.run(['ls-files', '--others', '--ignored', '--exclude-standard', '-z', '--', ...roots]),
+    ).map(normalize)
+    if (
+      ignored.some(
+        (p) => targets.has(p) || dirs.has(p) || parents(p).some((parent) => targets.has(parent)),
+      )
+    )
+      throw Error('遠端路徑與本機忽略檔案衝突，請先另存副本。')
+  }
+  async resolveStickies(input: Input['stickyResolution']): Promise<Results['stickyResolution']> {
+    this.assertCleanBuffers()
+    const file = 'source/stickies/stickies.yml'
+    const target = inside(this.root, file)
+    const status = await this.status()
+    const stages = () => this.run(['ls-files', '-u', '-z', '--', file])
+    const index = await stages()
+    const ids = index
+      .split('\0')
+      .filter(Boolean)
+      .map((line, i) => new RegExp('^100644 ([a-f0-9]{40,64}) ' + (i + 1) + '\\t').exec(line)?.[1])
+    if (ids.length !== 3 || ids.some((id) => !id)) throw Error('便利貼需要完整的三方衝突紀錄。')
+    const before = version(target)
+    const token = hash(
+      JSON.stringify([index, before, status.rebasing, await this.run(['rev-parse', 'HEAD'])]),
+    )
+    const [base, ours, theirs] = await Promise.all(ids.map((id) => this.run(['cat-file', 'blob', id!])))
+    const [local, remote] = status.rebasing ? [theirs, ours] : [ours, theirs]
+    const result = mergeStickies(base, local, remote, input.choices)
+    if (input.token !== undefined) {
+      if (!this.store || token !== input.token || result.conflicts.length || index !== (await stages()))
+        throw Error(scopeChanged)
+      this.assertCleanBuffers()
+      this.store.commit('合併便利貼', [{ path: file, before, bytes: Buffer.from(result.raw) }])
+      if (version(target) !== hash(result.raw) || index !== (await stages())) throw Error(scopeChanged)
+      await this.run(['add', '--', file])
+    }
+    return { token, conflicts: result.conflicts }
   }
   async monitor() {
     const remote = (await this.status()).remote
@@ -251,11 +388,18 @@ export class BlogGit {
     const pushUrl = (await this.run(['remote', 'get-url', '--push', '--all', 'origin'])).trim()
     const fetchUrl = (await this.run(['remote', 'get-url', 'origin'])).trim()
     if (pushUrl !== fetchUrl || pushUrl.includes('\n')) throw Error('遠端推送與抓取位置不同，已停止')
-    await this.run(['fetch', 'origin', '+refs/heads/main:refs/remotes/origin/main'])
+    requireDownload(await this.inspect(this.root), this.store)
+    await this.run([
+      'fetch',
+      '--no-tags',
+      '--no-recurse-submodules',
+      'origin',
+      '+refs/heads/main:refs/remotes/origin/main',
+    ])
     const old = (await this.run(['rev-parse', 'origin/main'])).trim()
     const head = (await this.run(['rev-parse', 'HEAD'])).trim()
     const lost = await this.run(['log', '--format=%h %s', head + '..' + old])
-    const access = await inspectAccess(this.root)
+    const access = await this.inspect(this.root)
     requirePushAccess(access, true)
     if (access.tip !== old || access.head !== head || access.remote !== current.remote)
       throw Error('遠端或本機版本已更新，請重新比較')
@@ -271,7 +415,7 @@ export class BlogGit {
     )
       throw Error('遠端或本機版本已更新，請重新比較')
     if (!plan.lost.trim() || input.confirm !== 'main') throw Error('不需覆寫或尚未確認 main')
-    await this.pushTarget(false, plan.head, plan.remote)
+    await this.pushTarget(plan.head, plan.access)
     const reference = 'refs/asterquire/recovery/' + Date.now() + '-' + plan.old.slice(0, 12)
     await this.run(['update-ref', reference, plan.old])
     const option = input.mode === 'force' ? '--force' : '--force-with-lease=refs/heads/main:' + plan.old
@@ -316,7 +460,12 @@ export class BlogGit {
     const status: GitInfo = { branch, remote, changes, ahead, behind, rebasing, tracked: !!comparison }
     // Only return booleans. Never send ignored private filenames to the renderer.
     const privateDirs = ['source/_drafts/', 'source/_protected/']
-    if (privateDirs.some((dir) => fs.existsSync(path.join(this.root, dir)))) {
+    if (
+      privateDirs.some(
+        (dir) =>
+          fs.existsSync(path.join(this.root, dir)) || changes.some((c) => c.path.startsWith(dir)),
+      )
+    ) {
       const [ignored, tracked] = await Promise.all([
         this.run([
           'ls-files',
@@ -444,6 +593,8 @@ export class BlogGit {
     expectedRemote,
     expectedAccess,
     expectedTip,
+    expectedScope,
+    rebase,
   }: Input['git']) {
     const current = await this.status()
     if (operation === 'status') return current
@@ -490,7 +641,8 @@ export class BlogGit {
           )
         )
           throw Error('不可加入環境或建置檔案')
-        if (files.some((f) => f.startsWith('source/_protected/'))) await this.pushTarget(true)
+        const scope = await this.commitScope(files)
+        if (scope?.stamp !== expectedScope) throw Error(scopeChanged)
         if (
           current.changes.some(
             (c) =>
@@ -511,36 +663,61 @@ export class BlogGit {
         args = ['reset', '--soft', target.parent, '--']
         break
       }
-      case 'pull':
+      case 'pull': {
+        if (!expectedHead || !expectedTip || !expectedAccess || !expectedRemote)
+          throw Error('請重新檢視遠端差異')
+        this.assertCleanBuffers()
         if (current.changes.length) throw Error('請先儲存並提交或手動 Stash')
-        if (expectedTip) {
-          // Pin rebase to the commit shown in the review, even if the remote
-          // advances while the confirmation dialog is open.
-          if (!expectedHead) throw Error('請重新檢視遠端差異')
-          await this.run([
-            'fetch',
-            '--no-tags',
-            '--no-recurse-submodules',
-            'origin',
-            '+refs/heads/main:refs/remotes/origin/main',
-          ])
-          const latest = await this.status()
-          if (
-            latest.remote !== expectedRemote ||
-            latest.branch !== 'main' ||
-            latest.changes.length ||
-            latest.rebasing ||
-            latest.inProgress ||
-            (await this.run(['rev-parse', 'HEAD', 'refs/remotes/origin/main'])).trim() !==
-              expectedHead + '\n' + expectedTip
-          )
-            throw Error('版本已變動，請重新檢視遠端差異')
-          args = ['rebase', '--no-autostash', expectedTip]
-        } else args = ['pull', '--rebase', 'origin', 'main']
+        const base = (await this.run(['merge-base', expectedHead, expectedTip], 'probe')).trim()
+        if (
+          base === expectedTip ||
+          (!rebase && base !== expectedHead) ||
+          (rebase && base === expectedHead)
+        )
+          throw Error('無法安全快轉，請重新檢視兩端的提交。')
+        await checkProtectedTree(this.root, expectedTip)
+        if (rebase) {
+          const changed = async (sha: string) =>
+            (
+              await this.run([
+                'diff',
+                '--name-only',
+                '--no-renames',
+                '-z',
+                base,
+                sha,
+                '--',
+                'source/_protected/',
+              ])
+            ).length > 0
+          if ((await changed(expectedHead)) && (await changed(expectedTip)))
+            throw Error('兩端都變更上鎖資料，請先在外部比對原稿、附件與密碼表。')
+        }
+        await this.guardIgnored(expectedHead, expectedTip)
+        const access = await this.inspect(this.root)
+        requireDownload(access, this.store)
+        const latest = await this.status()
+        if (
+          access.fingerprint !== expectedAccess ||
+          access.tip !== expectedTip ||
+          access.head !== expectedHead ||
+          latest.remote !== expectedRemote ||
+          latest.branch !== 'main' ||
+          latest.changes.length ||
+          latest.rebasing ||
+          latest.inProgress ||
+          latest.head !== expectedHead
+        )
+          throw Error(scopeChanged)
+        this.assertCleanBuffers()
+        args = rebase
+          ? ['rebase', '--no-autostash', expectedTip]
+          : ['merge', '--ff-only', '--no-autostash', '--no-overwrite-ignore', expectedTip]
         break
+      }
       case 'push': {
         if (!current.head) throw Error('尚無首次提交')
-        const access = await inspectAccess(this.root)
+        const access = await this.inspect(this.root)
         requirePushAccess(access)
         if (
           !expectedAccess ||
@@ -549,7 +726,7 @@ export class BlogGit {
           access.remote !== expectedRemote
         )
           throw Error('帳號、分支規則或遠端已變更。請重新檢查後確認推送。')
-        await this.pushTarget(false, current.head, access.remote)
+        await this.pushTarget(current.head, access)
         // A push must send only the approved commit, even if main advances
         // during remote verification or the author enables push.followTags.
         args = [
@@ -563,7 +740,14 @@ export class BlogGit {
         break
       }
       case 'fetch':
-        args = ['fetch', 'origin']
+        requireDownload(await this.inspect(this.root), this.store)
+        args = [
+          'fetch',
+          '--no-tags',
+          '--no-recurse-submodules',
+          'origin',
+          '+refs/heads/main:refs/remotes/origin/main',
+        ]
         break
       case 'stash':
         args = ['stash', 'push', '--include-untracked', '-m', 'Asterquire Studio']
@@ -580,7 +764,13 @@ export class BlogGit {
     }
     let pushed: GitInfo['pushed']
     try {
+      this.store?.assertSettled()
       const output = await this.run(args)
+      if (operation === 'pull' && expectedTip) {
+        if (!rebase && (await this.run(['rev-parse', 'HEAD'])).trim() !== expectedTip)
+          throw Error(scopeChanged)
+        await this.run(['update-ref', 'refs/remotes/origin/main', expectedTip])
+      }
       if (operation === 'push') {
         const flag = /^([ *=])\t[^\t]*:refs\/heads\/main\t/m.exec(output)?.[1]
         if (!flag) throw Error('未收到推送結果，請重新檢查遠端 main。')

@@ -67,7 +67,7 @@ const dataSchemas: Record<string, (typeof schemas)[keyof typeof schemas]> = {
 export const words = (text: string) => (text.match(/\p{Script=Han}|[a-zA-Z0-9]+/gu) || []).length
 export const article = (k: Kind) => !['page', 'data', 'code'].includes(k)
 export const privateDiff = (file: string) =>
-  /(^|\/)(?:_protected\/|\.post-passwords\.json$|\.env(?:\.|$))/i.test(file)
+  /(^|\/)(?:_drafts\/|stickies\/stickies\.yml$|_protected\/|\.post-passwords\.json$|\.env(?:\.|$))/i.test(file)
 export const isDraft = (k?: Kind) => k === 'draft' || k === 'locked-draft'
 export const locked = (k: Kind) => k === 'locked-draft' || k === 'locked' || k === 'private-page'
 // seal-posts.mjs includes every protected entry, even ones marked as drafts.

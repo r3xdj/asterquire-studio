@@ -31,6 +31,7 @@ export function guardPractice(root: string, key: keyof Input, arg: unknown) {
   }
   if (
     [
+      'sourceScope',
       'rewrite',
       'rewritePlan',
       'incoming',

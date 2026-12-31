@@ -30,12 +30,13 @@ export function displayRemote(remote: string) {
 type Rule = 'pr' | 'restricted' | 'none' | 'unknown'
 type Write = 'allowed' | 'denied' | 'unknown'
 type Read = 'ok' | 'offline' | 'denied' | 'unknown'
-type Relation = 'unborn' | 'behind' | 'ahead' | 'equal' | 'unknown'
+type Visibility = 'private' | 'public' | 'unknown'
+type Relation = 'unborn' | 'changed' | 'diverged' | 'behind' | 'ahead' | 'equal' | 'unknown'
 
 async function policy(
   repo: string,
   request: (suffix: string) => Promise<any>,
-): Promise<{ write: Write; rule: Rule }> {
+): Promise<{ write: Write; rule: Rule; visibility: Visibility; repositoryId: string }> {
   const [info, rules, branch] = await Promise.all([
     request(''),
     request('/rules/branches/main?per_page=100'),
@@ -62,7 +63,18 @@ async function policy(
         : branch?.protected === false && Array.isArray(rules)
           ? 'none'
           : 'unknown'
-  return { write, rule }
+  const identified =
+    info?.full_name?.toLowerCase() === repo.toLowerCase() &&
+    Number.isSafeInteger(info.id) &&
+    info.id > 0
+  const visibility = !identified
+    ? 'unknown'
+    : info.visibility === 'private' && info.private === true
+      ? 'private'
+      : info.visibility === 'public' && info.private === false
+        ? 'public'
+        : 'unknown'
+  return { write, rule, visibility, repositoryId: identified ? String(info.id) : '' }
 }
 
 async function transport(
@@ -157,7 +169,14 @@ export async function inspectAccess(cwd: string, check = probe) {
   const [account, connection, rights, tip] = await Promise.all([
     repo ? githubAccount(cwd, check) : { state: 'unused' as const, login: '' },
     transport(url, repo, env, cwd, check, git),
-    repo ? policy(repo, request) : { write: 'unknown' as const, rule: 'unknown' as const },
+    repo
+      ? policy(repo, request)
+      : {
+          write: 'unknown' as const,
+          rule: 'unknown' as const,
+          visibility: 'unknown' as const,
+          repositoryId: '',
+        },
     single
       ? git('ls-remote', '--refs', 'origin', 'refs/heads/main')
           .then((line) => ({
@@ -182,7 +201,7 @@ export async function inspectAccess(cwd: string, check = probe) {
     else if (tip.oid === head) relation = 'equal'
     else if (head) {
       const base = await local('merge-base', head, tip.oid)
-      relation = base === tip.oid ? 'ahead' : 'behind'
+      relation = !base ? 'changed' : base === tip.oid ? 'ahead' : base === head ? 'behind' : 'diverged'
     }
   }
   const mismatch = !!(
@@ -217,6 +236,6 @@ export function requirePushAccess(p: Access, rewrite = false) {
   if (p.mismatch) throw Error('SSH 與 gh 帳號不同。請核對 SSH 金鑰或執行 gh auth switch 後再試。')
   if (p.write === 'denied') throw Error('此 gh 帳號無法寫入倉庫。請切換帳號或聯絡維護者。')
   if (p.rule === 'pr') throw Error('main 需要 Pull Request。請在外部 Git 工具建立分支，再提交 PR。')
-  if (!rewrite && p.relation === 'behind')
-    throw Error('遠端 main 有新提交。請先查看遠端差異，再 Pull --rebase 後重新推送。')
+  if (!rewrite && ['behind', 'changed', 'diverged'].includes(p.relation))
+    throw Error('遠端 main 有新提交。請先查看遠端差異，整合變更後再重新推送。')
 }

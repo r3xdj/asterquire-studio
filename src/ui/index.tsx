@@ -1097,7 +1097,7 @@ function App() {
           s.view !== 'git' && (
             <button className="active compact" onClick={() => s.gitAction('pull')}>
               <ArrowDownToLine />
-              Pull --rebase
+              {isEnglish()?'Review and pull':'檢視並拉取'}
             </button>
           )}
         <div className="grow" />

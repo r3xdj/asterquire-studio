@@ -38,6 +38,7 @@ export type StateRepo = {
   head: string
   workspace?: string
   data: Snapshot
+  deletedPlans: ReadonlySet<string>
   push: (workspace: string, next: Snapshot) => Promise<string>
 }
 export async function withStateRepo<T>(
@@ -128,8 +129,13 @@ export async function withStateRepo<T>(
       head,
       workspace,
       data,
+      deletedPlans: new Set(
+        [...records].filter(([, row]) => 'deleted' in row && row.deleted).map(([id]) => id),
+      ),
       push: async (id, next) => {
-        const values = snapshot.parse(next)
+        // A missing group means this device did not participate. Only an
+        // explicit empty collection can clear previously synchronized entries.
+        const values = snapshot.parse({ ...data, ...next })
         const out = new Map<string, unknown>([
           ['manifest.json', manifest.parse({ schemaVersion: 1, workspace: id })],
         ])
@@ -153,6 +159,10 @@ export async function withStateRepo<T>(
         for (const name of list)
           if (name.startsWith('templates/') && !out.has(name)) fs.unlinkSync(inside(dir, name))
         for (const [name, value] of out) {
+          // Compare validated data, not its serialization. Preserve legacy defaults,
+          // original bytes and revisions when another group alone is edited.
+          if (name === 'preferences.json' && same(value, data.settings)) continue
+          if (name.startsWith('plans/') && value === records.get(path.basename(name, '.json'))) continue
           const file = inside(dir, name)
           if (list.includes(name) && same(JSON.parse(fs.readFileSync(file, 'utf8')), value)) continue
           fs.mkdirSync(path.dirname(file), { recursive: true })

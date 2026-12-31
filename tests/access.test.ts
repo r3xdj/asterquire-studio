@@ -8,7 +8,8 @@ import { randomUUID } from 'node:crypto'
 import { startup, type Probe } from '../src/main/startup'
 import { BlogGit } from '../src/main/git'
 import { inspectAccess, requirePushAccess, displayRemote } from '../src/main/git-access'
-import { hash, real } from '../src/main/store'
+import { parse, stringify } from 'yaml'
+import { Store, hash, real } from '../src/main/store'
 const { localTools } = require('./local-tools.cjs')
 
 async function isolated(testBody: (root: string) => Promise<void>) {
@@ -247,10 +248,11 @@ test(
       git(second, 'commit', '-am', randomUUID())
       git(second, 'push', 'origin', 'main')
       const upstream = remoteHead()
-      assert.equal((await inspectAccess(first)).relation, 'behind')
+      assert.equal((await inspectAccess(first)).relation, 'changed')
       await assert.rejects(client.act(await approval()))
       const review = await client.review()
       assert.equal(review?.tip, upstream)
+      assert.equal((await inspectAccess(first)).relation, 'behind')
       assert.equal(localHead(), before)
       assert.equal(git(first, 'rev-parse', 'origin/main'), before)
       assert.equal(remoteHead(), upstream)
@@ -258,6 +260,7 @@ test(
         operation: 'pull',
         expectedHead: before,
         expectedRemote: review!.remote,
+        expectedAccess: review!.access,
         expectedTip: upstream,
       })
       assert.equal(localHead(), upstream)
@@ -268,6 +271,19 @@ test(
       git(second, 'commit', '-am', randomUUID())
       git(second, 'push', 'origin', 'main')
       await assert.rejects(client.act({ operation: 'pull' }))
+      assert.equal((await client.status()).rebasing, false)
+      const fork = await client.review()
+      assert.equal((await inspectAccess(first)).relation, 'diverged')
+      const requestPull = {
+        operation: 'pull' as const,
+        expectedAccess: fork!.access,
+        expectedRemote: fork!.remote,
+        expectedHead: diverged,
+        expectedTip: fork!.tip,
+      }
+      await assert.rejects(client.act(requestPull), /安全快轉/)
+      assert.equal(localHead(), diverged)
+      await assert.rejects(client.act({ ...requestPull, rebase: true }))
       assert.ok((await client.status()).rebasing)
       await client.act({ operation: 'abort' })
       assert.equal(localHead(), diverged)
@@ -294,5 +310,100 @@ test(
       git(first, 'commit', '-m', randomUUID())
       await assert.rejects(client.act(await approval()), /私人遠端/)
       assert.equal(remoteHead(), diverged)
+    }),
+)
+test(
+  'pull pins remote state, protects recovery buffers and ignored paths, then resolves a real sticky rebase',
+  { timeout: 150000 },
+  () =>
+    isolated(async (root) => {
+      const git = (cwd: string, ...args: string[]) =>
+        execFileSync('git', args, {
+          cwd,
+          windowsHide: true,
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'pipe'],
+        }).trim()
+      const upstream = path.join(root, randomUUID()),
+        peer = path.join(root, randomUUID()),
+        work = path.join(root, randomUUID())
+      git(root, 'init', '--bare', '-b', 'main', upstream)
+      git(root, 'init', '-b', 'main', peer)
+      git(peer, 'remote', 'add', 'origin', upstream)
+      const file = 'source/stickies/stickies.yml'
+      const note = {
+        id: randomUUID().replaceAll('-', ''),
+        state: 'public',
+        date: new Date().toISOString().slice(0, 10),
+      }
+      const write = (dir: string, text: string) => {
+        fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true })
+        fs.writeFileSync(path.join(dir, file), stringify({ intro: '', notes: [{ ...note, text }] }))
+        git(dir, 'add', file)
+        git(dir, 'commit', '-m', randomUUID())
+      }
+      write(peer, randomUUID())
+      const publish = () => git(peer, 'push', 'origin', 'main')
+      publish()
+      git(root, 'clone', '--no-local', upstream, work)
+      const store = new Store(real(work), path.join(root, randomUUID()))
+      try {
+        const client = new BlogGit(real(work), store)
+        const review = async () => {
+          const r = await client.review()
+          assert.ok(r)
+          return {
+            operation: 'pull' as const,
+            expectedAccess: r.access,
+            expectedHead: r.head,
+            expectedRemote: r.remote,
+            expectedTip: r.tip,
+          }
+        }
+        write(peer, randomUUID())
+        publish()
+        const stale = await review()
+        const target = 'source/_drafts/' + randomUUID() + '.md'
+        for (const dir of [peer, work]) {
+          fs.mkdirSync(path.dirname(path.join(dir, target)), { recursive: true })
+          fs.writeFileSync(path.join(dir, target), randomUUID())
+        }
+        const saved = fs.readFileSync(path.join(work, target))
+        fs.appendFileSync(path.join(work, '.git/info/exclude'), '\nsource/_drafts/\n')
+        git(peer, 'add', target)
+        git(peer, 'commit', '-m', randomUUID())
+        publish()
+        await assert.rejects(client.act(stale), /已改變/)
+        const current = await review()
+        store.save('buffers.json', { [randomUUID()]: {} })
+        await assert.rejects(client.act(current), /復原緩衝/)
+        store.save('buffers.json', {})
+        await assert.rejects(client.act(current), /忽略檔案/)
+        assert.deepEqual(fs.readFileSync(path.join(work, target)), saved)
+        assert.equal(git(work, 'rev-parse', 'HEAD'), stale.expectedHead)
+        assert.equal(git(work, 'rev-parse', 'origin/main'), stale.expectedHead)
+        fs.renameSync(path.join(work, target), path.join(root, randomUUID()))
+        await client.act(current)
+        const local = randomUUID(),
+          remote = randomUUID()
+        write(work, local)
+        write(peer, remote)
+        publish()
+        await assert.rejects(client.act({ ...(await review()), rebase: true }), /Rebase/)
+        const plan = await client.resolveStickies({ choices: {} })
+        assert.equal(plan.conflicts.length, 1)
+        const choices = { [plan.conflicts[0].key]: 'both' as const }
+        await assert.rejects(client.resolveStickies({ choices, token: hash(randomUUID()) }))
+        await client.resolveStickies({ choices, token: plan.token })
+        const notes = parse(git(work, 'show', ':' + file)).notes
+        assert.equal(notes.find((n: typeof note) => n.id === note.id).text, remote)
+        assert.equal(notes.find((n: typeof note) => n.id !== note.id).text, local)
+        assert.equal(notes.find((n: typeof note) => n.id !== note.id).state, 'draft')
+        assert.equal(git(work, 'ls-files', '-u'), '')
+        await client.act({ operation: 'continue' })
+        assert.equal((await client.status()).rebasing, false)
+      } finally {
+        store.close()
+      }
     }),
 )

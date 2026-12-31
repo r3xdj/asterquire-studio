@@ -28,6 +28,8 @@ type Binding = {
   last?: string
   verifiedAt?: number
   base: Snapshot
+  pausedPlans?: Snapshot['plans']
+  sparse?: Record<string, string>
   active: boolean
 }
 const file = 'state-link.json'
@@ -73,12 +75,23 @@ function articleMap(w: Workspace) {
       .map((e) => [e.id, e.planKey!]),
   )
 }
+// A sparse card has no cloud caption. Its local display may be a manuscript
+// title or a placeholder. Only an edit in full-board mode can opt that text in.
+const displayHash = (card: Card) => hash(JSON.stringify([card.title, card.notes, card.category ?? '']))
+function priorPlans(b: Binding) {
+  return { ...b.pausedPlans, ...b.base.plans }
+}
+function projectBinding(w: Workspace, p: Local, b: Binding) {
+  const prior = { ...b.base, plans: priorPlans(b) }
+  return project(w, p, b.config, prior, b.templates, b.sparse)
+}
 export function project(
   w: Workspace,
   p: Local,
   c: SyncConfig,
   base: Snapshot,
   templates?: Library,
+  sparse: Record<string, string> = {},
 ): Snapshot {
   const keys = articleMap(w)
   const out: Snapshot = {}
@@ -116,27 +129,43 @@ export function project(
         .filter((e) => locked(e.kind))
         .map((e) => e.id),
     )
-    let rank = 0
+    let lastRank = -1
+    let previousRank: number | undefined
     for (const card of p.cards) {
       if (card.localOnly || (card.shareRepo && card.shareRepo !== c.repo)) continue
       if (c.board ? card.auto && !card.shared : !card.shared) continue
       if (card.articleId && blocked.has(card.articleId)) continue
-      const key = card.articleId
-        ? keys.get(card.articleId) || base.plans?.[card.id]?.article
-        : undefined
+      const prior = base.plans?.[card.id]
+      const key = card.articleId ? keys.get(card.articleId) || prior?.article : undefined
       // Never convert an unresolved or protected article into a public idea.
       if (!key && (card.articleId || !c.board || card.stage !== 0)) continue
+      const full =
+        c.board &&
+        (!key ||
+          !prior ||
+          prior.caption !== undefined ||
+          (card.title !== '原稿待拉取' && sparse[card.id] && sparse[card.id] !== displayHash(card)))
+      const tie = prior && prior.rank === previousRank
+      let rank = tie ? lastRank : Math.max(lastRank + 1, prior?.rank ?? 0)
+      if (!Number.isSafeInteger(rank)) {
+        rank = 0
+        for (const row of Object.values(out.plans)) row.rank = rank++
+      }
+      previousRank = prior?.rank
+      lastRank = rank
       out.plans[card.id] = {
         ...(key ? { article: key } : {}),
-        ...(c.board
-          ? { caption: card.title, memo: card.notes || '', category: card.category || '' }
+        ...(full ? { caption: card.title } : {}),
+        ...(full && (card.notes || prior?.memo !== undefined) ? { memo: card.notes || '' } : {}),
+        ...(full && (card.category || prior?.category !== undefined)
+          ? { category: card.category || '' }
           : {}),
         ...(card.syncTitle ? { title: card.syncTitle } : {}),
         stage: card.stage,
         due: card.date,
         priority: card.priority || 0,
         target: card.target,
-        rank: rank++,
+        rank,
       }
     }
   }
@@ -151,6 +180,7 @@ function absorb(
   c: SyncConfig,
   data: Snapshot,
   base: Snapshot,
+  excluded: ReadonlySet<string>,
 ) {
   const keys = articleMap(w)
   const ids = new Map<string, string | undefined>()
@@ -183,20 +213,27 @@ function absorb(
       }
       const auto = p.cards.find(
         (card) =>
-          articleId && card.articleId === articleId && card.auto && !card.shared && !card.localOnly,
+          articleId &&
+          card.articleId === articleId &&
+          card.auto &&
+          !card.shared &&
+          !card.localOnly &&
+          (!card.shareRepo || card.shareRepo === c.repo) &&
+          !card.notes,
       )
-      if (auto && !auto.notes) existing.delete(auto.id)
+      if (auto) existing.delete(auto.id)
       const card = original || auto
-      const { syncTitle: priorAlias, ...other } = card ?? {}
+      const { syncTitle: priorAlias, articleId: oldLink, category: oldCategory, ...other } = card ?? {}
+      const category = row.caption === undefined ? oldCategory : row.category
       const keepName = card?.title && card.title !== '原稿待拉取' && card.title !== priorAlias
       upcoming.push({
         ...other,
         id,
-        articleId: row.article ? articleId || 'missing-' + row.article : undefined,
+        ...(row.article ? { articleId: articleId || 'missing-' + row.article } : {}),
         title: row.caption ?? (keepName ? card!.title : row.title || entry?.title || '原稿待拉取'),
         ...(row.title ? { syncTitle: row.title } : {}),
-        notes: row.memo ?? card?.notes ?? '',
-        ...(row.category !== undefined ? { category: row.category } : {}),
+        notes: row.memo ?? (row.caption === undefined ? (card?.notes ?? '') : ''),
+        ...(category !== undefined ? { category } : {}),
         shared: true,
         shareRepo: c.repo,
         auto: false,
@@ -208,6 +245,10 @@ function absorb(
     }
     const combined: Card[] = []
     for (const card of existing.values()) {
+      if (excluded.has(card.id)) {
+        combined.push(card)
+        continue
+      }
       if (c.board && base.plans?.[card.id]?.caption !== undefined && !data.plans?.[card.id]) {
         // Retain a card explicitly moved to local-only or attached to a protected file.
         if (card.localOnly || (card.articleId && byId.has(card.articleId) && !keys.has(card.articleId)))
@@ -222,7 +263,7 @@ function absorb(
         (!base.plans?.[card.id] || card.notes || !keys.has(card.articleId || '')) &&
         !data.plans?.[card.id]
       )
-        combined.push({ ...card, shared: false, syncTitle: undefined })
+        combined.push(keepLocal(card))
       const n = upcoming.shift()
       if (n) combined.push(n)
     }
@@ -252,7 +293,7 @@ export class StateSync {
     if (!b?.active) return { pending: 0, message: '未啟用', conflicts: [] }
     let state: Snapshot
     try {
-      state = project(this.w, local(this.w), b.config, b.base, b.templates)
+      state = projectBinding(this.w, local(this.w), b)
     } catch {
       return {
         config: b.config,
@@ -348,7 +389,12 @@ export class StateSync {
   disable() {
     if (this.running) throw Error('請等目前的設定同步結束')
     if (this.config) {
-      const inactive = { ...this.config, active: false }
+      const inactive = {
+        ...this.config,
+        active: false,
+        pausedPlans: priorPlans(this.config),
+        base: { ...this.config.base, plans: undefined },
+      }
       this.w.store.save(file, inactive)
       this.config = inactive
     }
@@ -397,6 +443,10 @@ export class StateSync {
       issue: undefined,
       paused: undefined,
       base: prev?.remoteId === remote.id ? appliedBase(prev.base, config) : {},
+      // Preserve the previously agreed wire shape while plans are off, but
+      // re-import from a fresh merge base when this group is selected again.
+      pausedPlans:
+        prev?.remoteId === remote.id ? (config.plans ? prev.pausedPlans : priorPlans(prev)) : undefined,
       config,
       remoteId: remote.id,
       active: true,
@@ -437,14 +487,35 @@ export class StateSync {
               )
             }
             const before = local(this.w)
-            const working = project(this.w, before, b.config, b.base, b.templates)
-            const stamp = hash(JSON.stringify([working, repo.head, b.last]))
+            const working = projectBinding(this.w, before, b)
+            // Absence from a device's scope is not a deletion. Mask excluded
+            // cards during merge, then restore their untouched remote values.
+            const excludedIds = (p: Local, projected: Snapshot) =>
+              b.config.plans
+                ? p.cards.filter((card) => !projected.plans?.[card.id]).map((card) => card.id)
+                : []
+            const excluded = new Set(excludedIds(before, working))
+            const unchanged = (p: Local) => {
+              const latest = projectBinding(this.w, p, b)
+              return same(working, latest) && same([...excluded], excludedIds(p, latest))
+            }
+            const participating = (data: Snapshot) => {
+              if (!b.config.plans || !data.plans || !excluded.size) return data
+              return {
+                ...data,
+                plans: Object.fromEntries(
+                  Object.entries(data.plans).filter(([id]) => !excluded.has(id)),
+                ),
+              }
+            }
+            const stamp = hash(JSON.stringify([working, repo.head, b.last, [...excluded]]))
             const { result, conflicts } = merge(
-              b.base,
+              participating(b.base),
               working,
-              repo.data,
+              participating(repo.data),
               b.config,
               stamp === review ? choices : {},
+              repo.deletedPlans,
             )
             this.review = stamp
             this.conflicts = conflicts
@@ -460,13 +531,26 @@ export class StateSync {
             if (this.closed) throw Error()
             if (checked.id !== b.remoteId || checked.url !== remote.url)
               throw new SettingsRepoProblem('設定庫識別已變更，請核對配對位置。')
-            if (!same(project(this.w, local(this.w), b.config, b.base, b.templates), working))
-              throw Error()
-            const head = await repo.push(workspace, result)
+            if (!unchanged(local(this.w))) throw Error()
+            const next = structuredClone(result)
+            if (b.config.plans)
+              for (const id of excluded) {
+                const row = repo.data.plans?.[id]
+                if (row) (next.plans ??= {})[id] = row
+              }
+            const head = await repo.push(workspace, next)
             if (this.closed) throw Error()
             const current = local(this.w)
-            if (!same(project(this.w, current, b.config, b.base, b.templates), working)) throw Error()
-            const updated = absorb(this.w, current, b.config, result, b.base)
+            if (!unchanged(current)) throw Error()
+            const prior = priorPlans(b)
+            const updated = absorb(
+              this.w,
+              current,
+              b.config,
+              result,
+              { ...b.base, plans: prior },
+              excluded,
+            )
             if (!same(updated, current)) this.w.store.save('prefs.json', updated)
             const committed = {
               ...b,
@@ -474,6 +558,20 @@ export class StateSync {
               verifiedAt: Date.now(),
               workspace,
               base: appliedBase(result, b.config),
+              pausedPlans: b.config.plans
+                ? Object.fromEntries(Object.entries(prior).filter(([id]) => excluded.has(id)))
+                : b.pausedPlans,
+              sparse: b.config.plans
+                ? Object.fromEntries(
+                    updated.cards
+                      .filter(
+                        (card) =>
+                          (result.plans?.[card.id] && result.plans[card.id].caption === undefined) ||
+                          (excluded.has(card.id) && b.sparse?.[card.id]),
+                      )
+                      .map((card) => [card.id, displayHash(card)]),
+                  )
+                : b.sparse,
               issue: undefined,
               paused: undefined,
               templates: b.config.templates ? result.templates : undefined,

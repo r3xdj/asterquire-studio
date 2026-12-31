@@ -86,7 +86,7 @@
   "需要時再打開原始碼": "Edit source when needed",
   "查看進階工作區的資料夾。正式修改前先確認版本，改動後用真實預覽與建置驗證。": "Browse the source tree. Check the version before you edit, then preview the site and build locally.",
   "開始工作前先核對": "Before you start",
-  "核對分支與變更。跨裝置寫作前先處理未提交內容，再自行 Pull --rebase。練習模式不會連到正式遠端。": "Review the branch and local changes. Commit or stash before Pull --rebase. Practice copies have no production remote.",
+  "核對分支與變更。跨裝置寫作前先處理未提交內容，再檢視差異並安全快轉。練習模式不會連到正式遠端。": "Review the branch and local changes. Commit or stash, then review changes before fast-forwarding. Practice copies have no production remote.",
   "一次整理多篇文章": "Edit articles together",
   "先按類別或狀態縮小範圍，勾選少量文章再看批次差異。隨時可以取消。": "Filter by status or category. Select a few articles and review the batch diff. You can cancel before applying.",
   "檢查準備公開的內容": "Review public content",

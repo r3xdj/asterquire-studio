@@ -1,0 +1,40 @@
+.sourceSync {
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  padding: 10px 0;
+}
+.sourceSync p {
+  margin: 0.4em 0;
+}
+.sourceSync fieldset {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 8px 0;
+  padding: 12px;
+}
+.sourceSync label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+.sourceSync input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.sourceSync .scopePaths {
+  max-height: 220px;
+  overflow: auto;
+  margin-bottom: 8px;
+}
+.scopePaths code {
+  flex: 1;
+}
+.sourceSync small {
+  color: inherit;
+  opacity: 0.82;
+}

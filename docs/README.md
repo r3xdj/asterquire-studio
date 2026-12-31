@@ -2,11 +2,11 @@
 
 [Studio](../README.md) · [繁體中文](README.zh-TW.md) · [F1 handbook in Traditional Chinese](../HANDBOOK.md) · [Releases](https://github.com/r3xdj/asterquire-studio/releases)
 
-[Install and start](#install-and-start) · [Create or connect a site](#create-or-connect-a-site) · [Write, preview and publish your first post](#write-preview-and-publish-your-first-post) · [Writing tools and media](#writing-tools-and-media) · [Explore the workspace](#explore-the-workspace) · [Git, deployment and switching devices](#git-deployment-and-switching-devices) · [Asterquire Cloud and offline work](#asterquire-cloud-and-offline-work) · [Privacy and recovery](#privacy-and-recovery) · [Compatibility, updates and removal](#compatibility-updates-and-removal) · [Troubleshooting](#troubleshooting) · [Development, tests and contributions](#development-tests-and-contributions)
+[Install and start](#install-and-start) · [Create or connect a site](#create-or-connect-a-site) · [Write, preview and publish your first post](#write-preview-and-publish-your-first-post) · [Writing tools and media](#writing-tools-and-media) · [Explore the workspace](#explore-the-workspace) · [Git, deployment and switching devices](#git-deployment-and-switching-devices) · [Source sync](#source-sync) · [Local drafts](#local-drafts) · [Pull and resolve conflicts](#pull-and-resolve-conflicts) · [Asterquire Cloud and offline work](#asterquire-cloud-and-offline-work) · [Privacy and recovery](#privacy-and-recovery) · [Compatibility, updates and removal](#compatibility-updates-and-removal) · [Troubleshooting](#troubleshooting) · [Development, tests and contributions](#development-tests-and-contributions)
 
 ![The writing desk and its tools](guide/desk-en.png)
 
-Asterquire Studio works exclusively with [Asterquire Theme](https://github.com/r3xdj/astro-theme-asterquire). Other Astro projects use different content and settings formats. Draft a technical note, arrange a novel into chapters or build a personal site. Your Markdown, images and settings live in your own Astro project. You can still edit and build it after removing Studio. There is no AI service in the application.
+Asterquire Studio works exclusively with [Asterquire Theme](https://github.com/r3xdj/astro-theme-asterquire). Other Astro projects use different content and settings formats. Draft a technical note, arrange a novel into chapters or build a personal site. Your site articles, images and site settings live in your own Astro project. You can still edit and build it after removing Studio. There is no AI service in the application.
 
 **First launch requires internet access and a GitHub account**, even for a local site. Once verified, you can write through a temporary outage. Asterquire Cloud is optional.
 
@@ -170,16 +170,49 @@ Use Ctrl+K to find the source workspace under advanced tools. Open a file with C
 1. **Start locally.** The starter creates a site without a Git repository. In the left sidebar open **Git** and verify the site path. Only for a new site, open a terminal there and run `git init -b main`. Return to the Git panel and click **Recheck environment**. The branch should now read `main`. If the site already has a repository, skip initialization. Check `git rev-parse --show-toplevel`, `git branch --show-current` and `git remote -v` instead. Studio requires the site itself to be the working tree root.
 2. **Create a local commit.** Save all tabs. Review **Content & assets** and **Code & settings**. Select the relevant files, including media and related deletions. A first commit needs the complete site source, scripts, package files, lockfiles, `theme.lock.json` and `.gitignore`. Check the selection for private files. Enter a **Commit message**, click the commit button showing the file count and choose **Run operation**. This keeps the commit local.
 3. **Connect a remote when ready.** Create your own empty private repository. In the site folder run `git remote add origin YOUR_PRIVATE_URL`, replacing the placeholder with its SSH or HTTPS URL without embedded credentials. Never use the Studio or Theme repository as your destination. In the Git panel click **Refresh** and expand **Access check**. Verify the account, remote URL and branch rules. GitHub CLI login, Git authentication, read access and write access are checked separately.
-4. **Review before syncing.** For an existing remote branch, save your work and commit or stash local changes. Choose **More Git actions → Fetch**, then **View remote changes**. If the remote is ahead, use **Pull --rebase**. Compare any conflicts, stage resolved files and continue the rebase, or abort it. A new empty remote has no branch to pull yet.
+4. **Review before syncing.** Check [Source sync](#source-sync) before transferring files. If `origin/main` exists, [review incoming changes](#pull-and-resolve-conflicts) before applying them. A new empty remote has no branch to pull yet.
 5. **Publish the commits.** Check every outgoing commit on `main`. Click **Push main** and verify the destination before confirming. If the branch requires a pull request, use a separate branch in an external Git client. Only an accepted push confirms a remote update. It may trigger production deployment. On [Cloudflare Pages](https://github.com/r3xdj/astro-theme-asterquire/blob/main/docs/deploy.md), publish only the site's `dist/` folder.
 
 After a push, click **Check Actions and Pages** in the Git panel. Compare the remote main commit with the one you sent. GitHub workflows and the Cloudflare Pages report appear separately. If the provider has not reported a deployment, check its dashboard and the live URL.
+
+### Source sync
+
+These controls and **Local drafts** describe the development build. Check which controls your installed version provides before switching devices.
+
+A public website can have a **private source repository**. Anyone who can read the repository can read committed drafts, protected originals, passwords and earlier versions. Reader locks only apply to the built site. Deleting a file or adding it to `.gitignore` leaves old commits intact.
+
+1. On **each device**, open **Git → Source sync → Review scope**. Verify the account, repository, visibility, fetch and push URLs, permissions and commit IDs. Compare **Local paths** with **Local history contains**. An ignored or untracked file may have been committed in the past. A tracked file can have both staged and unstaged edits.
+2. Choose what this device can send. A new verified private connection with write access preselects ordinary drafts, their assets and sticky boards containing drafts. You can turn this off. Locked originals, their assets and the **entire** `source/_protected/.post-passwords.json` require separate consent. Never approve this group to share a single password. Leave it off if any record must stay private.
+3. Decide separately whether the device may download full Git history. A remote diff preview can download Git objects even if you cancel the pull. Fetch, pull and a fresh clone may bring in earlier versions of sensitive files. If this device must never receive them, skip these operations, including external clones. File filters and ignore rules cannot enforce that boundary.
+4. If you changed the scope, click **Save device preferences**, read the confirmation and choose **Run operation**. This does not add files. To include an ignored file, review its path, select it and click **Include selected**. This records Git’s intent to add the path. File contents remain unstaged and `.gitignore` stays unchanged. In the changes list, explicitly select the files again and confirm a commit. Include related media, moves, deletions and password changes together. Fix missing files or conflicting entries before retrying.
+
+A public or unverified source blocks sensitive commits. If the branch history contains sensitive files, even a later deletion cannot make it safe to push to a public repository. Offline, save locally. Recheck the scope after a change of account, destination, visibility or revision. A blocked push stops the entire operation. Git cannot omit a file from a commit being pushed. Turning off a category does not remove files from disk, the index or history.
+
+### Local drafts
+
+In a trusted, editable site, open **Git → Local drafts** even before initializing Git. This editor stores plain text under `workspaces/<site-key>/local-drafts/` in Studio’s data directory. Back up the profile separately. Site builds, previews, Git and Asterquire Cloud do not use these files.
+
+- **Write.** Enter a title and Markdown body. Click **Save locally** or press Ctrl+S. Reopen the draft in the same workspace. If the saved file changed while you were editing, use **Save a local copy**. **Archive** keeps the text available for **Unarchive**.
+- **Copy in.** Save a regular site draft first. Select it and choose **Copy to device**. Only the title and body are copied. The original, metadata, attachments and Git history remain where they were. Locked drafts are excluded.
+- **Copy out.** Save locally, choose **Export as site draft…**, enter a new slug and category and review `source/_drafts/<slug>.md`. Click **Confirm copy to site**. The local original stays intact. Open the new ordinary draft and check image links before publishing. It can now enter Git history.
+
+### Pull and resolve conflicts
+
+Save open tabs and check for recovered buffers, staged changes and untracked files. Commit or stash work you intend to keep and back up any ignored files that collide with incoming paths. On `main`, choose **Review and pull → View changes** or go directly to **View remote changes**. Inspect the target revision and files. Use **Fast-forward** when only the remote has new commits. If either tip changes, review again. A background check for the remote tip does not apply changes.
+
+If both sides have new commits, first preserve both versions. To replay local commits on top of the remote version, select **Advanced · Replay local commits** and choose **Rebase**. Resolve and stage each conflict before clicking **Continue rebase**, or choose **Abort rebase**. Check the result before pushing.
+
+**Merge sticky notes** is available when Git has all three conflict versions of `source/stickies/stickies.yml`. Studio compares notes by ID against their common base. Choose local or remote for conflicting fields, deletions, introduction and ordering. When **Keep both** is available, the remote keeps its ID and the local copy becomes a draft note with a new ID in the same file. **Merge and stage** updates the whole file, including draft notes. Review it before continuing. A clean Git text merge can still combine changes you did not intend. Public and draft notes travel together in one file, so a draft note also requires draft consent.
 
 ## Asterquire Cloud and offline work
 
 **Offline writing.** Before disconnecting, launch Studio online in the profile you will use and install the site dependencies for previews. Keep the same `gh` account signed in, the local tools installed and the global Git name and email configured. When GitHub is temporarily unreachable, Studio can reuse the previous verification for that account. Signing out, changing accounts or using a new Studio profile requires online verification again. Save changes locally during an outage. After reconnecting, review remote changes before pushing.
 
 **Asterquire Cloud** can sync selected preferences, pins, approved templates and plans. In Settings pair each workspace on each device with a separate private GitHub repository you administer, using SSH. Start with an empty repository, then reuse it on the other device. Full board sync includes titles and notes. Mark private cards local-only before pairing. Old values can remain in Git history. Work locally offline, then let automatic retries run or sync manually. Check both the last confirmed version and the pending count. Move the actual site and media separately using Git and backups.
+
+**Choose how much to share.** Plans can share progress for explicitly linked articles and an optional sync title. Full board also shares manually created ideas, card names, notes and categories. Use the same mode on both devices. A device set to plans only will pause when it encounters full board data. Review the sharing scope and pair with full board enabled, or turn off plan syncing. Enabling Git draft sync does not enable Cloud sharing.
+
+**Pausing and resolving conflicts.** A card marked local-only stops receiving and sending edits on this device. A previously shared card can remain on the remote board and in its history. After reconnecting, review conflicts before retrying. If a linked article is missing, check the site’s Git history and slug before relinking. Avoid deleting version or deletion records in the settings repository. They keep offline edits from silently restoring removed cards.
 
 ### Pair a second computer
 
@@ -190,7 +223,7 @@ After a push, click **Check Actions and Pages** in the Git panel. Compare the re
 
 ## Privacy and recovery
 
-- Fresh sites ignore `source/_drafts/`, `source/_protected/` and the password file. Ignored files stay out of new commits and remote builds. Ignore rules cannot erase tracked history. Keep separate encrypted backups of originals, media and passwords.
+- Fresh sites ignore `source/_drafts/`, `source/_protected/` and the password file. Ignored, untracked originals stay local until explicitly added. Ignore rules cannot erase tracked history. Keep separate encrypted backups of originals, media and passwords.
 - Local protected originals and password files remain readable. Static reader locks expose metadata and ciphertext that permits offline password guessing. Public images, past deployments and source files remain outside that protection. Keep secrets out of the site. Remote image links cause browsers to contact third parties. Check usage rights and privacy.
 - When a file changes both on disk and in a tab, review the conflict and merge or keep both versions. In **Settings → History**, preview autosaves, local copies and trash. Load a single earlier document as an unsaved tab to compare it. Restoring a whole operation can affect multiple files.
 - Before migration, updates or removal, save and quit. Back up the full site including hidden files and unpushed commits, plus the complete Studio data directory including `recovery.key`, history and unsaved buffers. A settings export omits the full work and history. Protect access to the backups as carefully as the originals.
@@ -230,7 +263,7 @@ Keep the current site and complete Studio data directory together. Reopen the sa
 | Project rejected | Select the actual site root. Check the compatibility table. Upgrade or migrate on a copy. Changing a version number alone is unsafe |
 | Git unavailable | For a trusted site, use **Git → Recheck environment**. Check that `git rev-parse --show-toplevel` points to the site itself. For read-only access, reconnect and verify the project before enabling editing |
 | Preview stale or search missing | Install site dependencies, check the last successful build time and restart full preview. Run a separate site build before publishing |
-| Work missing on another device | Check the original device for unsaved tabs, unpushed commits, ignored files, local history and independent backups |
+| Work missing on another device | On the original device, check [Local drafts](#local-drafts), unsaved tabs, unpushed commits, ignored files, local history and separate backups |
 | Update unavailable | Wait for rate limits, connectivity or the platform asset. Never run a damaged or unverifiable download |
 
 ## Development, tests and contributions

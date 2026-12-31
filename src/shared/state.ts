@@ -83,20 +83,18 @@ export const settings = z.strictObject({
     .refine((items) => items.every((x) => reviewedText(24).safeParse(x.name).success))
     .optional(),
 })
+function coherent(row: z.infer<typeof plan>) {
+  return (
+    !!(row.article || (row.caption?.trim() && row.stage === 0)) &&
+    (row.caption !== undefined || (row.memo === undefined && row.category === undefined))
+  )
+}
 export const snapshot = z.strictObject({
   settings: settings.optional(),
   pins: z.array(token).max(2000).optional(),
   plans: z
     .record(z.uuid(), plan)
-    .refine(
-      (items) =>
-        Object.keys(items).length <= 2000 &&
-        Object.values(items).every(
-          (row) =>
-            (row.article || (row.caption?.trim() && row.stage === 0)) &&
-            (row.caption !== undefined || (row.memo === undefined && row.category === undefined)),
-        ),
-    )
+    .refine((items) => Object.keys(items).length <= 2000 && Object.values(items).every(coherent))
     .optional(),
   templates: sharedLibrary.optional(),
 })
@@ -149,6 +147,7 @@ export function merge(
   remote: Snapshot,
   config: SyncConfig,
   choices: Choices = {},
+  deletedPlans: ReadonlySet<string> = new Set(),
 ) {
   const conflicts: Conflict[] = []
   function field<T>(key: string, b: T, l: T, r: T): T {
@@ -238,6 +237,20 @@ export function merge(
       const b = base.plans?.[id],
         l = local.plans?.[id],
         r = remote.plans?.[id]
+      if (!config.board && r?.caption !== undefined) {
+        // A device sharing only plans has no authority to change a full card.
+        plans[id] = { ...r }
+        continue
+      }
+      if (!b && l && !r && deletedPlans.has(id)) {
+        // A returning device without a base must not treat an offline edit
+        // of a deleted card as an entirely new idea.
+        const key = 'plans/' + id
+        if (choices[key] === 'local') plans[id] = { ...l }
+        else if (choices[key] !== 'remote')
+          conflicts.push({ key, local: JSON.stringify(l), remote: '刪除' })
+        continue
+      }
       if (!l || !r) {
         const value = field('plans/' + id, b, l, r)
         if (value) plans[id] = { ...value }
@@ -254,13 +267,24 @@ export function merge(
           copies.set(crypto.randomUUID(), { ...l })
           continue
         }
+        const start = conflicts.length
         const v = { ...l }
         for (const k of Object.keys({ ...r, ...l }) as (keyof typeof l)[]) {
           const value = field('plans/' + id + '/' + k, b?.[k], l[k], r[k])
           if (value === undefined) Reflect.deleteProperty(v, k)
           else Reflect.set(v, k, value)
         }
-        plans[id] = v
+        if (coherent(v)) plans[id] = v
+        else {
+          // Independent edits can unlink an article while moving it out of
+          // stage 0. Pick complete cards instead of emitting an invalid hybrid.
+          conflicts.splice(start)
+          const key = 'plans/' + id + '/card'
+          if (choices[key] === 'both') {
+            plans[id] = { ...r }
+            copies.set(crypto.randomUUID(), { ...l })
+          } else plans[id] = { ...field(key, b, l, r)! }
+        }
       }
     }
     const ordered = Object.entries(plans).sort(
@@ -270,7 +294,16 @@ export function merge(
     for (const [id, p] of ordered) groups.set(p.rank, [...(groups.get(p.rank) || []), id])
     let rank = 0
     for (const [n, ids] of groups) {
-      if (ids.length > 1 && !(config.board && ids.every((id) => !base.plans?.[id]))) {
+      // Android ranks are timestamps. Keep gaps and existing ties intact on
+      // read-only round trips, even after a deletion.
+      const moved = (source: Snapshot) =>
+        ids.some((id) => source.plans?.[id]?.rank === n && base.plans?.[id]?.rank !== n)
+      const collision =
+        ids.length > 1 &&
+        moved(local) &&
+        moved(remote) &&
+        !ids.every((id) => local.plans?.[id]?.rank === n && remote.plans?.[id]?.rank === n)
+      if (collision && !(config.board && ids.every((id) => !base.plans?.[id]))) {
         const key = 'rank/' + n
         const l = ids.filter((id) => local.plans?.[id]?.rank === n),
           r = ids.filter((id) => remote.plans?.[id]?.rank === n)
@@ -278,9 +311,19 @@ export function merge(
         const top = choices[key] === 'remote' ? r : l
         ids.sort((a, b) => Number(top.includes(b)) - Number(top.includes(a)))
       }
-      for (const id of ids) plans[id].rank = rank++
+      rank = Math.max(rank, n)
+      for (const id of ids) {
+        plans[id].rank = rank
+        if (collision) rank++
+      }
+      if (!collision) rank++
     }
     for (const [id, row] of copies) plans[id] = { ...row, rank: rank++ }
+    if (Object.values(plans).some((row) => !Number.isSafeInteger(row.rank))) {
+      let index = 0
+      for (const [id] of Object.entries(plans).sort(([, a], [, b]) => a.rank - b.rank))
+        plans[id].rank = index++
+    }
     result.plans = plans
   }
   return { result: snapshot.parse(result), conflicts }

@@ -1,4 +1,16 @@
 {
+  "本機草稿": [
+    "Local drafts",
+    "Open Local drafts from Git. Studio stores plain text outside the site, separate from Git and Cloud. Back it up separately. Import copies a saved ordinary draft’s title and body. Export creates a new draft with a new slug and category. Neither action moves attachments."
+  ],
+  "來源同步": [
+    "Source sync",
+    "Choose Review scope in Git. Prefer a private repository. Site passwords cannot protect drafts, protected sources, passwords or history in a public repository. Ordinary drafts start enabled for a new verified private source. Approve protected files and full history downloads separately. Select ignored paths and click Include selected before committing them. Turning an option off keeps existing files and history."
+  ],
+  "拉取與處理衝突": [
+    "Pull and resolve conflicts",
+    "Save all work and clear recovery buffers. Review origin/main before fast-forwarding a clean workspace. If histories diverge, review both sides and opt into Rebase only if you intend to replay local commits. For a three-way sticky conflict, choose Merge sticky notes. Keep both adds a draft with a new ID in the same file. Check the staged file before continuing."
+  ],
   "Asterquire Studio": [
     "Asterquire Studio",
     "Press Ctrl+F to search. Use arrow keys outside the search box to turn pages. Click an illustration to enlarge it."

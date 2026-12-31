@@ -8,8 +8,7 @@ const path = require('node:path')
 const os = require('node:os')
 
 async function desktop() {
-  if (!process.env.ASTERQUIRE_THEME)
-    throw Error('Set ASTERQUIRE_THEME to a trusted Theme checkout.')
+  if (!process.env.ASTERQUIRE_THEME) throw Error('Set ASTERQUIRE_THEME to a trusted Theme checkout.')
   const theme = fs.realpathSync.native(process.env.ASTERQUIRE_THEME)
   const parent = fs.realpathSync.native(process.env.RUNNER_TEMP || os.tmpdir())
   const dir = fs.mkdtempSync(path.join(parent, 'aq-ui-'))
@@ -75,6 +74,26 @@ async function desktop() {
     )
     assert.equal(await page.locator('#trust').isChecked(), false)
     await page.locator('.siteStarter summary').click()
+    // Two disposable clones, a file-only transport and no real GitHub account.
+    const remote = path.join(dir, randomUUID()),
+      peer = path.join(dir, randomUUID())
+    const git = (cwd, ...args) =>
+      require('node:child_process')
+        .execFileSync('git', args, {
+          cwd,
+          env,
+          windowsHide: true,
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'pipe'],
+        })
+        .trim()
+    git(dir, 'init', '--bare', '-b', 'main', remote)
+    git(root, 'init', '-b', 'main')
+    git(root, 'remote', 'add', 'origin', remote)
+    git(root, 'add', '.')
+    git(root, 'commit', '-m', randomUUID())
+    git(root, 'push', '-u', 'origin', 'main')
+    git(dir, 'clone', '--no-local', remote, peer)
     await page.locator('#workspace').fill('"' + root + '"')
     await page.locator('.connect form').getByRole('button', { name: '檢查', exact: true }).click()
     await page.locator('.folderReport').waitFor()
@@ -83,9 +102,31 @@ async function desktop() {
     await page.locator('#trust').check()
     await page.locator('.connect form button.primary').click()
     await page.locator('.studio').waitFor()
+    await page.locator('[title="檢視 Git 變更與提交"]').click()
+    const scope = page.locator('.sourceSync').first()
+    await scope.getByRole('button', { name: '檢查範圍' }).click()
+    await scope.locator('fieldset').waitFor()
+    assert.equal(await scope.locator('fieldset input:enabled').count(), 0)
+    const file = randomUUID()
+    fs.writeFileSync(path.join(peer, file), randomUUID())
+    git(peer, 'add', file)
+    git(peer, 'commit', '-m', randomUUID())
+    git(peer, 'push', 'origin', 'main')
+    const pull = page.locator('.gitOperations').getByRole('button', { name: '檢視並拉取' })
+    await pull.click()
+    const dialog = page.locator('.studioConfirm[open]')
+    assert.equal(await dialog.locator('.questionAccept').count(), 0)
+    await dialog.locator('.questionRescue').click()
+    await dialog.locator('.remoteReview').waitFor()
+    assert.equal(fs.existsSync(path.join(root, file)), false)
+    await dialog.getByRole('button', { name: '安全快轉' }).click()
+    await dialog.waitFor({ state: 'hidden' })
+    for (let i = 0; i < 200 && !fs.existsSync(path.join(root, file)); i++) await delay(100)
+    await page.getByText('Git pull 已完成', { exact: true }).waitFor()
+    assert.equal(git(root, 'rev-parse', 'HEAD'), git(peer, 'rev-parse', 'HEAD'))
+    console.log('Source review, unknown scope and reviewed fast-forward passed.')
     const toggle = page.locator('[title="切換主題"]')
-    const light = () =>
-      page.locator('body').evaluate((element) => element.classList.contains('light'))
+    const light = () => page.locator('body').evaluate((element) => element.classList.contains('light'))
     const initial = await light()
     await toggle.click()
     assert.equal(await light(), !initial)
@@ -96,7 +137,7 @@ async function desktop() {
     await page.locator('dialog #title').fill('筆記 ' + slug)
     await page.locator('dialog #slug').fill(slug)
     await page.locator('dialog #kind').selectOption('draft')
-    assert.equal(await page.locator('dialog #category').evaluate(el => el.required), true)
+    assert.equal(await page.locator('dialog #category').evaluate((el) => el.required), true)
     await page.locator('dialog #category').fill('')
     await page.locator('#category-required').waitFor()
     await page.locator('dialog #category').fill('Notes')
@@ -111,8 +152,7 @@ async function desktop() {
     assert.ok((await body.innerText()).includes(text))
     await page.keyboard.press('ControlOrMeta+s')
     const article = path.join(root, 'source/_drafts', slug + '.md')
-    for (let i = 0; i < 80 && !fs.readFileSync(article, 'utf8').includes(text); i++)
-      await delay(100)
+    for (let i = 0; i < 80 && !fs.readFileSync(article, 'utf8').includes(text); i++) await delay(100)
     assert.ok(fs.readFileSync(article, 'utf8').includes(text))
     // A synthetic browser drop exercises our editor handler, not native shell integration.
     await body.evaluate(async (el, fileName) => {
@@ -143,9 +183,13 @@ async function desktop() {
     for (let i = 0; i < 80 && !fs.readFileSync(article, 'utf8').includes(assets[0]); i++)
       await delay(100)
     const saved = fs.readFileSync(article, 'utf8')
-    const markdown = raw => raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').trim()
+    const markdown = (raw) => raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').trim()
     assert.ok(markdown(saved).includes(assets[0]))
-    assert.ok(markdown(saved).replace(/!\[[^\]]*\]\([^)]*\)|\s/g, '').includes(text.replace(/\s/g, '')))
+    assert.ok(
+      markdown(saved)
+        .replace(/!\[[^\]]*\]\([^)]*\)|\s/g, '')
+        .includes(text.replace(/\s/g, '')),
+    )
     const activeTab = page.locator('#tabStrip .tabUnit.here')
     await activeTab.click({ button: 'right' })
     await page.locator('.actionMenu button:focus').waitFor()

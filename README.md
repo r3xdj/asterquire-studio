@@ -2,7 +2,7 @@
 
 **English** · [繁體中文](README.zh-TW.md) · [User guide](docs/README.md) · [Releases](https://github.com/r3xdj/asterquire-studio/releases) · [Live demo](https://asterquire.pages.dev/)
 
-Asterquire Studio is the dedicated desktop editor for [Asterquire Theme](https://github.com/r3xdj/astro-theme-asterquire). It opens sites built with this theme only. Write a post beside its Astro preview, drag photos into the text and arrange the same stories into several books. The files stay in your site folder.
+Asterquire Studio is the dedicated desktop editor for [Asterquire Theme](https://github.com/r3xdj/astro-theme-asterquire). It opens sites built with this theme only. Write a post beside its Astro preview, drag photos into the text and arrange the same stories into several books. Site articles and media stay in your site folder.
 
 ![Writing desk](docs/guide/desk-en.png)
 
@@ -45,6 +45,8 @@ Drag in a photo, type `/` to insert a block or `@` to link another post. Save wi
 
 Try the library editor to collect posts into a book and export EPUB or PDF. The example site's Observatory (觀測站) is a standalone HTML page set in a fictional location.
 
+**Prefer to keep a draft off Git entirely?** In the development build, open [Git → Local drafts](docs/README.md#local-drafts). Save the title and Markdown in Studio’s local profile, outside the site. The text is unencrypted. Back it up separately.
+
 ## Make the site yours
 
 Use **Skills & interests** to edit your profile. Pick from 58 skill and tool icons and 34 field icons, or use an image of your own. Open the visual designer to compare phone and desktop layouts. Set the public URL and base path in `src/lib/services.json` before publishing.
@@ -54,6 +56,8 @@ Use **Skills & interests** to edit your profile. Pick from 58 skill and tool ico
 ## Publish when ready
 
 Choose **Publish draft**, check the URL and date, then choose **Confirm move** and **Confirm publication**. This moves the post and its images locally. Run **Preflight**. New sites start without Git. [Initialize Git in the site folder](docs/README.md#git-deployment-and-switching-devices), review the changes and commit the files you want. A push can trigger deployment. Publish only the site's `dist/` folder. [Git and deployment guide](docs/README.md#git-deployment-and-switching-devices)
+
+**Working on two computers?** In the development build, use [Git → Source sync → Review scope](docs/README.md#source-sync) on each one. Use a private source repository. Review the incoming changes before a fast-forward. Asterquire Cloud settings and board sharing use a separate private repository.
 
 ![Selecting files for a commit](docs/guide/git-en.png)
 

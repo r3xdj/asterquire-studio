@@ -2,7 +2,7 @@
 
 [English](README.md) · **繁體中文** · [操作指南](docs/README.zh-TW.md) · [發行版本](https://github.com/r3xdj/asterquire-studio/releases) · [線上示範](https://asterquire.pages.dev/)
 
-Asterquire Studio 是 [Asterquire Theme](https://github.com/r3xdj/astro-theme-asterquire) 的專屬桌面編輯器，只能連接使用這套主題的網站。寫到一半，可以把照片拖進段落，在右邊試讀 Astro 頁面。幾篇散文寫完，還能挑出來編成一本書。原稿和圖片都留在自己的網站目錄。
+Asterquire Studio 是 [Asterquire Theme](https://github.com/r3xdj/astro-theme-asterquire) 的專屬桌面編輯器，只能連接使用這套主題的網站。寫到一半，可以把照片拖進段落，在右邊試讀 Astro 頁面。幾篇散文寫完，還能挑出來編成一本書。網站文章和圖片都留在自己的網站目錄。
 
 ![寫作台](docs/guide/desk.png)
 
@@ -45,6 +45,8 @@ npm start
 
 到「文庫編輯室」挑幾篇文章編成文集，試著匯出 EPUB 或 PDF。示例站的「觀測站」則用虛構場景示範如何加入獨立 HTML 頁面。
 
+**不想讓草稿進入 Git？** 開發版可在[「Git 同步中心 → 本機草稿」](docs/README.zh-TW.md#本機草稿)寫下標題和 Markdown 正文，以明文存入網站目錄外的 Studio 本機資料夾。請另外備份。
+
 ## 調整網站
 
 在「技能與領域」編輯自介，可選 58 款技能與工具圖示、34 款領域圖示，或換上自己的圖片。用視覺化網站設計器比較手機和桌面版。發布前記得在 `src/lib/services.json` 設定正式網址和子路徑。
@@ -54,6 +56,8 @@ npm start
 ## 從草稿到上線
 
 按「發布草稿」，核對網址與時間，依序按「確認移動」和「確認發布」。文章與單篇圖片會移到本機文章區。執行「發布前檢查」。新站請先[在網站目錄建立 Git 版本庫](docs/README.zh-TW.md#git換機與發布)，再到 Git 同步中心核對差異，勾選要提交的檔案。推送可能觸發部署。正式站只發布 `dist/`。詳見 [Git 與部署指南](docs/README.zh-TW.md#git換機與發布)。
+
+**需要在兩台電腦接續寫作？** 建議使用私人來源庫。在開發版的每台裝置分別開啟[「Git 同步中心 → 來源同步 → 檢查範圍」](docs/README.zh-TW.md#來源同步)，核對遠端差異後再快轉。Asterquire Cloud 的設定和看板另用獨立私人庫。
 
 ![逐項勾選要提交的檔案](docs/guide/git.png)
 

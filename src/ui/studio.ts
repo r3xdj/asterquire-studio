@@ -348,6 +348,10 @@ export class Studio {
   exitPending = false
   private closing?: AbortController
   async requestClose() {
+    if (document.querySelector('dialog.localDrafts[open]')) {
+      window.dispatchEvent(new Event('asterquire:close-local-drafts'))
+      return
+    }
     if (this.closing) return
     if (this.switching) return this.notice('正在切換工作區，請稍後再關閉。')
     if (hasComposition() || isComposing()) return this.notice('正在組字，請先完成選字再關閉。')
@@ -635,6 +639,8 @@ export class Studio {
   template = ''
   git?: GitInfo
   access?: Results['gitAccess']
+  accessAt=0
+  private lastNotification=''
   private accessRequest = 0
   async checkAccess() {
     const project = this.project
@@ -645,6 +651,11 @@ export class Studio {
     const report = await api('gitAccess', null)
     if (this.project !== project || id !== this.accessRequest) return
     this.access = report
+    this.accessAt=Date.now()
+    if(['behind','changed','diverged'].includes(report.relation)&&report.tip&&report.tip!==this.lastNotification&&this.view!=='home'&&this.view!=='git'){
+      this.lastNotification=report.tip
+      this.notice(tr('遠端 main 有更新，可在 Git 同步中心查看差異或拉取。'))
+    }
     this.update()
     return report
   }
@@ -996,7 +1007,7 @@ export class Studio {
         this.notice(tr('暫時無法檢查遠端。可繼續編輯，稍後再到 Git 同步中心拉取。'))
       return
     }
-    if (access.relation !== 'behind' || access.head !== this.git.head || access.remote !== this.git.remote) return
+    if (!['changed','behind','diverged'].includes(access.relation) || access.head !== this.git.head || access.remote !== this.git.remote) return
     const update = { head: access.head, remote: access.remote, dirty: !!this.git.changes.length }
     // A slow network response must not interrupt writing or another dialog.
     if (
@@ -1758,6 +1769,7 @@ export class Studio {
     const target = operation === 'pull' || operation === 'push' ? this.git : undefined
     let confirmed = incoming === 'review' ? null : incoming
     let expectedTip: string | undefined
+    let expectedScope:string|undefined, reviewedAccess:string|undefined, rebase=false
     let access: Results['gitAccess'] | undefined
     if (!readOnly) {
       if (this.pending.length && incoming !== 'review')
@@ -1770,10 +1782,13 @@ export class Studio {
         const { warning } = accessSummary(access)
         if (warning) throw Error(warning)
       }
+      const scope=operation==='commit'&&files?await api('commitScope',{files}):null
+      expectedScope=scope?.stamp
+      if(project!==this.project||this.switching||this.closing)return false
       const approval =
         operation === 'pull'
           ? await askPull(
-              (project?.name || 'Blog') + ' · git pull --rebase origin main',
+              (project?.name || 'Blog') + ' · origin/main',
               this.git?.remote ?? '',
               !!confirmed,
               {
@@ -1807,6 +1822,10 @@ export class Studio {
                       target.ahead > 10 && tr('僅列出最近 10 筆提交。'),
                     ]
                   : []),
+                scope?.drafts&&(isEnglish()?'Includes draft files.':'包含一般草稿檔案。'),
+                scope?.locked&&(isEnglish()?'Protected sources and assets. A password table change includes the whole file.':'含上鎖原稿或素材。密碼表若有變更，會納入整份檔案。'),
+                scope?.stickyDrafts&&(isEnglish()?'Includes the entire board and sticky drafts.':'包含整份便利貼及其中的草稿。'),
+                !!scope?.untracked.length&&((isEnglish()?'First commit for these paths':'首次納入這些路徑')+' ('+scope.untracked.length+')\n'+scope.untracked.join('\n')),
                 reset?.subject,
                 reset && this.git?.remote && tr('已推送的提交仍在遠端，再次拉取時可能重新出現。'),
                 message,
@@ -1822,6 +1841,8 @@ export class Studio {
       if (typeof approval === 'object') {
         confirmed = approval
         expectedTip = approval.tip
+        reviewedAccess=approval.access
+        rebase=approval.base!==approval.head
       }
       if (project !== this.project || this.switching || this.closing) return false
       if (this.pending.length) throw Error('請先儲存全部文件，避免 Git 操作與未存稿衝突')
@@ -1836,13 +1857,13 @@ export class Studio {
         message,
         expectedHead: reset?.head ?? confirmed?.head ?? target?.head,
         expectedRemote: confirmed?.remote ?? target?.remote,
-        expectedAccess: access?.fingerprint,
+        expectedScope,rebase,expectedAccess: reviewedAccess??access?.fingerprint,
         expectedTip,
       })
       if (this.project !== project) return false
       this.git = result
       this.gitOutput = this.git.output || ''
-      if (result.pushed) void this.checkAccess().catch(this.notice)
+      if (result.pushed||operation==='pull') void this.checkAccess().catch(this.notice)
       if (!readOnly) {
         await this.refresh()
         this.notice(result.pushed === 'updated' ? (isEnglish() ? 'Remote main updated.' : '遠端已接受 main 推送。') :
@@ -1851,6 +1872,7 @@ export class Studio {
       }
       return true
     } catch (e) {
+      if(operation==='push'&&this.project===project)void this.checkAccess().catch(this.notice)
       if (!readOnly && this.project === project) {
         const current = await api('git', { operation: 'status' })
         if (this.project === project) {

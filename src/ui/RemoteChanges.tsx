@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { GitCommitHorizontal, LockKeyhole, FileImage } from 'lucide-react'
 import type { RemoteReview, Results } from '../shared/api'
-import { tr } from './i18n'
+import { tr, isEnglish } from './i18n'
 import { imeKey } from './composition'
 import { Changes } from './Changes'
 
@@ -62,7 +62,14 @@ export function RemoteChanges({
       current = false
     }
   }, [ready])
-  if (failed) return <p role="alert">{tr('無法比對遠端 main，請檢查連線與分支狀態。')}</p>
+  if (failed)
+    return (
+      <p role="alert">
+        {isEnglish()
+          ? 'Review unavailable. Check Source sync → Review scope and allow full history downloads, then verify the connection and main branch.'
+          : '無法比對。請到「來源同步 → 檢查範圍」確認允許下載完整歷史，再檢查連線與 main 分支。'}
+      </p>
+    )
   if (review === undefined) return <p role="status">{tr('正在取得遠端版本並比對檔案…')}</p>
   if (!review) return <p role="status">{tr('遠端 main 沒有新的提交。')}</p>
   return (

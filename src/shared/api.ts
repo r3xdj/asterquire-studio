@@ -1,5 +1,6 @@
 import { librarySchema, ideaSchema } from './collections'
 import { backupRequest } from './profile'
+import { localDraftRequest } from './local-drafts'
 import { plan } from './reservations'
 import { templateList, template } from './templates'
 import { z } from 'zod'
@@ -10,11 +11,17 @@ const text = z.string()
 const patch = z.object({ path: text, version: text, raw: text.max(12_000_000) })
 const kind = z.enum(['post', 'draft', 'locked-draft', 'locked', 'private-page', 'work'])
 export const commands = {
-  updates: z.enum(['start','status','check','later','skip','toggle','download','show','open']),
+  updates: z.enum(['start', 'status', 'check', 'later', 'skip', 'toggle', 'download', 'show', 'open']),
   quit: z.null(),
   startup: z.null(),
   rescueDrafts: z.array(patch).min(1),
-  starter: z.object({action:z.enum(['example','blank','plan','apply','rollback']), source:text.max(4000),root:text.min(1).max(4000),token:text.optional()}),
+  localDraft: localDraftRequest,
+  starter: z.object({
+    action: z.enum(['example', 'blank', 'plan', 'apply', 'rollback']),
+    source: text.max(4000),
+    root: text.min(1).max(4000),
+    token: text.optional(),
+  }),
   choose: z.null(),
   display: z.union([z.number().int(), z.enum(['in', 'out'])]).nullable(),
   recent: z.null(),
@@ -194,6 +201,20 @@ export const commands = {
   check: z.null(),
   exportTemplates: templateList,
   incoming: z.null(),
+  sourceScope: z.discriminatedUnion('action', [
+    z.object({ action: z.literal('review') }),
+    z.object({
+      action: z.literal('save'),
+      expected: text,
+      scope: z.strictObject({ drafts: z.boolean(), locked: z.boolean(), receive: z.boolean() }),
+    }),
+    z.object({ action: z.literal('include'), expected: text, files: z.array(text).min(1) }),
+  ]),
+  commitScope: z.object({ files: z.array(text).min(1) }),
+  stickyResolution: z.object({
+    choices: z.record(z.string(), z.enum(['local', 'remote', 'both'])),
+    token: text.optional(),
+  }),
   gitAccess: z.null(),
   remoteReview: z.null(),
   remotePatch: z.object({ tip: text, path: text }),
@@ -230,6 +251,8 @@ export const commands = {
       'diff',
     ]),
     files: z.array(text).optional(),
+    expectedScope: text.optional(),
+    rebase: z.boolean().optional(),
     expectedRemote: text.optional(),
     expectedAccess: text.regex(/^[a-f0-9]{64}$/).optional(),
     expectedTip: text.regex(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/).optional(),
@@ -238,6 +261,7 @@ export const commands = {
   }),
 }
 export type RemoteReview = {
+  access: string
   head: string
   remote: string
   dirty: boolean
@@ -283,6 +307,7 @@ export type Results = {
   quit: void
   startup: Awaited<ReturnType<typeof import('../main/startup').startup>>
   rescueDrafts: string | null
+  localDraft: import('./local-drafts').LocalDraftResult
   starter: import('../main/starter').StarterResult
   choose: string | null
   display: ReturnType<import('../main/display').DesktopScale['change']>
@@ -364,6 +389,15 @@ export type Results = {
   audit: import('../main/audit').Audit
   check: string
   exportTemplates: void
+  sourceScope: import('../main/source-sync').ScopeReport
+  commitScope: {
+    stamp: string
+    drafts: boolean
+    locked: boolean
+    stickyDrafts: boolean
+    untracked: string[]
+  } | null
+  stickyResolution: { token: string; conflicts: import('./sticky-merge').StickyConflict[] }
   remoteReview: RemoteReview | null
   remotePatch: { patch: string } | { large: true } | { directory: true }
   incoming: { head: string; remote: string; dirty: boolean } | null

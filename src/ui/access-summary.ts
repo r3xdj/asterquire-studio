@@ -92,9 +92,11 @@ export function accessSummary(info: Results['gitAccess']) {
       }[info.rule] +
         ' ' +
         {
+          changed: t('遠端版本不同，請先檢視差異', 'Remote changed. Review differences.'),
+          diverged: t('兩端已有不同提交', 'History has diverged'),
           behind: t(
-            '遠端有其他提交，請先檢視差異再 Pull --rebase。',
-            'Review incoming changes before Pull --rebase.',
+            '遠端有其他提交，請先檢視差異再安全快轉。',
+            'Review incoming changes before fast-forwarding.',
           ),
           equal: t('與遠端相同。', 'Up to date.'),
           ahead: t('本機有待推送提交。', 'Outgoing commits.'),
@@ -116,7 +118,7 @@ export function accessSummary(info: Results['gitAccess']) {
           ? rows[3][1]
           : info.write === 'denied'
             ? rows[5][1]
-            : info.rule === 'pr' || info.relation === 'behind'
+            : info.rule === 'pr' || ['behind', 'changed', 'diverged'].includes(info.relation)
               ? rows[6][1]
               : ''
   return {

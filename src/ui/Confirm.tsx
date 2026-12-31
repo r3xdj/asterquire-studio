@@ -1,5 +1,5 @@
 import { imeKey, hasComposition } from './composition'
-import { tr } from './i18n'
+import { tr, isEnglish } from './i18n'
 import { createRoot } from 'react-dom/client'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { RemoteReview } from '../shared/api'
@@ -73,6 +73,8 @@ function Question({
   const ref = useRef<HTMLDialogElement>(null)
   const [expanded, expand] = useState(pull?.expanded ?? false)
   const [review, setReview] = useState<RemoteReview>()
+  const [allowRebase, approve] = useState(false)
+  const diverged = !!review && review.head !== review.base
   const [title, label, Icon, danger] = actions[action]
   useLayoutEffect(() => {
     const el = ref.current!
@@ -92,11 +94,13 @@ function Question({
   const accept = (
     <button
       className="questionAccept"
-      disabled={expanded && (!review || review.dirty || pull?.blocked)}
+      disabled={
+        !!pull && (!expanded || !review || review.dirty || pull.blocked || (diverged && !allowRebase))
+      }
       onClick={() => done(review ?? 'accept')}
     >
       {action !== 'closeTab' && (danger ? <Icon size={16} /> : <Check size={16} />)}
-      {pull ? 'Pull --rebase' : tr(label)}
+      {pull ? (diverged ? 'Rebase' : isEnglish() ? 'Fast-forward' : '安全快轉') : tr(label)}
     </button>
   )
   return (
@@ -198,7 +202,19 @@ function Question({
               )}
             </button>
           )}
-          {action !== 'closeTab' && accept}
+          {diverged && (
+            <label>
+              <input
+                type="checkbox"
+                checked={allowRebase}
+                onChange={(e) => approve(e.target.checked)}
+              />
+              {isEnglish()
+                ? 'Advanced · Replay local commits. Conflicts may require manual resolution.'
+                : '進階 · 重放本機提交，遇到衝突需手動處理。'}
+            </label>
+          )}
+          {action !== 'closeTab' && (!pull || expanded) && accept}
           {action === 'closeTab' && (
             <button className="primary questionSave" onClick={() => done('save')}>
               <Save size={16} />
@@ -226,7 +242,12 @@ export async function askStudio(
 
 export async function askPull(subject: string, remote: string, startup: boolean, options: PullOptions) {
   const choice = await decide(
-    [tr('拉取 origin/main，再將本機提交依序套用到新版上。遇到衝突可取消 Rebase。'), remote]
+    [
+      isEnglish()
+        ? 'Review origin/main first. Fast-forward updates require a clean workspace.'
+        : '請先查看 origin/main 的變更。工作區乾淨且本機沒有分岔時才能安全快轉。',
+      remote,
+    ]
       .filter(Boolean)
       .join('\n'),
     startup ? 'incoming' : 'git',
@@ -234,7 +255,7 @@ export async function askPull(subject: string, remote: string, startup: boolean,
     undefined,
     options,
   )
-  return typeof choice === 'object' ? choice : choice === 'accept'
+  return typeof choice === 'object' ? choice : false
 }
 
 function decide(

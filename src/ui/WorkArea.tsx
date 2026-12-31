@@ -13,6 +13,8 @@ import { openGuide } from './Manual'
 import { CollectionRoom } from './CollectionRoom'
 import { focusEditor } from './TextEditor'
 import { Changes } from './Changes'
+import { SourceSync, StickyResolution } from './SourceSync'
+import { LocalDrafts } from './LocalDrafts'
 import { GitAccess, PrivateFiles } from './GitAccess'
 import { accessSummary } from './access-summary'
 import './git-panel.css'
@@ -27,7 +29,7 @@ import { Environment, GitSetup } from './Environment'
 import { DateDisplay } from './DateDisplay'
 import { SourceSpace } from './SourceSpace'
 import { Series } from './Series'
-import { tr, languageChoice, setLanguage } from './i18n'
+import { isEnglish, tr, languageChoice, setLanguage } from './i18n'
 import { SiteFiles } from './Composer'
 import { SearchResults } from './SearchResults'
 import { Templates } from './Templates'
@@ -344,7 +346,13 @@ function Git() {
     searchFiles('')
     limitFiles(false)
   }
-  if (!connected) return <GitSetup />
+  if (!connected)
+    return (
+      <>
+        <GitSetup />
+        <LocalDrafts />
+      </>
+    )
   const localText = window.studio.practice
     ? '本機演練 · 提交只保留在副本，不會推送或部署。'
     : '尚未設定 origin，提交只保留在本機。'
@@ -372,7 +380,12 @@ function Git() {
         </div>
         {gitError && !g && <small role="alert">{gitError}</small>}
         {remote && <GitAccess refresh={retry} />}
+        {remote && <SourceSync key={g?.remote} />}
+        {g?.changes.some((c) => c.path === 'source/stickies/stickies.yml' && c.status === 'UU') && (
+          <StickyResolution />
+        )}
         {connected && <PrivateFiles />}
+        <LocalDrafts />
         {operationError && (
           <div className="gitIssue row" role="alert">
             <span className="grow">{operationError}</span>
@@ -416,11 +429,11 @@ function Git() {
                     </button>
                     <button
                       className="active"
-                      title="拉取 origin/main，再重放本機提交"
+                      title="origin/main"
                       disabled={blocked || dirty || g.inProgress}
                       onClick={() => act('pull')}
                     >
-                      Pull --rebase
+                      {isEnglish() ? 'Review and pull' : '檢視並拉取'}
                     </button>
                     <button
                       className="active"
