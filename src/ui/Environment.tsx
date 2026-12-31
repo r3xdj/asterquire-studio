@@ -28,7 +28,10 @@ function useOnline() {
 }
 function limitation(p: Report) {
   if (!p.compatible) return '內容定義不符合 Asterquire Theme 1 · 請核對 src/content.config.ts'
-  if (p.denied.length) return (isEnglish() ? 'Cannot write to ' : '沒有寫入權限 · ') + p.denied.join(isEnglish() ? ', ' : '、')
+  if (p.denied.length)
+    return (
+      (isEnglish() ? 'Cannot write to ' : '沒有寫入權限 · ') + p.denied.join(isEnglish() ? ', ' : '、')
+    )
   return ''
 }
 export function ProjectHint() {
@@ -128,6 +131,92 @@ function RebuildIndex() {
     </div>
   )
 }
+async function inspectEnvironment(s: ReturnType<typeof useStudio>) {
+  const current = s.project
+  if (!current) return
+  const report = await api('environment', null)
+  if (s.project !== current) return
+  // Rechecking an open folder must not grant editing rights or trust.
+  Object.assign(current, report, { writable: current.writable })
+  if (!report.git) s.git = undefined
+  s.update()
+  return report
+}
+
+export function GitSetup() {
+  const s = useStudio()
+  const p = s.project!
+  const en = isEnglish()
+  const [busy, wait] = useState(false)
+  const [message, say] = useState('')
+  const readOnly = !s.editable || p.gitState === 'readonly'
+  async function recheck() {
+    wait(true)
+    say('')
+    try {
+      const result = await inspectEnvironment(s)
+      // The Git panel reads status as soon as this workspace becomes connected.
+      if (result && !result.git)
+        say(
+          en
+            ? 'Git is still unavailable. Check the folder and try again.'
+            : '仍無法使用 Git。請核對目錄後再試。',
+        )
+    } catch (e) {
+      if (s.project === p) s.notice(e)
+    } finally {
+      wait(false)
+    }
+  }
+  return (
+    <section className="gitBar box" aria-busy={busy}>
+      <h3 className="row">
+        <FolderOpen />
+        {readOnly
+          ? en
+            ? 'Read-only. Reconnect and verify the site before editing.'
+            : '唯讀 · 請重新連接並確認專案可信任後再編輯'
+          : p.gitState === 'absent'
+            ? en
+              ? 'This site has no Git repository yet'
+              : '這個網站尚未建立 Git 版本庫'
+            : tr(gitStatus[p.gitState])}
+      </h3>
+      <code className="gitIssue" dir="auto">
+        {p.root}
+      </code>
+      {!readOnly && p.gitState === 'absent' && !window.studio.practice && (
+        <>
+          <p>
+            {en
+              ? 'You can keep writing without Git. To start tracking a new site, open a terminal in the site folder above and run this command.'
+              : '不用 Git 也能繼續寫作。若這是全新網站，想開始追蹤版本，請在上方網站目錄開啟終端機並執行下列指令。'}
+          </p>
+          <code className="gitIssue">git init -b main</code>
+          <small>
+            {en
+              ? 'Already have a repository? Open its working tree instead. Recheck after setup. Your first commit stays local until you add a remote and push.'
+              : '已有版本庫時請開啟原工作樹。設定後按「重新檢查環境」。第一次提交會留在本機，設定遠端並推送後才會上傳。'}
+          </small>
+        </>
+      )}
+      <div className="row wrap">
+        {!readOnly && (
+          <button type="button" className="active" disabled={busy} onClick={recheck}>
+            <RefreshCw />
+            {busy ? '檢查中…' : '重新檢查環境'}
+          </button>
+        )}
+        <button type="button" disabled={busy} onClick={() => s.show('connect')}>
+          <FolderOpen />
+          重新連接
+        </button>
+      </div>
+      {message && <small role="status">{message}</small>}
+    </section>
+  )
+}
+
 export function Environment() {
   const s = useStudio()
   const current = s.project!
@@ -137,12 +226,9 @@ export function Environment() {
   async function refresh() {
     wait(true)
     try {
-      const report = await api('environment', null)
-      if (s.project !== current) return
+      const report = await inspectEnvironment(s)
+      if (!report) return
       show(report)
-      Object.assign(current, report, { writable: current.writable })
-      if (!report.git) s.git = undefined
-      s.update()
       if (s.editable && report.git) void s.gitAction('status').catch(s.notice)
     } catch (e) {
       s.notice(e)

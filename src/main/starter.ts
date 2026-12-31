@@ -28,12 +28,50 @@ export type StarterResult = {
   token?: string
 }
 function target(root: string) {
-  if (!path.isAbsolute(root)) throw Error('請指定完整的資料夾路徑')
-  const directory = real(path.dirname(root))
-  const dest = inside(directory, path.basename(root))
+  if (!path.isAbsolute(root)) throw Error('請用「瀏覽」選取新站存放位置，或貼上完整路徑。')
+  let directory: string
+  try {
+    directory = real(path.dirname(root))
+    if (!fs.statSync(directory).isDirectory()) throw Error()
+  } catch {
+    throw Error('找不到新站存放位置。請選擇已存在的上層資料夾，新資料夾名稱另外填寫。')
+  }
+  let dest: string
+  try {
+    dest = inside(directory, path.basename(root))
+  } catch {
+    throw Error('無法使用這個新資料夾名稱。請改用一般名稱，避開系統保留字、特殊符號與連結。')
+  }
   if (fs.lstatSync(dest, { throwIfNoEntry: false }))
-    throw Error('此路徑已存在，請改用全新的資料夾名稱')
+    throw Error('此路徑已存在。請另取名稱，或在下方連接既有網站。原有檔案未變更。')
+  try {
+    fs.accessSync(directory, fs.constants.W_OK)
+  } catch {
+    throw Error('無法寫入新站存放位置，請另選有寫入權限的資料夾。')
+  }
   return dest
+}
+
+function starterSource(source: string) {
+  if (!path.isAbsolute(source)) throw Error('請用「瀏覽」選取主題資料夾，或貼上完整路徑。')
+  let folder: string
+  try {
+    folder = real(source)
+    if (!fs.statSync(folder).isDirectory()) throw Error()
+  } catch {
+    throw Error('找不到主題資料夾。請選取已解壓縮的 Asterquire Theme 根目錄。')
+  }
+  if (fs.lstatSync(inside(folder, 'theme.lock.json'), { throwIfNoEntry: false }))
+    throw Error('這是已建立的網站。請在下方連接它，或改選原始 Asterquire Theme 資料夾來建立新站。')
+  if (
+    !['theme.files.json', 'scripts/create.mjs', 'package-lock.json'].every((name) =>
+      fs.statSync(inside(folder, name), { throwIfNoEntry: false })?.isFile(),
+    )
+  )
+    throw Error(
+      '主題資料夾需包含 theme.files.json、scripts/create.mjs 和 package-lock.json。請選擇完整的 Asterquire Theme 根目錄。',
+    )
+  return folder
 }
 // Execution is only allowed after a native trust prompt. Inspecting metadata alone
 // must never launch the selected project's scripts, install packages or contact Git.
@@ -43,19 +81,22 @@ export async function starter(
 ): Promise<StarterResult> {
   const { action } = input
   const create = action === 'example' || action === 'blank'
-  const source = action === 'rollback' ? undefined : inspectTheme(input.source)
+  const source =
+    action === 'rollback'
+      ? undefined
+      : inspectTheme(create ? starterSource(input.source) : input.source)
   const current = create ? undefined : inspectTheme(input.root)
   const root = current?.root ?? target(input.root)
   const cwd = (create ? source : current)!.root
   const script = inside(cwd, create ? 'scripts/create.mjs' : 'scripts/theme.mjs')
-  if (!fs.statSync(script).isFile()) throw Error('缺少相容的主題工具')
+  if (!fs.statSync(script, { throwIfNoEntry: false })?.isFile()) throw Error('缺少相容的主題工具')
   if (
     source &&
     (root === source.root ||
       root.startsWith(source.root + path.sep) ||
       source.root.startsWith(root + path.sep))
   )
-    throw Error('網站與主題必須使用不同且互不包含的資料夾')
+    throw Error('網站與主題不可互相包含。請把新站放在主題資料夾的上一層。')
   if (current && source && gt(current.themeVersion, source.themeVersion))
     throw Error('較舊的版本請使用回退功能')
   const detail = [

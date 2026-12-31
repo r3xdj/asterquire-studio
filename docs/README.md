@@ -12,7 +12,7 @@ Asterquire Studio works exclusively with [Asterquire Theme](https://github.com/r
 
 ## Install and start
 
-These steps run Studio from source. Check [Releases](https://github.com/r3xdj/asterquire-studio/releases) for available packages. Platforms may ship at different times. All installations need Git, GitHub CLI (`gh`) and npm. For source builds use Node.js **24.x (24.24.0 recommended)**. Desktop packages prefer the bundled Node 24 runtime and check the system version separately. Site commands in a terminal still rely on system Node.
+These steps run Studio from source. Check [Releases](https://github.com/r3xdj/asterquire-studio/releases) for available packages. Platforms may ship at different times. All installations need Git, GitHub CLI (`gh`) and npm. For source builds use **Node.js 24.24.0 or a newer 24.x**. Desktop packages prefer the bundled Node 24 runtime and check the system version separately. Site commands in a terminal still rely on system Node.
 
 | Platform | Setup |
 | --- | --- |
@@ -46,7 +46,7 @@ Choose a writable parent folder. Clone Studio and the matching Theme separately.
 git clone https://github.com/r3xdj/asterquire-studio.git
 git clone https://github.com/r3xdj/astro-theme-asterquire.git
 cd astro-theme-asterquire
-git checkout --detach 90c13f828f19d46dff5d0fc6cff81fafa276f368
+git checkout --detach be0cf35eaad22ec8ca08c3fe60be634a5a847d75
 cd ../asterquire-studio
 git rev-parse HEAD
 npm ci --include=optional
@@ -54,16 +54,18 @@ node node_modules/electron/install.js
 npm start
 ```
 
-Run `npm start` in `asterquire-studio` on subsequent visits. If startup stops at the setup screen, switch to English, check each reason, copy the suggested commands as needed and retry. During temporary outages keep using the account previously verified on this device.
+Run `npm start` in `asterquire-studio` on subsequent visits. If startup stops at the setup screen, select **English** if needed and review each missing requirement. Copy the suggested commands as needed, then select **Check again**. If you installed a tool or changed PATH, close Studio and launch it from a new terminal. See [offline access](#asterquire-cloud-and-offline-work) before traveling.
 
 ## Create or connect a site
 
 Keep three sibling folders. `asterquire-studio` holds the application, `astro-theme-asterquire` holds the starter and `my-site` is your own project. Back up and deploy from that third folder.
 
-1. Expand **Create a site or update a theme** (建立新站或更新主題). Choose **Example site** (示例站) for removable sample articles, series and fiction, or **Blank site** (空白站) for an empty project. The Observatory (觀測站) is a fictional setting used only to illustrate a standalone HTML page.
-2. For **Theme folder** choose `astro-theme-asterquire` containing `scripts/create.mjs`. Choose its parent as the destination parent. Enter `my-site` as the new folder name. Check the full destination, choose **Create in a new folder** (建立至新資料夾) and confirm only if you trust the scripts. The destination must be new.
-3. To connect an existing compatible project, go straight to **Connect a Blog** (連接 Blog 專案). Browse to the site root containing `package.json`, `astro.config.mjs`, `src/` and `source/`. Choose **Inspect** (檢查). For either workflow, verify the site path before continuing. Leave trust unchecked for read-only access. Grant permission to edit files and run scripts only for trusted projects. Click **Enter Studio** (進入工作室).
-4. Switch the interface via **Settings → Interface language** (設定 → 介面語言) if needed. Open another terminal in **`my-site`** and run `npm ci --include=optional` to enable site previews. Try the compass tour on the example site first. It operates on real files. F1 opens the [illustrated handbook](../HANDBOOK.md) in Traditional Chinese. Use Ctrl+F to search and Esc to leave.
+1. Choose your language on the connection screen. Expand **Create a site or update a theme** (建立新站或更新主題). Choose **Example site** (示例站) for removable sample articles, series and fiction, or **Blank site** (空白站) for an empty project. The Observatory (觀測站) is a fictional setting used only to illustrate a standalone HTML page.
+2. For **Theme folder** choose `astro-theme-asterquire` containing `theme.files.json`, `scripts/create.mjs` and `package-lock.json`. Choose its parent as the destination parent. Enter `my-site` as the new folder name. Check the full destination, choose **Create in a new folder** (建立至新資料夾) and confirm only if you trust the scripts. The destination must be new.
+3. To enable previews, open another terminal in **`my-site`** and run `npm ci --include=optional`. After GUI creation, click **Check site dependencies** to verify the installation. You can write before installing these packages. If you install them while the site is already open, choose **Settings → Local environment → Recheck environment**.
+4. Under **Connect a Blog**, check the site path. For an existing compatible project use **Browse** to select the site root containing `package.json`, `astro.config.mjs`, `src/` and `source/`. Choose **Inspect**. Check the path and scripts for either workflow. Grant permission to edit files and run scripts only for a trusted project, then click **Enter Studio**. Leave trust unchecked for **Open read-only**.
+
+You can change the language again in **Settings → Interface language**. Try the compass tour on the example site first. It operates on real files. F1 opens the [illustrated handbook](../HANDBOOK.md) with English summaries. Use Ctrl+F to search and Esc to leave.
 
 Prefer the command line? Run either `node scripts/create.mjs ../my-site` for the example site or `node scripts/create.mjs ../my-site --blank` for a blank one in the pinned Theme checkout. Continue at step 3. The generated project builds independently of that checkout.
 
@@ -73,10 +75,12 @@ Prefer the command line? Run either `node scripts/create.mjs ../my-site` for the
 
 ![Editing a post with media and preview](guide/write-en.png)
 
-1. Press Ctrl+N for a draft. Give it a title and a short URL slug. Type `/` in the editor to insert blocks such as tables, equations and theorems, or `@` to reference another post. Ctrl+K finds commands and Ctrl+Shift+Enter toggles focus.
-2. Drop images into the media strip, then drag a thumbnail to a paragraph. Paste or crop images, import a URL and arrange shared or per-post assets in folders. Ctrl+Z removes the inserted Markdown reference. An imported file stays on disk. Review references before moving or renaming assets, including external and dynamically generated links.
-3. Save with Ctrl+S or save all with Ctrl+Shift+S. In the preview pane, include drafts and start live preview. Press Ctrl+Shift+E if the pane is hidden. Use writing preview for fast edits and full preview for a build with Pagefind search. Keep author previews local. Port forwarding could expose unpublished work.
-4. When ready, publish the draft (發布草稿) to move it and its media to the local articles folder. Turn off draft previews. Run **Preflight** to review the production pages, URLs, images, feeds, search and reader locks. You can also run these commands in the site folder. Open the URL the terminal prints and press Ctrl+C to stop.
+1. Press Ctrl+N for **New article**. Enter a title. Studio suggests a slug based on the title. Use a short, unique slug such as `night-walk`. Under **Create locally as**, choose **Draft**. In **Category path**, select a category or enter `Notes`. This field is required even on a blank site. For two levels, enter `Notes / Travel`. Click **Create draft**.
+2. Type `/` in the editor to insert blocks such as tables, equations and theorems, or `@` to reference another post. Ctrl+K finds commands and Ctrl+Shift+Enter toggles focus.
+3. Drop images into the media strip, then drag a thumbnail to a paragraph. Paste or crop images, import a URL and arrange shared or per-post assets in folders. Ctrl+Z removes the inserted Markdown reference. An imported file stays on disk. Review references before moving or renaming assets, including external and dynamically generated links.
+4. Save with Ctrl+S or save all with Ctrl+Shift+S. In the preview pane, select **Include drafts** and **Start live preview**. Press Ctrl+Shift+E if the pane is hidden. Use writing preview for fast edits and full preview for a build with Pagefind search. Keep author previews local. Port forwarding could expose unpublished work.
+5. For a public article, click **Publish draft** at the bottom of the editor. Check that **New status** is **Published**. Verify the slug, Taipei publication time and destination. Select **Confirm move** and review the path before choosing **Confirm publication**. Find the article in `source/_posts/YYYY-MM/` alongside its media folder. This step only updates local files.
+6. Clear **Include drafts**. Run **Preflight** to review production pages, URLs, images, feeds, search and reader locks. You can also run these commands in the site folder. Open the URL the terminal prints and press Ctrl+C to stop.
 
 ```sh
 npm run check
@@ -161,15 +165,17 @@ Use Ctrl+K to find the source workspace under advanced tools. Open a file with C
 
 ![Reviewing individual changes in Git](guide/git-en.png)
 
-- The starter leaves Git setup to you. **Only in a new site root**, run `git init -b main`. For a remote, create an empty private repository of your own and run `git remote add origin YOUR_PRIVATE_URL` with the actual credential-free URL. Never point the site at the Studio or Theme remote. For existing repositories, check the root, branch and `git remote -v` first.
-- Open the Git panel. Review the diff, select the intended files, include media and related deletions, enter a message and confirm the commit. The initial site commit should include the build scripts, package and lock files, site source and `theme.lock.json`. Commits stay local until you push.
-- Before pulling, save your work and deal with local changes. With a clean tree, fetch, review incoming changes and use **Pull --rebase**. If there are conflicts, compare both sides, merge, stage the resolved files and continue the rebase, or abort it. Avoid force pushing to retry a failed push.
-- Check the account, fetch and push URLs, and outgoing commits. GitHub CLI login, Git's SSH key or HTTPS credentials, read access, write access and branch rules are separate checks. Use a pull request when required. Only a real push accepted by the server confirms a remote branch update.
-- Pushing can trigger production deployment. For [Cloudflare Pages](https://github.com/r3xdj/astro-theme-asterquire/blob/main/docs/deploy.md), publish only the site's `dist/` folder. Check the deployment result and the live site separately.
+1. **Start locally.** The starter creates a site without a Git repository. In the left sidebar open **Git** and verify the site path. Only for a new site, open a terminal there and run `git init -b main`. Return to the Git panel and click **Recheck environment**. The branch should now read `main`. If the site already has a repository, skip initialization. Check `git rev-parse --show-toplevel`, `git branch --show-current` and `git remote -v` instead. Studio requires the site itself to be the working tree root.
+2. **Create a local commit.** Save all tabs. Review **Content & assets** and **Code & settings**. Select the relevant files, including media and related deletions. A first commit needs the complete site source, scripts, package files, lockfiles, `theme.lock.json` and `.gitignore`. Check the selection for private files. Enter a **Commit message**, click the commit button showing the file count and choose **Run operation**. This keeps the commit local.
+3. **Connect a remote when ready.** Create your own empty private repository. In the site folder run `git remote add origin YOUR_PRIVATE_URL`, replacing the placeholder with its SSH or HTTPS URL without embedded credentials. Never use the Studio or Theme repository as your destination. In the Git panel click **Refresh** and expand **Access check**. Verify the account, remote URL and branch rules. GitHub CLI login, Git authentication, read access and write access are checked separately.
+4. **Review before syncing.** For an existing remote branch, save your work and commit or stash local changes. Choose **More Git actions → Fetch**, then **View remote changes**. If the remote is ahead, use **Pull --rebase**. Compare any conflicts, stage resolved files and continue the rebase, or abort it. A new empty remote has no branch to pull yet.
+5. **Publish the commits.** Check every outgoing commit on `main`. Click **Push main** and verify the destination before confirming. If the branch requires a pull request, use a separate branch in an external Git client. Only an accepted push confirms a remote update. It may trigger production deployment. On [Cloudflare Pages](https://github.com/r3xdj/astro-theme-asterquire/blob/main/docs/deploy.md), publish only the site's `dist/` folder.
 
-After a push, query Actions and Pages in the Git panel. Compare the remote main commit with the one you sent. GitHub workflows and the Cloudflare Pages report appear separately. If the provider has not reported a deployment, check its dashboard and the live URL.
+After a push, click **Check Actions and Pages** in the Git panel. Compare the remote main commit with the one you sent. GitHub workflows and the Cloudflare Pages report appear separately. If the provider has not reported a deployment, check its dashboard and the live URL.
 
 ## Asterquire Cloud and offline work
+
+**Offline writing.** Before disconnecting, launch Studio online in the profile you will use and install the site dependencies for previews. Keep the same `gh` account signed in, the local tools installed and the global Git name and email configured. When GitHub is temporarily unreachable, Studio can reuse the previous verification for that account. Signing out, changing accounts or using a new Studio profile requires online verification again. Save changes locally during an outage. After reconnecting, review remote changes before pushing.
 
 **Asterquire Cloud** can sync selected preferences, pins, approved templates and plans. In Settings pair each workspace on each device with a separate private GitHub repository you administer, using SSH. Start with an empty repository, then reuse it on the other device. Full board sync includes titles and notes. Mark private cards local-only before pairing. Old values can remain in Git history. Work locally offline, then let automatic retries run or sync manually. Check both the last confirmed version and the pending count. Move the actual site and media separately using Git and backups.
 
@@ -220,6 +226,7 @@ Keep the current site and complete Studio data directory together. Reopen the sa
 | Setup screen persists | Repeat the version and sign-in checks from the same terminal. Check PATH, profile write access and system Node. Relaunch after installing tools |
 | Electron fails to start | Check CPU architecture and download connectivity, then rerun `npm ci --include=optional` and `node node_modules/electron/install.js` in Studio |
 | Project rejected | Select the actual site root. Check the compatibility table. Upgrade or migrate on a copy. Changing a version number alone is unsafe |
+| Git unavailable | For a trusted site, use **Git → Recheck environment**. Check that `git rev-parse --show-toplevel` points to the site itself. For read-only access, reconnect and verify the project before enabling editing |
 | Preview stale or search missing | Install site dependencies, check the last successful build time and restart full preview. Run a separate site build before publishing |
 | Work missing on another device | Check the original device for unsaved tabs, unpushed commits, ignored files, local history and independent backups |
 | Update unavailable | Wait for rate limits, connectivity or the platform asset. Never run a damaged or unverifiable download |

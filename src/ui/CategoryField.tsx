@@ -4,6 +4,7 @@ import { api } from './studio'
 import { categoryFile, categoryNames, parseSettings } from '../shared/category-management'
 import { categoryParts, categoryRoute, validateBranch } from '../shared/categories'
 import { CategoryFilter } from './CategoryFilter'
+import { isEnglish } from './i18n'
 import type { Entry } from '../shared/model'
 import './category-field.css'
 
@@ -12,11 +13,13 @@ export function CategoryField({
   entries,
   onChange,
   plan = false,
+  required = false,
 }: {
   value: string
   entries: Entry[]
   onChange: (v: string) => void
   plan?: boolean
+  required?: boolean
 }) {
   const input = useRef<HTMLInputElement>(null)
   const parts = categoryParts(value)
@@ -55,6 +58,8 @@ export function CategoryField({
       <div className="categoryInput">
         <input
           id={fieldId}
+          required={required}
+          aria-describedby={required && !value.trim() ? 'category-required' : undefined}
           name={plan ? 'category' : undefined}
           ref={input}
           value={value}
@@ -71,6 +76,13 @@ export function CategoryField({
           choose={onChange}
         />
       </div>
+      {required && !value.trim() && (
+        <small id="category-required">
+          {isEnglish()
+            ? 'Required. Type a name such as Notes to create your first category.'
+            : '必填。直接輸入名稱就能建立分類，例如「筆記」。'}
+        </small>
+      )}
       {!plan && (
         <div className="row wrap branchTrail" aria-label="分類階層">
           <button type="button" onClick={() => edit([])}>

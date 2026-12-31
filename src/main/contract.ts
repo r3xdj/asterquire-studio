@@ -216,6 +216,9 @@ export function inspect(root: string) {
   return {
     root,
     name: path.basename(root),
+    starterCheckout: fs.existsSync(inside(root, 'theme.files.json')) &&
+      fs.existsSync(inside(root, 'scripts/create.mjs')) &&
+      !fs.existsSync(inside(root, 'theme.lock.json')),
     siteOrigin: siteOrigin(root),
     astro,
     version: typeof manifest.version === 'string' ? manifest.version : '',

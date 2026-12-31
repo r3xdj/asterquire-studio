@@ -8,7 +8,7 @@ Asterquire Studio 是 [Asterquire Theme](https://github.com/r3xdj/astro-theme-as
 
 ## 快速開始
 
-**v0.1.0-beta** 需要 Node.js 24（建議 24.24.0）、npm、Git 和 GitHub CLI。先設定 Git 提交姓名和信箱，再用 `gh auth login` 登入。第一次啟動需要網路，完成驗證後可以暫時離線寫作。
+從原始碼啟動 **v0.1.0-beta** 需要 Node.js 24.24.0 或更新的 24.x、npm、Git 和 GitHub CLI。先設定 Git 全域提交姓名和信箱，再用 `gh auth login` 登入。第一次啟動需要網路，完成驗證後保持同一帳號登入，暫時斷線仍可寫作。
 
 [Windows x64 與 CachyOS Wayland 安裝](docs/README.zh-TW.md#安裝與首次啟動) · [macOS 開發模式](docs/MACOS.md)
 
@@ -17,7 +17,7 @@ Asterquire Studio 是 [Asterquire Theme](https://github.com/r3xdj/astro-theme-as
 ```sh
 git clone https://github.com/r3xdj/astro-theme-asterquire.git
 cd astro-theme-asterquire
-git checkout --detach 90c13f828f19d46dff5d0fc6cff81fafa276f368
+git checkout --detach be0cf35eaad22ec8ca08c3fe60be634a5a847d75
 node scripts/create.mjs ../my-site
 cd ../my-site
 npm ci --include=optional
@@ -29,13 +29,15 @@ node node_modules/electron/install.js
 npm start
 ```
 
-在「連接 Blog 專案」選 `my-site`，按「檢查」。核對路徑和專案指令，確認可信任後勾選授權，按「進入工作室」。介面語言可在「設定」調整。
+連接前可切換繁體中文或 English。在「連接 Blog 專案」選 `my-site`，按「檢查」。核對路徑和專案指令，確認可信任後勾選「我信任這份專案，允許編輯檔案與執行專案指令」，按「進入工作室」。不勾選時可按「唯讀開啟」。
 
-已有網站可直接從下載 Studio 那一行開始。本版支援 Asterquire Theme 0.1.x，自 0.1.0-beta 起，主題與資料格式均為第 1 版。詳見[相容性表](docs/README.zh-TW.md#相容性更新與移除)。
+已有相容網站時，請從 `git clone https://github.com/r3xdj/asterquire-studio.git` 那一行開始。預覽用的網站相依套件另在網站目錄安裝。本版支援 Asterquire Theme 0.1.x，自 0.1.0-beta 起，主題與資料格式均為第 1 版。詳見[相容性表](docs/README.zh-TW.md#相容性更新與移除)。
 
 ## 寫第一篇文章
 
-按 Ctrl+N 建立草稿，取個網址代稱，例如 `night-walk`。拖進一張照片，輸入 `/` 插入區塊，用 `@` 引用另一篇文章。按 Ctrl+S 儲存，在右欄勾「含草稿」並啟動即時預覽。想找其他操作可按 Ctrl+K。
+按 Ctrl+N，輸入標題，核對網址代稱，例如 `night-walk`。建立類型保留「草稿」。**「分類路徑」必填**，選一個分類，或在空白站直接輸入「筆記」，再按「建立草稿」。
+
+拖進一張照片，輸入 `/` 插入區塊，用 `@` 引用另一篇文章。按 Ctrl+S 儲存，在右欄勾「含草稿」，按「啟動即時預覽」。想找其他操作可按 Ctrl+K。
 
 ![一邊寫草稿，一邊試讀](docs/guide/write.png)
 
@@ -49,7 +51,7 @@ npm start
 
 ## 從草稿到上線
 
-「發布草稿」會把文章與單篇圖片移到本機文章區。先跑「發布前檢查」，再到 Git 同步中心核對差異，勾選要提交的檔案。推送可能觸發部署。正式站只發布 `dist/`。詳見 [Git 與部署指南](docs/README.zh-TW.md#git換機與發布)。
+按「發布草稿」，核對網址與時間，依序按「確認移動」和「確認發布」。文章與單篇圖片會移到本機文章區。執行「發布前檢查」。新站請先[在網站目錄建立 Git 版本庫](docs/README.zh-TW.md#git換機與發布)，再到 Git 同步中心核對差異，勾選要提交的檔案。推送可能觸發部署。正式站只發布 `dist/`。詳見 [Git 與部署指南](docs/README.zh-TW.md#git換機與發布)。
 
 ![逐項勾選要提交的檔案](docs/guide/git.png)
 

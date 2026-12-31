@@ -67,7 +67,7 @@ async function desktop() {
       })
     }, root)
     await page.locator('.siteStarter').getByRole('button', { name: '建立至新資料夾' }).click()
-    await page.locator('.siteStarter [role="status"] code, .siteStarter [role="alert"]').waitFor()
+    await page.locator('.siteStarter .starterNext, .siteStarter [role="alert"]').waitFor()
     assert.equal(
       await page.locator('#workspace').inputValue(),
       root,
@@ -75,8 +75,11 @@ async function desktop() {
     )
     assert.equal(await page.locator('#trust').isChecked(), false)
     await page.locator('.siteStarter summary').click()
+    await page.locator('#workspace').fill('"' + root + '"')
     await page.locator('.connect form').getByRole('button', { name: '檢查', exact: true }).click()
     await page.locator('.folderReport').waitFor()
+    assert.equal(await page.locator('#workspace').inputValue(), root)
+    assert.match(await page.locator('.folderReport code').innerText(), /ci --include=optional/)
     await page.locator('#trust').check()
     await page.locator('.connect form button.primary').click()
     await page.locator('.studio').waitFor()
@@ -93,6 +96,9 @@ async function desktop() {
     await page.locator('dialog #title').fill('筆記 ' + slug)
     await page.locator('dialog #slug').fill(slug)
     await page.locator('dialog #kind').selectOption('draft')
+    assert.equal(await page.locator('dialog #category').evaluate(el => el.required), true)
+    await page.locator('dialog #category').fill('')
+    await page.locator('#category-required').waitFor()
     await page.locator('dialog #category').fill('Notes')
     await page.locator('dialog .submit').click()
     const body = page.locator('#bodyText .cm-content')
@@ -136,7 +142,10 @@ async function desktop() {
     await page.keyboard.press('ControlOrMeta+s')
     for (let i = 0; i < 80 && !fs.readFileSync(article, 'utf8').includes(assets[0]); i++)
       await delay(100)
-    assert.ok(fs.readFileSync(article, 'utf8').includes(assets[0]))
+    const saved = fs.readFileSync(article, 'utf8')
+    const markdown = raw => raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').trim()
+    assert.ok(markdown(saved).includes(assets[0]))
+    assert.ok(markdown(saved).replace(/!\[[^\]]*\]\([^)]*\)|\s/g, '').includes(text.replace(/\s/g, '')))
     const activeTab = page.locator('#tabStrip .tabUnit.here')
     await activeTab.click({ button: 'right' })
     await page.locator('.actionMenu button:focus').waitFor()
@@ -149,8 +158,30 @@ async function desktop() {
     await page.locator('dialog[open] input').first().waitFor()
     await page.keyboard.press('Escape')
     await page.locator('dialog[open]').first().waitFor({ state: 'hidden' })
+    // Complete the first post, including a cancelled publication and its retry.
+    const publish = page.getByRole('button', { name: '發布草稿', exact: true })
+    await publish.click()
+    await page.locator('#moveKind').selectOption('post')
+    const month = (await page.locator('#moveDate').inputValue()).slice(0, 7)
+    const move = page.getByRole('button', { name: '確認移動', exact: true })
+    await move.click()
+    const confirm = page.getByRole('alertdialog')
+    await confirm.locator('.questionCancel').click()
+    await confirm.waitFor({ state: 'hidden' })
+    assert.equal(fs.readFileSync(article, 'utf8'), saved)
+    if (!(await move.isVisible())) {
+      await publish.click()
+      await page.locator('#moveKind').selectOption('post')
+    }
+    await move.click()
+    await confirm.getByRole('button', { name: '確認發布', exact: true }).click()
+    const destination = path.join(root, 'source/_posts', month, slug)
+    for (let i = 0; i < 80 && fs.existsSync(article); i++) await delay(100)
+    assert.ok(!fs.existsSync(article))
+    assert.equal(markdown(fs.readFileSync(destination + '.md', 'utf8')), markdown(saved))
+    assert.ok(fs.existsSync(path.join(destination, assets[0])))
     console.log(
-      'F1 image, themes, synthetic image drop, blank starter, trust, project check, draft, undo/redo, save, context-menu focus and command palette passed.',
+      'F1, themes, image drop, blank starter, trust, project check, draft, undo/redo, save, context-menu focus, palette and local publication with media passed.',
     )
   } finally {
     await finish()

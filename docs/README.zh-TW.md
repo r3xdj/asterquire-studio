@@ -10,7 +10,7 @@ Studio 是 [Asterquire Theme](https://github.com/r3xdj/astro-theme-asterquire) �
 
 ## 安裝與首次啟動
 
-本頁以原始碼啟動為準。安裝包依平台分批提供，請以 [Studio 預發行版](https://github.com/r3xdj/asterquire-studio/releases) 實際列出的檔案為準。兩者都需安裝 Git、GitHub CLI（`gh`）與 npm。從原始碼啟動請使用 Node.js **24.x（建議 24.24.0）**。封裝版優先使用內附的 Node 24，另檢查系統版本。在終端機操作網站仍需系統 Node。
+本頁以原始碼啟動為準。安裝包依平台分批提供，請以 [Studio 預發行版](https://github.com/r3xdj/asterquire-studio/releases) 實際列出的檔案為準。兩者都需安裝 Git、GitHub CLI（`gh`）與 npm。從原始碼啟動請使用 **Node.js 24.24.0 或更新的 24.x**。封裝版優先使用內附的 Node 24，另檢查系統版本。在終端機操作網站仍需系統 Node。
 
 | 平台 | 準備方式 |
 | --- | --- |
@@ -44,7 +44,7 @@ gh auth login --hostname github.com
 git clone https://github.com/r3xdj/asterquire-studio.git
 git clone https://github.com/r3xdj/astro-theme-asterquire.git
 cd astro-theme-asterquire
-git checkout --detach 90c13f828f19d46dff5d0fc6cff81fafa276f368
+git checkout --detach be0cf35eaad22ec8ca08c3fe60be634a5a847d75
 cd ../asterquire-studio
 git rev-parse HEAD
 npm ci --include=optional
@@ -52,16 +52,18 @@ node node_modules/electron/install.js
 npm start
 ```
 
-下次在 `asterquire-studio` 執行 `npm start` 即可。啟動時缺少必要條件會停在引導頁。逐項看原因、複製適用的指令，完成後按「重試」。首次驗證必須連線。已設定的裝置若只是暫時斷線，請使用原帳號，保留本機登入狀態。
+下次在 `asterquire-studio` 執行 `npm start` 即可。啟動時缺少必要條件會停在引導頁。逐項看原因、複製適用的指令，完成後按「重新檢查」。如果剛安裝工具或變更 PATH，請關閉 Studio 並從新終端機啟動。第一次驗證必須連線，出門前可先確認[離線寫作條件](#asterquire-cloud-與離線寫作)。
 
 ## 建立或連接網站
 
 將三個目錄並排存放。`asterquire-studio` 是程式，`astro-theme-asterquire` 是主題來源，`my-site` 才是要寫作、備份和部署的專案。
 
-1. 在連接頁展開「建立新站或更新主題」。選「示例站」試讀技術文章、系列與小說，或選「空白站」開始自己的作品。示例都是可編輯、可移除的普通內容。「觀測站」是以虛構場景示範獨立 HTML 頁面的範例。
-2. 主題資料夾選含 `scripts/create.mjs` 的 `astro-theme-asterquire`，新站存放位置選其上層，新資料夾名稱填 `my-site`。核對完整目的地後按「建立至新資料夾」。只允許可信任的主題執行指令。目的地必須尚不存在。
-3. 已有相容站可以直接從「連接 Blog 專案」瀏覽到含 `package.json`、`astro.config.mjs`、`src/` 及 `source/` 的站點根目錄，按「檢查」。建立新站後也請確認畫面上的路徑。未勾信任時唯讀。確認專案及指令來源後再授權編輯和執行，按「進入工作室」。
-4. 如需預覽，另開終端機切到 **`my-site`**，執行 `npm ci --include=optional`。首次可從指南針開始引導。引導會操作目前工作區，建議先用示例站。按 F1 開啟[圖文手冊](../HANDBOOK.md)，Ctrl+F 搜尋，Esc 離開。
+1. 在連接頁選擇繁體中文或 English，展開「建立新站或更新主題」。選「示例站」試讀技術文章、系列與小說，或選「空白站」開始自己的作品。示例都是可編輯、可移除的普通內容。「觀測站」是以虛構場景示範獨立 HTML 頁面的範例。
+2. 主題資料夾選含 `theme.files.json`、`scripts/create.mjs` 與 `package-lock.json` 的 `astro-theme-asterquire`，新站存放位置選其上層，新資料夾名稱填 `my-site`。核對完整目的地後按「建立至新資料夾」。只允許可信任的主題執行指令。目的地必須尚不存在。
+3. 如需預覽，另開終端機切到 **`my-site`**，執行 `npm ci --include=optional`。在 Studio 建立新站後可按「檢查網站相依套件」核對安裝結果。未安裝前仍可寫作。若進入工作室後才安裝，請到「設定 → 本機環境」按「重新檢查環境」。
+4. 在「連接 Blog 專案」確認網站路徑。已有相容站可按「瀏覽」，選取含 `package.json`、`astro.config.mjs`、`src/` 及 `source/` 的網站根目錄。新舊網站都請按「檢查」。確認專案及指令來源後勾選「我信任這份專案，允許編輯檔案與執行專案指令」，按「進入工作室」。不勾選時可按「唯讀開啟」。
+
+介面語言也可從「設定 → 介面語言」調整。首次可從指南針開始引導。引導會操作目前工作區，建議先用示例站。按 F1 開啟[圖文手冊](../HANDBOOK.md)，Ctrl+F 搜尋，Esc 離開。
 
 也能略過前兩步，在主題根目錄用 `node scripts/create.mjs ../my-site` 建立示例站，或用 `node scripts/create.mjs ../my-site --blank` 建立空白站。選其中一個。建立成功後，網站不依賴旁邊的主題目錄。
 
@@ -71,10 +73,12 @@ npm start
 
 ![文章編輯、素材與預覽](guide/write.png)
 
-1. 用 Ctrl+N 建立草稿，填入標題與容易記住的網址代稱。正文輸入 `/` 選表格、公式或定理等區塊，`@` 插入文章引用。Ctrl+K 搜尋操作，Ctrl+Shift+Enter 切換專注模式。
-2. 將圖片拖進素材列，再從縮圖拖到段落。可裁切、分資料夾、貼圖或匯入網址。全站共用圖和單篇素材分開管理。Ctrl+Z 能撤銷文中引用，已匯入的檔案仍在。移動或改名時先核對引用清單，外站及動態路徑要自行檢查。
-3. Ctrl+S 存本篇，Ctrl+Shift+S 儲存全部。在右欄勾「含草稿」，按「啟動即時預覽」。若看不到右欄，按 Ctrl+Shift+E。寫作預覽適合反覆改字，完整預覽會先建置，可驗證 Pagefind 全站搜尋。作者預覽可能顯示未公開內容，請勿轉發連接埠。
-4. 準備好才按「發布草稿」，將文章和單篇素材移到本機文章區。關閉「含草稿」，用「發布前檢查」核對網址、圖片、搜尋、訂閱與上鎖頁。也能在網站目錄依序執行以下指令，開啟終端機列出的網址。按 Ctrl+C 停止。
+1. 按 Ctrl+N 開啟「新增文章」，填標題。「網址 Slug」預設採用標題，也可改成不重複的短代號，例如 `night-walk`。「建立類型（僅寫入本機）」保留「草稿」。**「分類路徑」必填**，可以選分類，或直接輸入「筆記」。若想分兩層，可填「筆記 / 旅行」。按「建立草稿」。
+2. 正文輸入 `/` 選表格、公式或定理等區塊，`@` 插入文章引用。Ctrl+K 搜尋操作，Ctrl+Shift+Enter 切換專注模式。
+3. 將圖片拖進素材列，再從縮圖拖到段落。可裁切、分資料夾、貼圖或匯入網址。全站共用圖和單篇素材分開管理。Ctrl+Z 能撤銷文中引用，已匯入的檔案仍在。移動或改名時先核對引用清單，外站及動態路徑要自行檢查。
+4. Ctrl+S 存本篇，Ctrl+Shift+S 儲存全部。在右欄勾「含草稿」，按「啟動即時預覽」。若看不到右欄，按 Ctrl+Shift+E。寫作預覽適合反覆改字，完整預覽會先建置，可驗證 Pagefind 全站搜尋。作者預覽可能顯示未公開內容，請勿轉發連接埠。
+5. 要發表公開文章時，按編輯器底部的「發布草稿」。確認「目標狀態」是「已發布」，核對網址、台北時間與目的地。按「確認移動」，再次檢查路徑後按「確認發布」。原稿和單篇素材會移至 `source/_posts/YYYY-MM/`。這一步只變更本機檔案。
+6. 取消勾選「含草稿」，用「發布前檢查」核對網址、圖片、搜尋、訂閱與上鎖頁。也能在網站目錄依序執行以下指令，開啟終端機列出的網址。按 Ctrl+C 停止。
 
 ```sh
 npm run check
@@ -159,15 +163,17 @@ npm run preview
 
 ![逐項檢視變更再提交](guide/git.png)
 
-- 新站不會自動建立 Git 庫。**只在全新網站根目錄**執行 `git init -b main`。若需遠端，建立自己的空白私人儲存庫，再執行 `git remote add origin YOUR_PRIVATE_URL`，以不含密碼或權杖的實際網址替換最後一項。勿使用 Studio 或 Theme 的遠端。已有 Git 庫請先確認根目錄、分支和 `git remote -v`。
-- 在「Git 同步中心」檢視差異，逐項勾選需要的內容、設定、圖片、新站執行檔及舊檔刪除，填訊息並確認 Commit。新站首次提交也要包含建置用程式、鎖檔及 `theme.lock.json`。本機提交不會自動推送。
-- 協作時先儲存並處理本機變動。工作樹乾淨後 Fetch，核對遠端再 Pull --rebase。遇到衝突先比較並合併，暫存已解決的檔案後繼續，或中止 rebase。請勿以強制推送重試。
-- gh 登入、Git 實際的 SSH 金鑰或 HTTPS 憑證、讀取權、寫入權和分支規則各自獨立。核對 fetch 與 push 網址、帳號和待送提交。需 PR 時走分支審查。只有伺服器接受實際推送，才能確認分支已更新。
-- 按 Push 可能觸發正式部署。若採 [Cloudflare Pages](https://github.com/r3xdj/astro-theme-asterquire/blob/main/docs/deploy.md)，只部署網站的 `dist/`。推送後另查部署結果與公開網址。
+1. **先建立本機版本庫。** 新站預設沒有 Git 版本庫。從左側打開「Git 同步中心」核對網站路徑。只在全新網站根目錄開啟終端機，執行 `git init -b main`。回到 Git 面板按「重新檢查環境」，確認分支顯示 `main`。已有版本庫則略過初始化，改用 `git rev-parse --show-toplevel`、`git branch --show-current` 和 `git remote -v` 核對。網站目錄本身須是工作樹根目錄。
+2. **提交至本機。** 先儲存全部分頁。檢視「內容與素材」和「原始碼與設定」，逐項勾選相關檔案、圖片與舊檔刪除。第一次提交需含完整網站原始碼、建置程式、套件設定、鎖檔、`theme.lock.json` 與 `.gitignore`。確認沒有選到私人資料。填「提交訊息」，按顯示檔案數量的提交按鈕，再按「執行操作」。提交會留在本機。
+3. **需要遠端時再連接。** 建立自己的空白私人儲存庫。在網站目錄執行 `git remote add origin YOUR_PRIVATE_URL`，把最後一項換成不含密碼或權杖的 SSH 或 HTTPS 網址。勿使用 Studio 或 Theme 的遠端。回到 Git 面板按「重新整理」，展開「權限檢查」，核對帳號、遠端位置與分支規則。GitHub CLI 登入、Git 傳輸身分、讀取和寫入權限會分開檢查。
+4. **先核對再同步。** 若遠端已有分支，先存稿，提交或暫存本機變動。選「其他 Git 操作 → Fetch」，再按「查看遠端差異」。遠端領先時使用「Pull --rebase」。遇到衝突先比較並合併，暫存已解決的檔案後繼續，或取消 Rebase。全新空白遠端尚無分支，不必先拉取。
+5. **推送提交。** 核對 `main` 上所有待送提交，按「推送 main」，再次檢查目的地後才確認。若分支要求 PR，請在外部 Git 工具建立分支並送出 PR。只有伺服器接受實際推送，才能確認遠端已更新。推送可能觸發正式部署。若採 [Cloudflare Pages](https://github.com/r3xdj/astro-theme-asterquire/blob/main/docs/deploy.md)，只部署網站的 `dist/`。
 
 推送後，在 Git 同步中心按「查詢 Actions 與 Pages」。先核對遠端 main 是否為剛才推送的提交。GitHub 工作流程與 Cloudflare Pages 會分開顯示，若沒有部署回報，請向服務商查詢並開啟正式網址核對。
 
 ## Asterquire Cloud 與離線寫作
+
+**離線寫作**　斷線前先在同一個 Studio 使用者設定檔完成連線驗證。需要預覽時，請預先裝好網站相依套件。保持 `gh` 原帳號登入，保留本機工具與 Git 全域姓名、信箱設定。GitHub 暫時連不上時，Studio 可沿用該帳號上次的驗證紀錄。登出、換帳號或換新的 Studio 設定檔後，須重新連網驗證。離線期間先儲存本機變更，恢復連線後核對遠端再推送。
 
 **Asterquire Cloud**　可在「設定」用另一個由你管理的私人 GitHub 儲存庫，透過 SSH 配對各裝置的工作區。首次使用空庫，之後連到同一設定庫。逐項選擇偏好、釘選、已核准範本與計畫。完整看板會傳送標題與備忘，私人卡片先勾「只留本機」。曾送出的內容可能留在 Git 歷史。離線時先存本機，重連後可自動補送或按「立即同步」，檢查最後成功版本和待送數。網站原稿與照片另用 Git 和備份轉移。
 
@@ -218,6 +224,7 @@ npm run preview
 | 啟動檢查未過 | 在同一終端機重跑版本和登入檢查，檢查 PATH、使用者資料目錄權限與系統 Node 版本。安裝工具後重啟 Studio |
 | Electron 無法啟動 | 核對架構與下載連線，在 Studio 重跑 `npm ci --include=optional` 與 `node node_modules/electron/install.js` |
 | 無法連接專案 | 選到站點根目錄，對照上方相容表。在副本套用正確主題或遷移內容，切勿只改版本號 |
+| 無法使用 Git | 在信任的網站打開「Git 同步中心」按「重新檢查環境」。確認 `git rev-parse --show-toplevel` 指向網站目錄本身。唯讀模式需重新連接，核對專案後再授權編輯 |
 | 預覽過舊或搜尋空白 | 確認網站相依已安裝，檢查最近一次成功時間，停止並重開完整預覽。發布前從站點目錄單獨建置 |
 | 換機後找不到原稿 | 先在原裝置確認是否已存、已提交與已推送，再查忽略規則、版本紀錄及獨立備份 |
 | 更新失敗 | 限流、斷線或尚無平台檔案時稍後重試。損毀或無法確認來源的檔案請勿執行 |

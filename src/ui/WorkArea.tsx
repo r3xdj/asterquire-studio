@@ -23,7 +23,7 @@ import { ProfileBackup } from './ProfileBackup'
 import { useMemory } from './Desk'
 import { HistoryList } from './HistoryList'
 import { SaveSettings } from './Autosave'
-import { Environment } from './Environment'
+import { Environment, GitSetup } from './Environment'
 import { DateDisplay } from './DateDisplay'
 import { SourceSpace } from './SourceSpace'
 import { Series } from './Series'
@@ -344,6 +344,7 @@ function Git() {
     searchFiles('')
     limitFiles(false)
   }
+  if (!connected) return <GitSetup />
   const localText = window.studio.practice
     ? '本機演練 · 提交只保留在副本，不會推送或部署。'
     : '尚未設定 origin，提交只保留在本機。'
@@ -354,15 +355,7 @@ function Git() {
           <GitBranch />
           <strong>{g?.rebasing ? 'Rebase 進行中' : g?.branch || (g ? '未在分支上' : 'Git')}</strong>
           <span className="grow gitTarget">
-            {!connected
-              ? '目前工作區無法操作 Git。'
-              : g
-                ? remote
-                  ? g.remote
-                  : tr(localText)
-                : reading
-                  ? '正在讀取版本庫…'
-                  : ''}
+            {g ? (remote ? g.remote : tr(localText)) : reading ? '正在讀取版本庫…' : ''}
           </span>
           <button
             title="重新整理 Git 變更，保留仍存在的選取"

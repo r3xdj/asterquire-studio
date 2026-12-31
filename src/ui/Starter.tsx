@@ -12,31 +12,38 @@ type Props = {
   onBusy: (busy: boolean) => void
   onReady: (path: string) => void
 }
+export const folderPath = (value: string) => value.trim().replace(/^"(.+)"$/, '$1')
 export function Starter({ site, busy, ready, onBusy, onReady }: Props) {
   const [mode, setMode] = useState<'example' | 'blank' | 'upgrade'>('example')
   const [source, setSource] = useState('')
   const [target, setTarget] = useState('')
   const [name, setName] = useState('my-site')
   const [error, setError] = useState('')
+  const [dependencies, report] = useState<Results['inspect']>()
   const [result, show] = useState<Results['starter']>()
   const plan = result?.root === site ? result?.plan : undefined
   const en = isEnglish()
   const upgrade = mode === 'upgrade'
-  const destination = target
-    ? target.replace(/[\\/]$/, '') + (target.includes('\\') ? '\\' : '/') + name
+  const parent = folderPath(target)
+  const destination = parent
+    ? parent.replace(/[\\/]$/, '') + (parent.includes('\\') ? '\\' : '/') + name
     : ''
+  const invalidName = !name.trim() || /[/\\:*?"<>|\x00-\x1f]|[. ]$|^\s/.test(name)
+  const complete = !upgrade && !!result && !result.plan
+  const install = (navigator.platform.startsWith('Win') ? 'npm.cmd' : 'npm') + ' ci --include=optional'
   const clear = () => {
     show(undefined)
+    report(undefined)
     setError('')
   }
-  async function task(work: () => Promise<void>) {
+  async function task(work: () => Promise<void>, preserve = false) {
     if (busy) return
     onBusy(true)
     setError('')
     try {
       await work()
     } catch (e) {
-      show(undefined)
+      if (!preserve) show(undefined)
       setError(String(e).split('Error: ').pop() || String(e))
     } finally {
       onBusy(false)
@@ -47,7 +54,7 @@ export function Starter({ site, busy, ready, onBusy, onReady }: Props) {
       const next = await api('starter', {
         action,
         root: upgrade ? site : destination,
-        source,
+        source: folderPath(source),
         token: result?.token,
       })
       show(next)
@@ -114,8 +121,8 @@ export function Starter({ site, busy, ready, onBusy, onReady }: Props) {
       </div>
       <p>
         {en
-          ? 'Use a trusted copy of Asterquire Theme pinned to a specific release or commit.'
-          : '請選擇已核對版本或提交的 Asterquire Theme 本機副本。'}
+          ? 'Select a trusted Asterquire Theme checkout at a verified release or commit. Look for theme.files.json in its root.'
+          : '請選擇已核對版本或提交的 Asterquire Theme 本機副本。根目錄應有 theme.files.json。'}
       </p>
       <button
         type="button"
@@ -180,6 +187,11 @@ export function Starter({ site, busy, ready, onBusy, onReady }: Props) {
       ) : (
         <>
           {folder(en ? 'Parent folder' : '新站存放位置', target, setTarget)}
+          <small className="mut">
+            {en
+              ? 'Choose an existing folder outside the theme. Studio creates the folder named below inside it.'
+              : '請選擇主題以外、已存在的上層資料夾。Studio 會在裡面建立下方命名的新資料夾。'}
+          </small>
           <label>
             {en ? 'New folder name' : '新資料夾名稱'}
             <input
@@ -193,9 +205,16 @@ export function Starter({ site, busy, ready, onBusy, onReady }: Props) {
             />
           </label>
           <output>{destination}</output>
+          {invalidName && (
+            <p role="alert">
+              {en
+                ? 'Use a single folder name without special characters or surrounding spaces.'
+                : '請填寫單一資料夾名稱，避開特殊符號與前後空白。'}
+            </p>
+          )}
           <button
             type="button"
-            disabled={busy || !source || !target || !name.trim() || /[/\\]|^\.+$/.test(name)}
+            disabled={busy || complete || !folderPath(source) || !parent || invalidName}
             onClick={() => run(mode)}
           >
             <Plus />
@@ -205,14 +224,47 @@ export function Starter({ site, busy, ready, onBusy, onReady }: Props) {
       )}
       {busy && <p role="status">{en ? 'Please wait…' : '處理中…'}</p>}
       {result && !result.plan && (
-        <p role="status">
-          Theme {result.version} · {result.root}
-          <br />
-          {en
-            ? 'You can start writing now. For preview, run this in the site folder.'
-            : '現在可直接寫作。如需預覽，請在網站目錄執行下列指令。'}
-          <code>npm ci --include=optional</code>
-        </p>
+        <div className="starterNext" role="status">
+          <strong>
+            {upgrade ? (en ? 'Theme changed' : '主題已變更') : en ? 'Site created' : '新站已建立'} ·
+            Theme {result.version}
+          </strong>
+          <code>{result.root}</code>
+          <p>
+            {en
+              ? 'You can write now. To preview, open a terminal in the site folder shown above and run the command below. Only install trusted dependencies.'
+              : '已可開始寫作。需要預覽時，請在上方網站資料夾開啟終端機，確認套件可信任後執行下方指令。'}
+          </p>
+          <code>{install}</code>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              task(async () => {
+                report(undefined)
+                report(await api('inspect', result.root))
+              }, true)
+            }
+          >
+            {en ? 'Check site dependencies' : '檢查網站相依套件'}
+          </button>
+          {dependencies && (
+            <p>
+              {dependencies.installed && !dependencies.mismatch.length
+                ? en
+                  ? 'Site dependencies are ready for preview.'
+                  : '網站相依套件已就緒，可以預覽。'
+                : en
+                  ? 'Dependencies are missing or incompatible. Check Node 24 and your connection, then retry in this folder. You can keep your site.'
+                  : '套件尚未裝齊或版本不符。請確認 Node 24 和網路連線，再於此資料夾重試，不必重建網站。'}
+            </p>
+          )}
+          <p>
+            {en
+              ? 'Inspect the site below. Enable trust only after checking the path, then enter Studio.'
+              : '請在下方檢查網站，核對路徑後再勾選信任並進入工作室。'}
+          </p>
+        </div>
       )}
       {error && <p role="alert">{tr(error)}</p>}
     </details>

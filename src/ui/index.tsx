@@ -1,4 +1,4 @@
-import { Starter } from './Starter'
+import { Starter, folderPath } from './Starter'
 import { QuickDrafts } from './QuickDrafts'
 import { Startup } from './Startup'
 import { zoomKey } from '../shared/platform'
@@ -91,6 +91,8 @@ export function Connect() {
     [operation, start] = useState<'starter' | 'choose' | 'inspect' | 'open' | null>(null),
     [err, error] = useState('')
   const busy = operation !== null
+  const selectedPath = folderPath(dir)
+  const en = isEnglish()
   const edited = useRef(false)
   const browse = useRef<HTMLButtonElement>(null)
   const restoreBrowseFocus = useRef(false)
@@ -131,7 +133,22 @@ export function Connect() {
   return (
     <div className="connect">
       <div className="welcome">
-        <Brand />
+        <div className="row">
+          <Brand />
+          <button
+            className="outline"
+            type="button"
+            lang={en ? 'zh-TW' : 'en'}
+            disabled={busy}
+            style={{ marginInlineStart: 'auto' }}
+            onClick={() => {
+              setLanguage(en ? 'zh-TW' : 'en')
+              app.update()
+            }}
+          >
+            {en ? '繁體中文' : 'English'}
+          </button>
+        </div>
         <h2>個人寫作工作室</h2>
       </div>
       <div id="tourStart" />
@@ -145,11 +162,11 @@ export function Connect() {
       <form
         onSubmit={async (e) => {
           e.preventDefault()
-          if (busy) return
+          if (busy || !selectedPath) return
           start('open')
           error('')
           try {
-            await app.connect(dir.trim(), trust)
+            await app.connect(selectedPath, trust)
           } catch (e) {
             error(String(e).split('Error: ').pop() || '載入失敗')
           } finally {
@@ -202,14 +219,14 @@ export function Connect() {
           </button>
           <button
             type="button"
-            disabled={busy || !dir.trim()}
+            disabled={busy || !selectedPath}
             onClick={async () => {
               start('inspect')
               error('')
               try {
-                const info = await api('inspect', dir.trim())
+                const info = await api('inspect', selectedPath)
                 checked(info)
-                if (!info.writable || info.root !== dir.trim()) allow(false)
+                if (!info.writable || info.root !== selectedPath) allow(false)
                 set(info.root)
               } catch (e) {
                 checked(undefined)
@@ -228,12 +245,28 @@ export function Connect() {
             <b>
               {result.name}　{result.schema || '不相容 · 僅能唯讀'}
             </b>
+            {result.starterCheckout && (
+              <small role="status">
+                {en
+                  ? 'This looks like the Theme starter. Editing here would change its examples. To start your own site, use “Create a site or update a theme” above and open the new folder instead.'
+                  : '這看起來是主題範本。直接編輯會改到範例。要寫自己的網站，請先用上方「建立新站或更新主題」另建網站，再開啟新資料夾。'}
+              </small>
+            )}
             <small>
               Theme {result.themeVersion} · Node {result.required} · Astro {result.astro} ·{' '}
-              {result.installed
-                ? '直接依賴齊全'
-                : '缺少 ' + result.missing.length + ' 個套件，仍可寫作'}
+              {result.installed && !result.mismatch.length
+                ? tr('直接依賴齊全')
+                : en ? 'Preview needs dependencies' : '預覽所需套件尚未就緒'}
             </small>
+            {result.compatible && (!result.installed || !!result.mismatch.length) && (
+              <small>
+                {en
+                  ? 'You can write now. For preview, review the site scripts, then run this in the site folder and click Inspect again.'
+                  : '可以先寫作。要預覽時，請先確認專案指令可信任，在網站資料夾執行下列指令後再按「檢查」。'}
+                <br />
+                <code>{navigator.platform.startsWith('Win') ? 'npm.cmd' : 'npm'} {result.hasLock ? 'ci' : 'install'} --include=optional</code>
+              </small>
+            )}
             {!result.writable && (
               <small>
                 {result.denied.length
@@ -247,7 +280,7 @@ export function Connect() {
           <input
             type="checkbox"
             id="trust"
-            disabled={busy || !dir.trim() || result?.writable === false}
+            disabled={busy || !selectedPath || result?.writable === false}
             checked={trust}
             onChange={(e) => allow(e.target.checked)}
           />
@@ -260,8 +293,11 @@ export function Connect() {
             ? '試寫會保留在演練資料夾。推送與雲端同步已停用。想唯讀參觀可取消勾選。'
             : '完整預覽在本機副本執行 node scripts/dev.mjs。寫作預覽執行 node scripts/prepare.mjs 和 astro dev。檢查使用 npm run build。開啟後會比對一次遠端 main，經你確認才拉取。未勾選時只讀取檔案。'}
         </p>
-        {err && <p role="alert">{tr(err)}</p>}
-        <button className="primary" disabled={!dir.trim() || busy}>
+        {err && <p role="alert">{en && err.startsWith('請選擇 Blog 專案根目錄，缺少 ')
+          ? 'Choose the site root, not a subfolder. Missing files or folders: ' +
+            err.slice('請選擇 Blog 專案根目錄，缺少 '.length).replaceAll('、', ', ')
+          : tr(err)}</p>}
+        <button className="primary" disabled={!selectedPath || busy}>
           {operation === 'open'
             ? '讀取中…'
             : operation === 'inspect'
@@ -283,7 +319,7 @@ export function Connect() {
     </div>
   )
 }
-import { isEnglish, tr } from './i18n'
+import { isEnglish, setLanguage, tr } from './i18n'
 const rail: [View, string, LucideIcon][] = [
   ['home', '寫作台', LayoutDashboard],
   ['list', '文章庫', Files],

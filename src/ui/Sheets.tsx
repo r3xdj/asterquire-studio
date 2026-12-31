@@ -25,7 +25,7 @@ import { TreePicker } from './Desk'
 import { DataForm, PageForm } from './Structured'
 import { moveResult, restoreCaret } from './keyboard'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { tr } from './i18n'
+import { isEnglish, tr } from './i18n'
 import { usePostTags, PostTags } from './PostTags'
 import { actionNames, actionIds, type ActionId } from '../shared/state'
 import { X, Plus, Image, Search, Star } from 'lucide-react'
@@ -600,7 +600,17 @@ function ArticleForm({ fresh }: { fresh: boolean }) {
       wait(false)
     }
   }
-  const creationName = isDraft(kind) ? '草稿' : kind === 'private-page' ? '私人頁面' : '文章'
+  const createLabel = isDraft(kind)
+    ? isEnglish()
+      ? 'Create draft'
+      : '建立草稿'
+    : kind === 'private-page'
+      ? isEnglish()
+        ? 'Create protected page'
+        : '建立私人頁面'
+      : isEnglish()
+        ? 'Create article'
+        : '建立文章'
   const creationHint = isDraft(kind)
     ? '草稿不會隨部署上線，寫好後可在編輯器發布。'
     : locked(kind)
@@ -612,7 +622,7 @@ function ArticleForm({ fresh }: { fresh: boolean }) {
       className="primary submit"
       disabled={!s.editable || busy || decoding || framing}
     >
-      {fresh ? '建立' + creationName : '套用至編輯器'}
+      {fresh ? createLabel : '套用至編輯器'}
     </button>
   )
   const others = s.articles
@@ -819,17 +829,18 @@ function ArticleForm({ fresh }: { fresh: boolean }) {
                   .filter((k) => k !== 'locked' && k !== 'locked-draft' && (!selected || k === 'draft'))
                   .map((k) => (
                     <option value={k} key={k}>
-                      {tr(labels[k])}
+                      {k === 'draft' && isEnglish() ? 'Draft' : tr(labels[k])}
                     </option>
                   ))}
               </select>
               <small id="creationHint" className="mut" role="status">
-                {creationHint}
+                {tr(creationHint)}
               </small>
             </>
           )}
           {!exclusive && (
             <CategoryField
+              required={!standalone && (fresh || categories(f.categories).length > 0)}
               value={cat}
               onChange={(v) => {
                 fail('')
@@ -1890,7 +1901,7 @@ export function Sheets() {
                   )
                   .map((k) => (
                     <option key={k} value={k}>
-                      {tr(labels[k])}
+                      {k === 'draft' && isEnglish() ? 'Draft' : tr(labels[k])}
                     </option>
                   ))}
               </select>

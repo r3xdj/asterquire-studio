@@ -38,3 +38,13 @@
   font-size: 13px;
   line-height: 1.6;
 }
+.siteStarter .starterNext {
+  margin-block: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--rail);
+}
+.siteStarter .starterNext code {
+  color: var(--text);
+  user-select: all;
+}

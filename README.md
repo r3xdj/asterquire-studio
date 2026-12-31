@@ -8,7 +8,7 @@ Asterquire Studio is the dedicated desktop editor for [Asterquire Theme](https:/
 
 ## Quick start
 
-For **v0.1.0-beta**, use Node.js 24 (24.24.0 recommended), npm, Git and GitHub CLI. Set your Git name and email, then sign in with `gh auth login`. The first launch needs a connection. You can write offline after setup.
+To run **v0.1.0-beta** from source, install Node.js 24.24.0 or a newer 24.x, npm, Git and GitHub CLI. Set your global Git name and email, then sign in with `gh auth login`. The first launch requires internet access. Keep the verified account signed in to write through a temporary outage.
 
 [Windows x64 and CachyOS Wayland setup](docs/README.md#install-and-start) · [macOS development](docs/MACOS.md)
 
@@ -17,8 +17,8 @@ From a new working directory, run these commands to open Studio with a sample si
 ```sh
 git clone https://github.com/r3xdj/astro-theme-asterquire.git
 cd astro-theme-asterquire
-git checkout --detach 90c13f828f19d46dff5d0fc6cff81fafa276f368
-node scripts/create.mjs ../my-site
+git checkout --detach be0cf35eaad22ec8ca08c3fe60be634a5a847d75
+node scripts/create.mjs ../my-site --lang en
 cd ../my-site
 npm ci --include=optional
 cd ..
@@ -29,13 +29,15 @@ node node_modules/electron/install.js
 npm start
 ```
 
-Choose **Connect a Blog** (連接 Blog 專案), browse to `my-site` and click **Inspect** (檢查). Trust the project only after checking its path and scripts. Click **Enter Studio** (進入工作室). To switch languages, open **Settings → Interface language** (設定 → 介面語言).
+On the connection screen, choose **English** if needed. Under **Connect a Blog**, browse to `my-site` and click **Inspect**. Check the path and scripts. For a trusted site, select the permission to edit files and run scripts, then click **Enter Studio**. Leave it unchecked for **Open read-only**.
 
-Already have a site? Skip the Theme clone and creation steps. Studio accepts Asterquire Theme 0.1.x from 0.1.0-beta with protocol and content format 1. See the [compatibility table](docs/README.md#compatibility-updates-and-removal).
+Already have a compatible site? Start at `git clone https://github.com/r3xdj/asterquire-studio.git`. Install the site dependencies separately in its own folder for preview. Studio accepts Asterquire Theme 0.1.x from 0.1.0-beta with protocol and content format 1. See the [compatibility table](docs/README.md#compatibility-updates-and-removal).
 
 ## Write a post
 
-Press Ctrl+N, choose a draft and give it a slug such as `night-walk`. Drag in a photo, type `/` to insert a block or `@` to link another post. Save with Ctrl+S, include drafts in the preview pane and start live preview. Press Ctrl+K to find a command.
+Press Ctrl+N, enter a title and check the slug, for example `night-walk`. Choose **Draft**. **Category path is required** even on an empty site. Choose an existing category or type `Notes`, then click **Create draft**.
+
+Drag in a photo, type `/` to insert a block or `@` to link another post. Save with Ctrl+S. In the preview pane select **Include drafts** and **Start live preview**. Press Ctrl+K to find a command.
 
 ![Editing an article beside its live preview](docs/guide/write-en.png)
 
@@ -49,7 +51,7 @@ Use **Skills & interests** to edit your profile. Pick from 58 skill and tool ico
 
 ## Publish when ready
 
-Publishing a draft moves the article and its images locally. Run **Preflight**, review the changes in Git and commit the files you want. A push can trigger deployment. Publish only the site's `dist/` folder. [Git and deployment guide](docs/README.md#git-deployment-and-switching-devices)
+Choose **Publish draft**, check the URL and date, then choose **Confirm move** and **Confirm publication**. This moves the post and its images locally. Run **Preflight**. New sites start without Git. [Initialize Git in the site folder](docs/README.md#git-deployment-and-switching-devices), review the changes and commit the files you want. A push can trigger deployment. Publish only the site's `dist/` folder. [Git and deployment guide](docs/README.md#git-deployment-and-switching-devices)
 
 ![Selecting files for a commit](docs/guide/git-en.png)
 
