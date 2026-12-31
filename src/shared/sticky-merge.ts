@@ -31,6 +31,22 @@ function read(raw: string) {
   })
   return { raw, doc, data, seq, byId, nodes }
 }
+// Only an explicit comparison may reveal the selected field. Do not include
+// these values in the ordinary conflict summary or error messages.
+export function stickyValue(raw: string, conflict: StickyConflict): string | null {
+  try {
+    const { data, byId } = read(raw)
+    const { id, field } = conflict
+    if (!id) return field === 'intro' ? data.intro : data.notes.map((n) => n.id).join('\n')
+    const note = byId.get(id)
+    if (!note) return null
+    const key = fields.find((k) => k === field)
+    if (!key) return JSON.stringify(note, null, 2)
+    return note[key] === undefined ? null : String(note[key])
+  } catch {
+    throw Error(invalid)
+  }
+}
 type Parsed = ReturnType<typeof read>
 
 // Keep the original scalar styles and comments where possible. Verify that YAML

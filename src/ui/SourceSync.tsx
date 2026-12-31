@@ -6,7 +6,7 @@ import type { Input, Results } from '../shared/api'
 import './source-sync.css'
 
 const t = (zh: string, en: string) => (isEnglish() ? en : zh)
-const warning = () =>
+export const publicSourceWarning = () =>
   t(
     '任何能讀取倉庫的人，都能看到已提交的草稿、上鎖原稿、密碼表和舊版本。網站閱讀密碼無法保護 Git 歷史。請改用私人來源庫。',
     'Anyone with repository access can read committed drafts, protected originals, the password table and old versions. Site passwords cannot protect Git history. Use a private source repository.',
@@ -110,7 +110,7 @@ export function SourceSync() {
       </div>
       {visibility === 'public' ? (
         <p className="gitIssue" role="alert">
-          {warning()}
+          {publicSourceWarning()}
         </p>
       ) : visibility !== 'private' ? (
         <p>
@@ -266,6 +266,26 @@ export function StickyResolution() {
   const [record, set] = useState<Results['stickyResolution']>()
   const [choices, choose] = useState<Input['stickyResolution']['choices']>({})
   const [waiting, wait] = useState(false)
+  async function compare(key: string) {
+    if (!record) return
+    const project = s.project
+    if (record.comparison?.key === key) {
+      set({ ...record, comparison: undefined })
+      return
+    }
+    wait(true)
+    try {
+      const result = await api('stickyResolution', {
+        choices: {},
+        compare: { key, token: record.token },
+      })
+      if (s.project === project) set(result)
+    } catch (e) {
+      s.notice(e)
+    } finally {
+      wait(false)
+    }
+  }
   async function run(apply = false) {
     const project = s.project
     wait(true)
@@ -319,22 +339,43 @@ export function StickyResolution() {
             )}
           </p>
           {record.conflicts.map((c) => (
-            <label key={c.key}>
-              <code>
-                {c.id} · {c.field}
-              </code>
-              <select
-                value={choices[c.key] || ''}
-                onChange={(e) =>
-                  choose({ ...choices, [c.key]: e.target.value as 'local' | 'remote' | 'both' })
-                }
-              >
-                <option value="">{t('選擇版本', 'Choose version')}</option>
-                <option value="local">{t('本機', 'Local')}</option>
-                <option value="remote">{t('遠端', 'Remote')}</option>
-                {c.both && <option value="both">{t('保留兩版', 'Keep both')}</option>}
-              </select>
-            </label>
+            <div key={c.key}>
+              <label>
+                <code>
+                  {c.id} · {c.field}
+                </code>
+                <select
+                  value={choices[c.key] || ''}
+                  onChange={(e) =>
+                    choose({ ...choices, [c.key]: e.target.value as 'local' | 'remote' | 'both' })
+                  }
+                >
+                  <option value="">{t('選擇版本', 'Choose version')}</option>
+                  <option value="local">{t('本機', 'Local')}</option>
+                  <option value="remote">{t('遠端', 'Remote')}</option>
+                  {c.both && <option value="both">{t('保留兩版', 'Keep both')}</option>}
+                </select>
+              </label>
+              <button aria-expanded={record.comparison?.key === c.key} onClick={() => compare(c.key)}>
+                {record.comparison?.key === c.key
+                  ? t('隱藏內容', 'Hide contents')
+                  : t('比較三個版本', 'Compare three versions')}
+              </button>
+              {record.comparison?.key === c.key && (
+                <div className="stickyCompare">
+                  {record.comparison.versions.map((v, i) => (
+                    <div key={i}>
+                      <strong>
+                        {[t('共同基準', 'Base'), t('本機', 'Local'), t('遠端', 'Remote')][i]}
+                      </strong>
+                      <pre>
+                        {v === null ? t('（不存在）', '(Absent)') : v || t('（空白）', '(Empty)')}
+                      </pre>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           ))}
           <button disabled={record.conflicts.some((c) => !choices[c.key])} onClick={() => run(true)}>
             {t('合併並暫存', 'Merge and stage')}

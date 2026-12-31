@@ -319,6 +319,7 @@ export function Connect() {
     </div>
   )
 }
+import { publicSourceWarning } from './SourceSync'
 import { isEnglish, schemaLabel, setLanguage, tr } from './i18n'
 const rail: [View, string, LucideIcon][] = [
   ['home', '寫作台', LayoutDashboard],
@@ -848,6 +849,7 @@ function Home() {
   const drafts = s.articles.filter((d) => d.kind === 'draft' || d.kind === 'locked-draft')
   return (
     <section className="page studio">
+      {s.access?.visibility==='public'&&<div className="gitIssue" role="alert">{publicSourceWarning()} <button onClick={()=>s.go('git')}>{isEnglish()?'Review source':'核對來源'}</button></div>}
       <div className="row wrap">
         {s.trail.length > 0 && <PageBack />}
         <h1 className="grow">{tr('寫作台')}</h1>

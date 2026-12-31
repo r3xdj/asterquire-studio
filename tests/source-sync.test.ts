@@ -53,7 +53,13 @@ function scenario(t: TestContext) {
     process.env = saved
   })
   const git = (...args: string[]) =>
-    execFileSync('git', args, { cwd: root, windowsHide: true, encoding: 'utf8', stdio: 'pipe' }).trim()
+    execFileSync('git', args, {
+      env: process.env,
+      cwd: root,
+      windowsHide: true,
+      encoding: 'utf8',
+      stdio: 'pipe',
+    }).trim()
   git('init', '-b', 'main')
   git('config', 'user.name', word())
   git('config', 'user.email', randomUUID() + '@example.invalid')
@@ -351,6 +357,13 @@ test(
       const add = { action: 'include' as const, expected: review.fingerprint, files: [name] }
       await assert.rejects(client.sourceScope({ ...add, expected: word() }))
       assert.equal((await client.status()).changes.length, 0)
+      await client.sourceScope(add)
+      const draft = fs.readFileSync(path.join(root, name))
+      const cancel = await client.undo(store, name)
+      assert.equal(cancel.removed, false)
+      await client.undo(store, name, cancel.token)
+      assert.deepEqual(fs.readFileSync(path.join(root, name)), draft)
+      assert.deepEqual((await client.status()).changes, [])
       await client.sourceScope(add)
       assert.equal(fs.readFileSync(path.join(root, '.gitignore'), 'utf8'), config)
       const prepare = async () => ({

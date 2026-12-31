@@ -665,7 +665,7 @@ function Git() {
                       aria-label={'撤銷變更 ' + path}
                       onClick={() => undo(path)}
                     >
-                      {status.endsWith(' ') ? '取消暫存' : '撤銷變更'}
+                      {status.endsWith(' ') || status === ' A' ? '取消暫存' : '撤銷變更'}
                     </button>
                   )}
                   {!privateDiff(path) && (

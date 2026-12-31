@@ -9,7 +9,7 @@
   ],
   "拉取與處理衝突": [
     "Pull and resolve conflicts",
-    "Save all work and clear recovery buffers. Review origin/main before fast-forwarding a clean workspace. If histories diverge, review both sides and opt into Rebase only if you intend to replay local commits. For a three-way sticky conflict, choose Merge sticky notes. Keep both adds a draft with a new ID in the same file. Check the staged file before continuing."
+    "Save all work and clear recovery buffers. Review origin/main before fast-forwarding a clean workspace. If histories diverge, review both sides and opt into Rebase only if you intend to replay local commits. For a three-way sticky conflict, choose Merge sticky notes, then Compare three versions to see a conflicting field. Keep both adds a draft with a new ID in the same file. Check the staged file before continuing."
   ],
   "Asterquire Studio": [
     "Asterquire Studio",

@@ -212,6 +212,7 @@ export const commands = {
   ]),
   commitScope: z.object({ files: z.array(text).min(1) }),
   stickyResolution: z.object({
+    compare: z.object({ key: text, token: text }).optional(),
     choices: z.record(z.string(), z.enum(['local', 'remote', 'both'])),
     token: text.optional(),
   }),
@@ -397,7 +398,11 @@ export type Results = {
     stickyDrafts: boolean
     untracked: string[]
   } | null
-  stickyResolution: { token: string; conflicts: import('./sticky-merge').StickyConflict[] }
+  stickyResolution: {
+    token: string
+    comparison?: { key: string; versions: (string | null)[] }
+    conflicts: import('./sticky-merge').StickyConflict[]
+  }
   remoteReview: RemoteReview | null
   remotePatch: { patch: string } | { large: true } | { directory: true }
   incoming: { head: string; remote: string; dirty: boolean } | null

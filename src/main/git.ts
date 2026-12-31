@@ -1,4 +1,4 @@
-import { mergeStickies } from '../shared/sticky-merge'
+import { mergeStickies, stickyValue } from '../shared/sticky-merge'
 import {
   deviceScope,
   requireScope,
@@ -365,6 +365,17 @@ export class BlogGit {
     const [base, ours, theirs] = await Promise.all(ids.map((id) => this.run(['cat-file', 'blob', id!])))
     const [local, remote] = status.rebasing ? [theirs, ours] : [ours, theirs]
     const result = mergeStickies(base, local, remote, input.choices)
+    if (input.compare) {
+      const { key } = input.compare
+      const conflict = result.conflicts.find((c) => c.key === key)
+      if (input.token !== undefined || input.compare.token !== token || !conflict)
+        throw Error(scopeChanged)
+      return {
+        token,
+        conflicts: result.conflicts,
+        comparison: { key, versions: [base, local, remote].map((raw) => stickyValue(raw, conflict)) },
+      }
+    }
     if (input.token !== undefined) {
       if (!this.store || token !== input.token || result.conflicts.length || index !== (await stages()))
         throw Error(scopeChanged)
@@ -532,7 +543,7 @@ export class BlogGit {
     if (
       !status ||
       state.rebasing ||
-      ![' M', ' D', '??', 'M ', 'A ', 'D ', 'MM', 'AM', 'MD', 'AD'].includes(status)
+      ![' M', ' D', ' A', '??', 'M ', 'A ', 'D ', 'MM', 'AM', 'MD', 'AD'].includes(status)
     )
       throw Error('請重新整理，並先處理衝突或 Rebase')
     if (/(^|\/)(?:\.env(?:\.|$)|dist\/|node_modules\/)/i.test(file))
@@ -541,7 +552,7 @@ export class BlogGit {
     if ((fs.lstatSync(target, { throwIfNoEntry: false })?.size || 0) > 48 * 1024 ** 2)
       throw Error('超過單檔復原限制 48 MiB')
     const before = version(target)
-    const unstage = status[1] === ' ',
+    const unstage = status[1] === ' ' || status === ' A',
       removed = status === '??'
     const index = await this.run(['ls-files', '--stage', '-z', '--', file])
     const head = await this.run(['rev-parse', '--verify', 'HEAD']).catch(() => '')
@@ -554,8 +565,10 @@ export class BlogGit {
     if (token !== undefined) {
       if (token !== fingerprint) throw Error('工作區已變動，請重新檢查')
       if (unstage) {
-        if (!head) throw Error('尚無首次提交')
-        await this.run(['restore', '--staged', '--', file])
+        store.assertSettled()
+        if (head) await this.run(['restore', '--staged', '--', file])
+        else if (status === ' A') await this.run(['rm', '--cached', '--', file])
+        else throw Error('尚無首次提交')
       } else {
         let bytes: Buffer | null = null
         if (!removed) {

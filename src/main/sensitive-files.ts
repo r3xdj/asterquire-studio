@@ -47,7 +47,8 @@ async function git(
     {
       cwd: root,
       windowsHide: true,
-      stdio: ['pipe', 'pipe', 'ignore'],
+      // Fast commands can close stdin before Node flushes even an empty write.
+      stdio: [input ? 'pipe' : 'ignore', 'pipe', 'ignore'],
       timeout: 90000,
       env: {
         ...gitEnvironment(),
@@ -59,7 +60,7 @@ async function git(
     },
   )
   let failed = false
-  proc.stdin.on('error', () => {
+  proc.stdin?.on('error', () => {
     failed = true
   })
   const done = new Promise<number | null>((resolve) => {
@@ -68,9 +69,9 @@ async function git(
     })
     proc.once('close', (code) => resolve(code))
   })
-  proc.stdin.end(input)
+  proc.stdin?.end(input)
   try {
-    for await (const chunk of proc.stdout) consume(chunk)
+    for await (const chunk of proc.stdout!) consume(chunk)
   } catch (e) {
     proc.kill()
     await done

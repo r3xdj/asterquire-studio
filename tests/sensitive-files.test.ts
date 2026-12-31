@@ -44,7 +44,13 @@ function repo(t: TestContext) {
     process.env = saved
   })
   const git = (...args: string[]) =>
-    execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: 'pipe', windowsHide: true }).trim()
+    execFileSync('git', args, {
+      env: process.env,
+      cwd: root,
+      encoding: 'utf8',
+      stdio: 'pipe',
+      windowsHide: true,
+    }).trim()
   git('init', '-b', 'main')
   git('config', 'user.name', word())
   git('config', 'user.email', randomUUID() + '@example.invalid')

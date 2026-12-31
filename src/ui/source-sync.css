@@ -38,3 +38,16 @@
   color: inherit;
   opacity: 0.82;
 }
+.stickyCompare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+  gap: 12px;
+  margin: 8px 0;
+}
+.stickyCompare pre {
+  white-space: pre-wrap;
+  overflow: auto;
+  max-height: 14em;
+  user-select: text;
+  overflow-wrap: anywhere;
+}

@@ -320,6 +320,7 @@ test(
       const git = (cwd: string, ...args: string[]) =>
         execFileSync('git', args, {
           cwd,
+          env: process.env,
           windowsHide: true,
           encoding: 'utf8',
           stdio: ['ignore', 'pipe', 'pipe'],
@@ -392,6 +393,14 @@ test(
         await assert.rejects(client.act({ ...(await review()), rebase: true }), /Rebase/)
         const plan = await client.resolveStickies({ choices: {} })
         assert.equal(plan.conflicts.length, 1)
+        assert.equal(plan.comparison, undefined)
+        assert.equal(JSON.stringify(plan).includes(local), false)
+        const compare = { key: plan.conflicts[0].key, token: plan.token }
+        const result = await client.resolveStickies({ choices: {}, compare })
+        assert.deepEqual(result.comparison?.versions.slice(1), [local, remote])
+        await assert.rejects(
+          client.resolveStickies({ choices: {}, compare: { ...compare, token: hash(randomUUID()) } }),
+        )
         const choices = { [plan.conflicts[0].key]: 'both' as const }
         await assert.rejects(client.resolveStickies({ choices, token: hash(randomUUID()) }))
         await client.resolveStickies({ choices, token: plan.token })
