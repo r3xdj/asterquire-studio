@@ -10,14 +10,14 @@ Asterquire Studio is the dedicated desktop editor for [Asterquire Theme](https:/
 
 To run **v0.1.0-beta** from source, install Node.js 24.24.0 or a newer 24.x, npm, Git and GitHub CLI. Set your global Git name and email, then sign in with `gh auth login`. The first launch requires internet access. Keep the verified account signed in to write through a temporary outage.
 
-[Windows x64 and CachyOS Wayland setup](docs/README.md#install-and-start) · [macOS development](docs/MACOS.md)
+[Windows x64 and CachyOS Wayland setup](docs/README.md#install-and-start) · [Linux x64 packages](docs/README.md#linux-x64) · [macOS development](docs/MACOS.md)
 
 From a new working directory, run these commands to open Studio with a sample site ready to connect. In PowerShell you can use `npm.cmd`. For a **blank site**, add `--blank` to the `create.mjs` line.
 
 ```sh
 git clone https://github.com/r3xdj/astro-theme-asterquire.git
 cd astro-theme-asterquire
-git checkout --detach be0cf35eaad22ec8ca08c3fe60be634a5a847d75
+git checkout --detach d55eea8641ed0afa6f9b122e641380ac1007674c
 node scripts/create.mjs ../my-site --lang en
 cd ../my-site
 npm ci --include=optional

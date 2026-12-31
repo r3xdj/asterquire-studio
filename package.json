@@ -9,7 +9,7 @@
     "test": "npm run build && node --test dist/tests/*.test.cjs",
     "start": "npm run build && electron .",
     "pack": "npm run build && node scripts/package.mjs --dir && npm run verify:package",
-    "release": "npm run check && npm run build && node scripts/package.mjs && npm run verify:package && node scripts/release-assets.mjs",
+    "release": "npm run check && npm run build && node scripts/package.mjs && npm run verify:package && node scripts/release-assets.mjs && node scripts/verify-release.mjs out",
     "verify:package": "node scripts/verify-package.mjs",
     "practice": "npm run build && node scripts/practice.cjs",
     "test:desktop": "npm run build && node tests/startup.cjs && node tests/starter.cjs && node tests/desktop.cjs && node tests/workspace-lock.cjs && node tests/timeline.cjs",

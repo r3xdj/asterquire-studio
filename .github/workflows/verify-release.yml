@@ -37,7 +37,7 @@ jobs:
           if [ "$PLATFORM" = windows ]; then
             suffix=windows-x64-setup.exe
           else
-            suffix=linux-x64.AppImage
+            suffix='linux-x64.*'
           fi
           gh release download "$GITHUB_REF_NAME" --dir "$dir" \
             --pattern "Asterquire-Studio-$version-$suffix" \

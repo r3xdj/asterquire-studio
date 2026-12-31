@@ -30,7 +30,7 @@ jobs:
         with:
           path: theme
           repository: r3xdj/astro-theme-asterquire
-          ref: be0cf35eaad22ec8ca08c3fe60be634a5a847d75
+          ref: d55eea8641ed0afa6f9b122e641380ac1007674c
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -67,7 +67,13 @@ jobs:
           npm run test:desktop
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node tests/profile-badges.cjs
-      - if: runner.os != 'macOS'
+      - if: runner.os == 'Linux'
+        working-directory: studio
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm rpm2cpio libarchive-tools zstd desktop-file-utils
+          npm run release
+      - if: runner.os == 'Windows'
         working-directory: studio
         run: npm run pack
       - if: always()

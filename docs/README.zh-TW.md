@@ -44,7 +44,7 @@ gh auth login --hostname github.com
 git clone https://github.com/r3xdj/asterquire-studio.git
 git clone https://github.com/r3xdj/astro-theme-asterquire.git
 cd astro-theme-asterquire
-git checkout --detach be0cf35eaad22ec8ca08c3fe60be634a5a847d75
+git checkout --detach d55eea8641ed0afa6f9b122e641380ac1007674c
 cd ../asterquire-studio
 git rev-parse HEAD
 npm ci --include=optional
@@ -251,3 +251,21 @@ node scripts/public-check.mjs --history --clean
 歡迎到 [Issues](https://github.com/r3xdj/asterquire-studio/issues) 提供系統架構、版本、最小重現步驟與預期行為，或送出範圍明確、附測試與文件的 PR。請勿附上私人原稿、完整記錄、憑證、工作區或測試產物。
 
 由 [r3xdj](https://github.com/r3xdj) 與 OpenAI Codex 協作企劃、設計、實作、測試及撰寫文件。原創程式與原創圖文採 [MIT](../LICENSE)，重散布請保留版權與授權聲明。你的文章和圖片由各自權利人決定授權。Electron、CodeMirror、Lucide、Simple Icons、Font Awesome Free 等依各自條款使用，詳見 [CREDITS](../CREDITS.md)。
+
+## Linux x64
+
+請先查看發行頁實際提供的檔案，在下載目錄核對來源和 SHA-256。一次選一種格式，更新前先存檔並退出。套件管理器會檢查相依，缺少 GitHub CLI 時請先從可信任的來源安裝。移除後保留家目錄內的工作室資料及網站。
+
+| 格式 | 安裝或更新 | 移除 |
+| --- | --- | --- |
+| Arch / CachyOS | `sudo pacman -U ./檔名.pkg.tar.zst` | `sudo pacman -R asterquire-studio` |
+| Debian / Ubuntu | `sudo apt install ./檔名.deb` | `sudo apt remove asterquire-studio` |
+| Fedora | `sudo dnf install ./檔名.rpm` | `sudo dnf remove asterquire-studio` |
+
+把「檔名」換成實際檔名。從應用程式選單開啟 Asterquire Studio。三種套件各自以 `/opt/asterquire-studio/resources/install-source` 記錄 `pacman`、`deb` 或 `rpm`，更新和移除交由原套件管理器處理。獨立 AppImage 可使用 `chmod +x ./檔名.AppImage` 後直接啟動，通常需要 FUSE。若自行建立桌面捷徑，請指向固定的絕對路徑，更新時替換該檔案。
+
+### 本機封裝與核對
+
+使用乾淨的 x86_64 Linux clone、Node 24.24.0、npm、Git、Bash、GNU coreutils / tar、diffutils、gzip、bsdtar、zstd、desktop-file-utils、dpkg-deb、rpm、rpmbuild、rpm2cpio。執行 `npm ci --include=optional` 後執行 `npm run release`，只在本機建立檔案。以 `node scripts/verify-release.mjs out linux` 核對四包與更新資料，再於 out 執行 `sha256sum -c SHA256SUMS-linux-x64.txt`。在備有 vercmp、dpkg、rpm 的環境執行 `bash tests/linux-versions.sh`。
+
+三個原生包使用同一份已驗證的 linux-unpacked。固定工具版本、輸入內容和 SOURCE_DATE_EPOCH（預設為提交時間），重建後比對雜湊。發行前仍須在各發行版驗證相依、安裝、啟動、更新、移除和資料保留。

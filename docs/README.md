@@ -46,7 +46,7 @@ Choose a writable parent folder. Clone Studio and the matching Theme separately.
 git clone https://github.com/r3xdj/asterquire-studio.git
 git clone https://github.com/r3xdj/astro-theme-asterquire.git
 cd astro-theme-asterquire
-git checkout --detach be0cf35eaad22ec8ca08c3fe60be634a5a847d75
+git checkout --detach d55eea8641ed0afa6f9b122e641380ac1007674c
 cd ../asterquire-studio
 git rev-parse HEAD
 npm ci --include=optional
@@ -253,3 +253,21 @@ Desktop tests need a graphical session. On headless Linux prefix each of the thr
 Open an [issue](https://github.com/r3xdj/asterquire-studio/issues) with platform, architecture, versions, minimal steps and expected behavior. Focused pull requests with tests and documentation are welcome. Leave out personal work, credentials, raw logs, workspaces and test artifacts.
 
 Product direction and design by [r3xdj](https://github.com/r3xdj) with OpenAI Codex. Codex assisted with implementation, design, tests and documentation. Original code and artwork use the [MIT license](../LICENSE). Keep the copyright and license notices when redistributing. Your own writing and images remain yours. See [CREDITS](../CREDITS.md) for Electron, CodeMirror, Lucide, Simple Icons, Font Awesome Free and other third-party terms.
+
+## Linux x64
+
+Check the release page for availability. Verify the source and SHA-256 in the download folder. Choose one format and quit after saving before updating. Your package manager checks dependencies. If GitHub CLI is missing, install it from a trusted source first. Removing Studio leaves your sites and profile in your home directory.
+
+| Format | Install or update | Remove |
+| --- | --- | --- |
+| Arch / CachyOS | `sudo pacman -U ./file.pkg.tar.zst` | `sudo pacman -R asterquire-studio` |
+| Debian / Ubuntu | `sudo apt install ./file.deb` | `sudo apt remove asterquire-studio` |
+| Fedora | `sudo dnf install ./file.rpm` | `sudo dnf remove asterquire-studio` |
+
+Substitute the actual filename. Open Asterquire Studio from your application menu. The packages record `pacman`, `deb` or `rpm` in `/opt/asterquire-studio/resources/install-source`. Use the same package manager for updates and removal. For the standalone AppImage, run `chmod +x ./file.AppImage` and launch it directly. It normally needs FUSE. If you create a desktop shortcut, point it at a fixed absolute path and replace the file there when updating.
+
+### Local packaging and verification
+
+Use a clean x86_64 Linux clone with Node 24.24.0, npm, Git, Bash, GNU coreutils / tar, diffutils, gzip, bsdtar, zstd, desktop-file-utils, dpkg-deb, rpm, rpmbuild and rpm2cpio. Run `npm ci --include=optional` and `npm run release` to build locally. Run `node scripts/verify-release.mjs out linux` to check all four packages and the update metadata, then run `sha256sum -c SHA256SUMS-linux-x64.txt` in out. Run `bash tests/linux-versions.sh` with vercmp, dpkg and rpm available.
+
+The three native formats share one verified linux-unpacked tree. Hold the tool versions, input files and SOURCE_DATE_EPOCH (defaults to the commit timestamp) constant and compare hashes after rebuilding. Before distribution, test dependencies, installation, launch, upgrade, removal and profile retention on each target distribution.

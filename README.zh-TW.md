@@ -10,14 +10,14 @@ Asterquire Studio 是 [Asterquire Theme](https://github.com/r3xdj/astro-theme-as
 
 從原始碼啟動 **v0.1.0-beta** 需要 Node.js 24.24.0 或更新的 24.x、npm、Git 和 GitHub CLI。先設定 Git 全域提交姓名和信箱，再用 `gh auth login` 登入。第一次啟動需要網路，完成驗證後保持同一帳號登入，暫時斷線仍可寫作。
 
-[Windows x64 與 CachyOS Wayland 安裝](docs/README.zh-TW.md#安裝與首次啟動) · [macOS 開發模式](docs/MACOS.md)
+[Windows x64 與 CachyOS Wayland 安裝](docs/README.zh-TW.md#安裝與首次啟動) · [Linux x64 套件](docs/README.zh-TW.md#linux-x64) · [macOS 開發模式](docs/MACOS.md)
 
 在新的工作目錄執行下列指令，建立示例站並啟動 Studio。PowerShell 可用 `npm.cmd`。想從**空白站**開始，在 `create.mjs` 那一行末尾加上 `--blank` 即可。
 
 ```sh
 git clone https://github.com/r3xdj/astro-theme-asterquire.git
 cd astro-theme-asterquire
-git checkout --detach be0cf35eaad22ec8ca08c3fe60be634a5a847d75
+git checkout --detach d55eea8641ed0afa6f9b122e641380ac1007674c
 node scripts/create.mjs ../my-site
 cd ../my-site
 npm ci --include=optional

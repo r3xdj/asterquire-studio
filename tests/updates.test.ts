@@ -44,6 +44,19 @@ test('Channel, order, release ownership, architecture and staged availability', 
   assert.equal(choose(list)?.file, undefined)
   assert.ok(choose(list)?.url)
 })
+test('Linux package managers never receive the AppImage download', () => {
+  const release = publish('0.1.0')
+  const file = release.assets[0]
+  file.name = file.name.replace('windows-x64-setup.exe', 'linux-x64.AppImage')
+  file.browser_download_url = file.browser_download_url.replace('windows-x64-setup.exe', 'linux-x64.AppImage')
+  assert.equal(selectRelease([release], baseline, 'appimage', 'x64')?.file?.name, file.name)
+  for (const source of ['pacman', 'deb', 'rpm'] as const) {
+    const update = selectRelease([release], baseline, source, 'x64')
+    assert.equal(update?.version, release.tag_name.slice(1))
+    assert.equal(update?.file, undefined)
+  }
+})
+
 test('Update interruption, corrupt data, cache integrity and preference recovery', async (ctx) => {
   const dir = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'updates-'))
   ctx.after(() => fs.rmSync(dir, { recursive: true, force: true }))
