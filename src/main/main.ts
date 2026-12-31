@@ -29,6 +29,7 @@ let updates: Updates | undefined
 function installation(): Install {
   if (!app.isPackaged) return 'source'
   if (process.platform === 'win32') return 'windows'
+  if (process.platform === 'darwin') return 'dmg'
   if (process.platform === 'linux' && process.env.APPIMAGE) return 'appimage'
   try {
     const kind = fs.readFileSync(path.join(process.resourcesPath, 'install-source'), 'utf8').trim()

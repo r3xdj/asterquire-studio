@@ -6,7 +6,7 @@ Product direction and design by r3xdj with OpenAI Codex. Codex assisted with imp
 
 ## Design and engineering · 設計與工程
 
-- [Electron](https://www.electronjs.org/), Chromium and [Node.js](https://nodejs.org/) provide the desktop runtime. Installers use electron-builder and Windows NSIS. See the packaged Chromium notices and the runtime license under resources/runtime.
+- [Electron](https://www.electronjs.org/), Chromium and [Node.js](https://nodejs.org/) provide the desktop runtime. Installers use electron-builder, Windows NSIS and, on Apple Silicon, [@electron/osx-sign](https://github.com/electron/osx-sign) for ad hoc app signatures. Windows and Linux include a Node license under `resources/runtime`. Mac apps use system Node.js and carry Electron and Chromium notices in `Contents/Resources`.
 - [React](https://react.dev/) powers the interface. [CodeMirror](https://codemirror.net/) and Lezer provide editing, syntax and language services. TypeScript, Volar and Astro provide diagnostics. The PDF formatter draws on the author's hexo-md2pdf implementation.
 - Git and GitHub CLI are external tools. Optional settings sync uses Git. Playwright powers automated desktop exercises.
 - [Lucide](https://lucide.dev/license) interface icons carry the ISC license and retain the Feather icons MIT notice. The star and pen artwork belongs to Asterquire.
@@ -38,6 +38,7 @@ Versions and licenses come from the release lockfile. For transitive dependencie
 | [@codemirror/theme-one-dark](https://www.npmjs.com/package/@codemirror/theme-one-dark) | 6.1.3 | MIT | Development / bundling |
 | [@codemirror/view](https://www.npmjs.com/package/@codemirror/view) | 6.44.5 | MIT | Development / bundling |
 | [@electron/asar](https://www.npmjs.com/package/@electron/asar) | 4.3.4 | MIT | Development / bundling |
+| [@electron/osx-sign](https://www.npmjs.com/package/@electron/osx-sign) | 1.3.3 | BSD-2-Clause | macOS app signing |
 | [@fortawesome/free-brands-svg-icons](https://www.npmjs.com/package/@fortawesome/free-brands-svg-icons) | 7.3.1 | (CC-BY-4.0 AND MIT) | Application |
 | [@lezer/highlight](https://www.npmjs.com/package/@lezer/highlight) | 1.2.5 | MIT | Development / bundling |
 | [@lezer/javascript](https://www.npmjs.com/package/@lezer/javascript) | 1.5.8 | MIT | Application |

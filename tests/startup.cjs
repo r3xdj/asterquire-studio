@@ -1,5 +1,5 @@
-const { _electron: electron } = require('playwright-core')
 const { localTools } = require('./local-tools.cjs')
+const { launchStudio } = require('./launch-studio.cjs')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const os = require('node:os')
@@ -25,12 +25,7 @@ async function verify() {
     const env = localTools(root)
     delete env.ELECTRON_RUN_AS_NODE
     const launch = async () => {
-      app = await electron.launch({
-        args: ['--user-data-dir=' + profile, '.'],
-        chromiumSandbox: true,
-        env,
-        timeout: 30_000,
-      })
+      app = await launchStudio(profile, env, 30_000)
       const page = await app.firstWindow({ timeout: 20_000 })
       page.setDefaultTimeout(20_000)
       return page

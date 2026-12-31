@@ -1,5 +1,5 @@
-const { _electron } = require('playwright-core')
 const { localTools } = require('./local-tools.cjs')
+const { launchStudio } = require('./launch-studio.cjs')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const os = require('node:os')
@@ -31,13 +31,7 @@ async function check() {
     execFileSync(process.execPath, [path.join(theme, 'scripts/create.mjs'), root], { env })
     const open = async () => {
       const profile = path.join(tmp, randomUUID())
-      const app = await _electron.launch({
-        executablePath: require('electron'),
-        args: ['--user-data-dir=' + profile, '.'],
-        env,
-        chromiumSandbox: true,
-        timeout: 45000,
-      })
+      const app = await launchStudio(profile, env, 45_000)
       running.add(app)
       await app.evaluate(({ dialog }, expected) => {
         dialog.showMessageBox = async (_win, options) => ({

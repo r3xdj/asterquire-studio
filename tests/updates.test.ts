@@ -44,6 +44,33 @@ test('Channel, order, release ownership, architecture and staged availability', 
   assert.equal(choose(list)?.file, undefined)
   assert.ok(choose(list)?.url)
 })
+test('Apple Silicon waits for its official DMG and leaves downloads to the browser', async (ctx) => {
+  const dir = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'mac-updates-'))
+  ctx.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const version = '0.1.1-beta.1'
+  const row = publish(version)
+  const client = new Updates(dir, baseline, 'dmg', 'arm64', async (url) => {
+    assert.ok(String(url).startsWith('https://api.github.com/'))
+    return Response.json([row])
+  })
+  const open = async () => assert.fail('Unexpected browser launch')
+  const show = () => assert.fail('Unexpected downloaded file')
+  const waiting = await client.run('start', open, show)
+  assert.equal(waiting.state, 'waiting')
+  assert.equal(waiting.notify, false)
+  const dmg = row.assets[0]
+  dmg.name = 'Asterquire-Studio-' + version + '-macos-arm64.dmg'
+  dmg.browser_download_url = dmg.browser_download_url.replace('windows-x64-setup.exe', 'macos-arm64.dmg')
+  const ready = await client.run('check', open, show)
+  assert.equal(ready.state, 'available')
+  assert.equal(ready.notify, true)
+  assert.equal(ready.available?.file, undefined)
+  assert.equal((await client.run('download', open, show)).downloaded, false)
+  assert.equal(selectRelease([row], baseline, 'dmg', 'x64')?.installerReady, false)
+  assert.equal(selectRelease([row], baseline, 'windows', 'x64')?.installerReady, false)
+  dmg.browser_download_url += '?unexpected'
+  assert.equal((await client.run('check', open, show)).state, 'waiting')
+})
 test('Update interruption, corrupt data, cache integrity and preference recovery', async (ctx) => {
   const dir = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'updates-'))
   ctx.after(() => fs.rmSync(dir, { recursive: true, force: true }))

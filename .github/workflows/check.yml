@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-22.04, macos-latest]
+        os: [windows-latest, ubuntu-22.04, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     env:
@@ -67,9 +67,20 @@ jobs:
           npm run test:desktop
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node tests/profile-badges.cjs
-      - if: runner.os != 'macOS'
+      - name: Build and verify the unpacked app
+        if: runner.os != 'macOS' || github.event_name == 'pull_request'
         working-directory: studio
         run: npm run pack
+      - name: Build and verify a local Apple Silicon disk image
+        if: runner.os == 'macOS' && github.event_name != 'pull_request'
+        working-directory: studio
+        run: npm run mac:dmg
+      - name: Test first launch and workspace locks in the packaged app
+        if: runner.os == 'macOS'
+        working-directory: studio
+        run: |
+          node tests/startup.cjs --packaged
+          node tests/workspace-lock.cjs --packaged
       - if: always()
         working-directory: studio
         run: node scripts/public-check.mjs --history --clean

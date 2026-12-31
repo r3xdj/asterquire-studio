@@ -10,7 +10,9 @@ Asterquire Studio is the dedicated desktop editor for [Asterquire Theme](https:/
 
 To run **v0.1.0-beta** from source, install Node.js 24.24.0 or a newer 24.x, npm, Git and GitHub CLI. Set your global Git name and email, then sign in with `gh auth login`. The first launch requires internet access. Keep the verified account signed in to write through a temporary outage.
 
-[Windows x64 and CachyOS Wayland setup](docs/README.md#install-and-start) · [macOS development](docs/MACOS.md)
+[Windows x64 and CachyOS Wayland setup](docs/README.md#install-and-start) · [Apple Silicon setup](docs/MACOS.md)
+
+**Mac first launch** · No DMG has been published yet. For a [local build](docs/MACOS.md#install-and-open-a-dmg), drag Studio into Applications, eject the DMG and open Studio there. The app is ad hoc signed and has no Apple notarization. If macOS cannot verify the developer, confirm the source and checksum before using **System Settings → Privacy & Security → Open Anyway**. Stop if the app is damaged or flagged as malware.
 
 From a new working directory, run these commands to open Studio with a sample site ready to connect. In PowerShell you can use `npm.cmd`. For a **blank site**, add `--blank` to the `create.mjs` line.
 

@@ -12,13 +12,15 @@ Asterquire Studio works exclusively with [Asterquire Theme](https://github.com/r
 
 ## Install and start
 
-These steps run Studio from source. Check [Releases](https://github.com/r3xdj/asterquire-studio/releases) for available packages. Platforms may ship at different times. All installations need Git, GitHub CLI (`gh`) and npm. For source builds use **Node.js 24.24.0 or a newer 24.x**. Desktop packages prefer the bundled Node 24 runtime and check the system version separately. Site commands in a terminal still rely on system Node.
+These steps run Studio from source. Check [Releases](https://github.com/r3xdj/asterquire-studio/releases) for available packages. Platforms may ship at different times. All installations need Git, GitHub CLI (`gh`) and npm. For source builds use **Node.js 24.24.0 or a newer 24.x**. Windows and Linux x64 packages prefer the bundled Node 24 runtime and check the system version separately. Site commands in a terminal still rely on system Node.
 
 | Platform | Setup |
 | --- | --- |
 | Windows x64 | Install [Node.js 24 with npm](https://nodejs.org/en/download/archive/v24.24.0). Run `winget install --exact --id Git.Git` and `winget install --exact --id GitHub.cli`. Open a new terminal. In PowerShell, use `npm.cmd` in place of `npm` if necessary |
 | CachyOS x86_64 | On an up-to-date system, run `sudo pacman -S --needed git github-cli nodejs-lts-krypton npm`. Start Studio as a regular user in a Wayland session |
-| macOS arm64 or x64 | Development from source only. GitHub Actions runs source and desktop tests on a macOS runner. Mac packages are unavailable and input methods still need testing on physical hardware. Follow the [macOS guide](MACOS.md). Run `brew install node@24 git gh` and `export PATH="$(brew --prefix node@24)/bin:$PATH"`. Run `node scripts/check-macos.mjs` after installing Studio dependencies |
+| Apple Silicon (arm64) | Follow the [Mac guide](MACOS.md#install-and-open-a-dmg) for local builds and SHA-256 verification. Keep system Node.js 24, npm, Git and gh installed. The DMG has not been published yet. |
+
+**Opening Studio on a Mac** — Verify the DMG and drag Studio to Applications. Eject the image, then open Studio from Applications. The app has an ad hoc signature and no Apple notarization. If macOS cannot verify the developer, use **System Settings → Privacy & Security → Open Anyway** only after verifying and trusting this copy. Stop if the checksum is wrong or macOS reports damage or malware. Keep Gatekeeper enabled. [Apple’s instructions](https://support.apple.com/en-us/102445)
 
 Check the tools, your commit identity and your GitHub session.
 
@@ -248,7 +250,7 @@ npm run pack
 node scripts/public-check.mjs --history --clean
 ```
 
-Desktop tests need a graphical session. On headless Linux prefix each of the three desktop commands with `xvfb-run -a`. The unpacked packaging check targets Windows and Linux x64. Run the history check in a full clone with a clean worktree. Generate disposable test inputs in the system temporary directory and clean up afterwards. Commit only the test code and assertions.
+Desktop tests need a graphical session. On headless Linux prefix each of the three desktop commands with `xvfb-run -a`. The unpacked packaging check covers Windows and Linux x64 and Apple Silicon. Use `npm run mac:dmg` on an arm64 Mac for the disk image. Run the history check in a full clone with a clean worktree. Generate disposable test inputs in the system temporary directory and clean up afterwards. Commit only the test code and assertions.
 
 Open an [issue](https://github.com/r3xdj/asterquire-studio/issues) with platform, architecture, versions, minimal steps and expected behavior. Focused pull requests with tests and documentation are welcome. Leave out personal work, credentials, raw logs, workspaces and test artifacts.
 

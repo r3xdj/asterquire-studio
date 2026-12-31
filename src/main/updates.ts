@@ -23,7 +23,7 @@ const release = z.object({
   body: z.string().nullish(),
   assets: z.array(z.unknown()),
 })
-export type Install = 'windows' | 'appimage' | 'pacman' | 'deb' | 'rpm' | 'source' | 'unknown'
+export type Install = 'windows' | 'appimage' | 'dmg' | 'pacman' | 'deb' | 'rpm' | 'source' | 'unknown'
 export function selectRelease(rows: unknown, current: string, install: Install, arch: string) {
   if (!Array.isArray(rows) || !semver.valid(current)) throw Error('format')
   const allowBeta = !!semver.prerelease(current)
@@ -39,10 +39,12 @@ export function selectRelease(rows: unknown, current: string, install: Install, 
         ? 'Asterquire-Studio-' + version + '-windows-x64-setup.exe'
         : install === 'appimage'
           ? 'Asterquire-Studio-' + version + '-linux-x64.AppImage'
-          : ''
+          : install === 'dmg'
+            ? 'Asterquire-Studio-' + version + '-macos-arm64.dmg'
+            : ''
     const files = assets.flatMap((a) => {
       const parsed = asset.safeParse(a)
-      if (!parsed.success || arch !== 'x64' || !expected) return []
+      if (!parsed.success || arch !== (install === 'dmg' ? 'arm64' : 'x64') || !expected) return []
       const f = parsed.data
       return f.name === expected &&
         f.browser_download_url === root + '/download/' + tag + '/' + expected
@@ -54,7 +56,9 @@ export function selectRelease(rows: unknown, current: string, install: Install, 
         version,
         url: root + '/tag/' + tag,
         notes: (body || '').slice(0, 5000),
-        file: files.length === 1 ? files[0] : undefined,
+        // Keep DMG downloads in the browser so macOS handles first-open checks.
+        installerReady: files.length === 1,
+        file: install !== 'dmg' && files.length === 1 ? files[0] : undefined,
       },
     ]
   })
@@ -189,7 +193,10 @@ export class Updates {
       downloaded: !!this.downloaded,
       busy: this.busy,
       notify:
-        !!available && available.version !== this.options.skip && this.options.snooze < Date.now(),
+        !!available &&
+        (this.install !== 'dmg' || available.installerReady) &&
+        available.version !== this.options.skip &&
+        this.options.snooze < Date.now(),
     }
   }
   async run(action: Action, open: (url: string) => Promise<void>, show: (p: string) => void) {
@@ -222,7 +229,7 @@ export class Updates {
             ? 'current'
             : this.downloaded
               ? 'saved'
-              : result.file || !['windows', 'appimage'].includes(this.install)
+              : result.installerReady || !['windows', 'appimage', 'dmg'].includes(this.install)
                 ? 'available'
                 : 'waiting'
           if (

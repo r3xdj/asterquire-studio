@@ -31,6 +31,7 @@ for (const [i, size] of sizes.entries()) {
 }
 fs.writeFileSync('dist/asterquire.ico', ico)
 fs.writeFileSync('dist/asterquire.png', render(512))
+if (process.platform === 'darwin') fs.writeFileSync('dist/asterquire-mac.png', render(1024))
 if (process.argv.includes('--preview')) {
   const panels = ['#10121e', '#f5f5fc'].map((color, i) => {
     const icons = [

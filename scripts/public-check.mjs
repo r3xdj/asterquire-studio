@@ -5,7 +5,7 @@ process.chdir(fileURLToPath(new URL('../', import.meta.url)))
 const execute=(args,input)=>execFileSync('git',args,{input,maxBuffer:128*1024*1024,windowsHide:true})
 const git=(...args)=>execute(args).toString()
 const items=new Map()
-const denied=/(?:^|\/)(?:\.env(?:\..*)?|\.git-credentials|node_modules|out|dist|coverage|fixtures?|__snapshots__|screenshots?|playwright-report|test-results|logs?|_protected|_drafts|\.astro|\.generated-assets|\.asterquire-backups|\.codex|\.agents|AGENTS\.md|HANDOFF[^/]*|(?:TODO|VERIFICATION|CONTEXT|SPEC|PRODUCTIZATION)\.md|\.post-passwords\.json)(?:$|\/)|\.(?:map|log|snap|db|sqlite\d*|pem|key|tmp|bak|mov|mp4|webm|zip|tgz|gz|exe|asar|appimage|rpm|deb|zst|tsbuildinfo)$/i
+const denied=/(?:^|\/)(?:\.env(?:\..*)?|\.git-credentials|node_modules|out|[^/]+\.app|dist|coverage|fixtures?|__snapshots__|screenshots?|playwright-report|test-results|logs?|_protected|_drafts|\.astro|\.generated-assets|\.asterquire-backups|\.codex|\.agents|AGENTS\.md|HANDOFF[^/]*|(?:TODO|VERIFICATION|CONTEXT|SPEC|PRODUCTIZATION)\.md|\.post-passwords\.json)(?:$|\/)|\.(?:map|log|snap|db|sqlite\d*|pem|key|tmp|bak|mov|mp4|webm|zip|tgz|gz|exe|dmg|pkg|asar|appimage|rpm|deb|zst|tsbuildinfo)$/i
 function walk(tree){
  const records=(tree?git('ls-tree','-rz',tree):git('ls-files','-sz')).split('\0')
  for(const record of records){

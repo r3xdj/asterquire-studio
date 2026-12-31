@@ -8,6 +8,7 @@ on:
         options:
           - linux
           - windows
+          - macos
 permissions:
   contents: read
 jobs:
@@ -34,13 +35,14 @@ jobs:
           test "$(gh release view "$GITHUB_REF_NAME" --json isPrerelease --jq '.isPrerelease')" = true
           dir=$(mktemp -d "$RUNNER_TEMP/check.XXXXXX")
           trap 'rm -rf -- "$dir"' EXIT
-          if [ "$PLATFORM" = windows ]; then
-            suffix=windows-x64-setup.exe
-          else
-            suffix=linux-x64.AppImage
-          fi
+          case "$PLATFORM" in
+            windows) arch=x64; suffix=windows-x64-setup.exe ;;
+            linux) arch=x64; suffix=linux-x64.AppImage ;;
+            macos) arch=arm64; suffix=macos-arm64.dmg ;;
+            *) exit 1 ;;
+          esac
           gh release download "$GITHUB_REF_NAME" --dir "$dir" \
             --pattern "Asterquire-Studio-$version-$suffix" \
-            --pattern "update-$PLATFORM-x64.json" \
-            --pattern "SHA256SUMS-$PLATFORM-x64.txt"
+            --pattern "update-$PLATFORM-$arch.json" \
+            --pattern "SHA256SUMS-$PLATFORM-$arch.txt"
           node scripts/verify-release.mjs "$dir" "$PLATFORM"

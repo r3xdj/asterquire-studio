@@ -137,6 +137,14 @@ export function UpdatePanel() {
           )}
         </>
       )}
+      {state?.install === 'dmg' && (
+        <p>
+          {t(
+            '請從 GitHub Releases 下載 Apple Silicon DMG，核對 SHA-256 後儲存並退出 Studio，再替換「應用程式」中的舊版。此版本未經 Apple 公證。',
+            'Download the Apple Silicon DMG from GitHub Releases and verify its SHA-256. Save your work and quit Studio before replacing it in Applications. This build is not notarized by Apple.',
+          )}
+        </p>
+      )}
       {manual && (
         <p>
           {t(

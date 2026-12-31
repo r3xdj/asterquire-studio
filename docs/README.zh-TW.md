@@ -10,13 +10,15 @@ Studio 是 [Asterquire Theme](https://github.com/r3xdj/astro-theme-asterquire) �
 
 ## 安裝與首次啟動
 
-本頁以原始碼啟動為準。安裝包依平台分批提供，請以 [Studio 預發行版](https://github.com/r3xdj/asterquire-studio/releases) 實際列出的檔案為準。兩者都需安裝 Git、GitHub CLI（`gh`）與 npm。從原始碼啟動請使用 **Node.js 24.24.0 或更新的 24.x**。封裝版優先使用內附的 Node 24，另檢查系統版本。在終端機操作網站仍需系統 Node。
+本頁以原始碼啟動為準。安裝包依平台分批提供，請以 [Studio 預發行版](https://github.com/r3xdj/asterquire-studio/releases) 實際列出的檔案為準。兩者都需安裝 Git、GitHub CLI（`gh`）與 npm。從原始碼啟動請使用 **Node.js 24.24.0 或更新的 24.x**。Windows 與 Linux x64 封裝版優先使用內附的 Node 24，另檢查系統版本。在終端機操作網站仍需系統 Node。
 
 | 平台 | 準備方式 |
 | --- | --- |
 | Windows x64 | 安裝 [Node.js 24 與 npm](https://nodejs.org/en/download/archive/v24.24.0)，依序執行 `winget install --exact --id Git.Git` 與 `winget install --exact --id GitHub.cli`。重開終端機。PowerShell 可把下文的 `npm` 換成 `npm.cmd` |
 | CachyOS x86_64 | 在已更新的系統執行 `sudo pacman -S --needed git github-cli nodejs-lts-krypton npm`，再於 Wayland 桌面以一般使用者執行 |
-| macOS arm64 或 x64 | 僅供原始碼開發。GitHub Actions 的 macOS 執行器已納入原始碼與桌面自動測試。尚未提供 Mac 安裝包，輸入法仍待實機驗收。依 [macOS 指南](MACOS.md) 執行 `brew install node@24 git gh`，再用 `export PATH="$(brew --prefix node@24)/bin:$PATH"`。安裝相依後先跑 `node scripts/check-macos.mjs` |
+| Apple Silicon（arm64） | [macOS 指南](MACOS.md#繁體中文) 說明本機建置與 SHA-256 校驗。需保留系統 Node.js 24、npm、Git 與 gh。目前尚未發布 DMG。 |
+
+**Mac 首次開啟**　核對 DMG 後，把 Studio 拖到「應用程式」，退出磁碟映像檔，再從「應用程式」開啟。App 採臨時簽章，未經 Apple 公證。若 macOS 無法驗證開發者，請先確認來源並核對校驗碼，確定信任後才到「系統設定 → 隱私權與安全性」按「強制打開」。若校驗碼不符、系統指出檔案損壞或含惡意軟體，請停止安裝。保持 Gatekeeper 開啟。詳見 [Apple 說明](https://support.apple.com/zh-tw/102445)。
 
 先檢查工具、提交身分及登入狀態。姓名和信箱會寫入 Git 歷史，建議使用 GitHub 已驗證的信箱或帳號設定中的 noreply 信箱。
 
@@ -246,7 +248,7 @@ npm run pack
 node scripts/public-check.mjs --history --clean
 ```
 
-桌面測試需圖形環境。無螢幕的 Linux 可在三條桌面指令前分別加 `xvfb-run -a`。`npm run pack` 用於 Windows 或 Linux x64 本機封裝檢查。歷史檢查需完整 clone 和乾淨工作樹。測試資料請在系統暫存目錄即時產生並清理，僅提交測試程式及斷言。
+桌面測試需圖形環境。無螢幕的 Linux 可在三條桌面指令前分別加 `xvfb-run -a`。`npm run pack` 可檢查 Windows、Linux x64 及 Apple Silicon 本機封裝。在 arm64 Mac 上可用 `npm run mac:dmg` 製作並驗證磁碟映像檔。歷史檢查需完整 clone 和乾淨工作樹。測試資料請在系統暫存目錄即時產生並清理，僅提交測試程式及斷言。
 
 歡迎到 [Issues](https://github.com/r3xdj/asterquire-studio/issues) 提供系統架構、版本、最小重現步驟與預期行為，或送出範圍明確、附測試與文件的 PR。請勿附上私人原稿、完整記錄、憑證、工作區或測試產物。
 
