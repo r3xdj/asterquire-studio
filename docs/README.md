@@ -18,7 +18,7 @@ These steps run Studio from source. Check [Releases](https://github.com/r3xdj/as
 | --- | --- |
 | Windows x64 | Install [Node.js 24 with npm](https://nodejs.org/en/download/archive/v24.24.0). Run `winget install --exact --id Git.Git` and `winget install --exact --id GitHub.cli`. Open a new terminal. In PowerShell, use `npm.cmd` in place of `npm` if necessary |
 | CachyOS x86_64 | On an up-to-date system, run `sudo pacman -S --needed git github-cli nodejs-lts-krypton npm`. Start Studio as a regular user in a Wayland session |
-| Apple Silicon (arm64) | Follow the [Mac guide](MACOS.md#install-and-open-a-dmg) for local builds and SHA-256 verification. Keep system Node.js 24, npm, Git and gh installed. The DMG has not been published yet. |
+| Apple Silicon (arm64) | Follow the [Mac guide](MACOS.md#install-and-open-a-dmg) for local builds and SHA-256 verification. Keep system Node.js 24, npm, Git and gh installed. Check Releases for the arm64 DMG. |
 
 **Opening Studio on a Mac** — Verify the DMG and drag Studio to Applications. Eject the image, then open Studio from Applications. The app has an ad hoc signature and no Apple notarization. If macOS cannot verify the developer, use **System Settings → Privacy & Security → Open Anyway** only after verifying and trusting this copy. Stop if the checksum is wrong or macOS reports damage or malware. Keep Gatekeeper enabled. [Apple’s instructions](https://support.apple.com/en-us/102445)
 
@@ -48,7 +48,7 @@ Choose a writable parent folder. Clone Studio and the matching Theme separately.
 git clone https://github.com/r3xdj/asterquire-studio.git
 git clone https://github.com/r3xdj/astro-theme-asterquire.git
 cd astro-theme-asterquire
-git checkout --detach be0cf35eaad22ec8ca08c3fe60be634a5a847d75
+git checkout --detach d55eea8641ed0afa6f9b122e641380ac1007674c
 cd ../asterquire-studio
 git rev-parse HEAD
 npm ci --include=optional
@@ -255,3 +255,21 @@ Desktop tests need a graphical session. On headless Linux prefix each of the thr
 Open an [issue](https://github.com/r3xdj/asterquire-studio/issues) with platform, architecture, versions, minimal steps and expected behavior. Focused pull requests with tests and documentation are welcome. Leave out personal work, credentials, raw logs, workspaces and test artifacts.
 
 Product direction and design by [r3xdj](https://github.com/r3xdj) with OpenAI Codex. Codex assisted with implementation, design, tests and documentation. Original code and artwork use the [MIT license](../LICENSE). Keep the copyright and license notices when redistributing. Your own writing and images remain yours. See [CREDITS](../CREDITS.md) for Electron, CodeMirror, Lucide, Simple Icons, Font Awesome Free and other third-party terms.
+
+## Linux x64
+
+Check the release page for availability. Verify the source and SHA-256 in the download folder. Choose one format and quit after saving before updating. Your package manager checks dependencies. If GitHub CLI is missing, install it from a trusted source first. Removing Studio leaves your sites and profile in your home directory.
+
+| Format | Install or update | Remove |
+| --- | --- | --- |
+| Arch / CachyOS | `sudo pacman -U ./file.pkg.tar.zst` | `sudo pacman -R asterquire-studio` |
+| Debian / Ubuntu | `sudo apt install ./file.deb` | `sudo apt remove asterquire-studio` |
+| Fedora | `sudo dnf install ./file.rpm` | `sudo dnf remove asterquire-studio` |
+
+Substitute the actual filename. Open Asterquire Studio from your application menu. The packages record `pacman`, `deb` or `rpm` in `/opt/asterquire-studio/resources/install-source`. Use the same package manager for updates and removal. For the standalone AppImage, run `chmod +x ./file.AppImage` and launch it directly. It normally needs FUSE. If you create a desktop shortcut, point it at a fixed absolute path and replace the file there when updating.
+
+### Local packaging and verification
+
+Use a clean x86_64 Linux clone with Node 24.24.0, npm, Git, Bash, GNU coreutils / tar, diffutils, gzip, bsdtar, zstd, desktop-file-utils, dpkg-deb, rpm, rpmbuild and rpm2cpio. Run `npm ci --include=optional` and `npm run release` to build locally. Run `node scripts/verify-release.mjs out linux` to check all four packages and the update metadata, then run `sha256sum -c SHA256SUMS-linux-x64.txt` in out. Run `bash tests/linux-versions.sh` with vercmp, dpkg and rpm available.
+
+The three native formats share one verified linux-unpacked tree. Hold the tool versions, input files and SOURCE_DATE_EPOCH (defaults to the commit timestamp) constant and compare hashes after rebuilding. Before distribution, test dependencies, installation, launch, upgrade, removal and profile retention on each target distribution.

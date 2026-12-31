@@ -4,7 +4,7 @@
 
 ## Install and open a DMG
 
-**Availability** — No Mac installer has been published yet. You can build one locally using the steps below. This guide covers Apple Silicon Macs only. In **Apple menu → About This Mac**, look for an Apple M-series chip.
+Check [Releases](https://github.com/r3xdj/asterquire-studio/releases) for the arm64 DMG or build one locally using the steps below. This guide covers Apple Silicon Macs only. In **Apple menu → About This Mac**, look for an Apple M-series chip.
 
 The app has an ad hoc signature. Apple has not notarized it or verified the developer’s identity. You don’t need an Apple Developer membership. Studio still needs **Node.js 24, npm, Git and GitHub CLI** for working with your site. Install those tools using [the commands below](#tools).
 
@@ -18,7 +18,7 @@ For updates, save your drafts, back up your site and recovery data, quit Studio 
 
 ## 繁體中文
 
-**目前尚未發布 Mac 安裝包**。可依下方步驟自行建置。此版只支援 Apple Silicon，請在「蘋果選單 → 關於這台 Mac」確認晶片為 Apple M 系列。
+請到[發行頁](https://github.com/r3xdj/asterquire-studio/releases)查看 arm64 DMG，或依下方步驟自行建置。此版只支援 Apple Silicon，請在「蘋果選單 → 關於這台 Mac」確認晶片為 Apple M 系列。
 
 App 採臨時簽章，未經 Apple 公證，也沒有 Apple 驗證的開發者身分。使用者無須加入付費開發者計畫。Studio 管理網站仍需系統的 **Node.js 24、npm、Git 和 GitHub CLI**，可參考[工具安裝指令](#tools)。
 

@@ -4,7 +4,8 @@ import path from 'node:path'
 import { createHash } from 'node:crypto'
 import pkg from '../package.json' with { type: 'json' }
 
-const [folder, platform] = process.argv.slice(2)
+const [folder, platform = process.platform === 'win32' ? 'windows' : process.platform] =
+  process.argv.slice(2)
 assert.ok(['windows', 'linux', 'macos'].includes(platform))
 const arch = platform === 'macos' ? 'arm64' : 'x64'
 const suffix = platform + '-' + arch
@@ -26,20 +27,28 @@ const digest = async (name) => {
 }
 const meta = 'update-' + suffix + '.json'
 const manifest = JSON.parse(read(meta))
-const sha = await digest(filename)
-assert.equal(manifest.arch, arch)
-assert.ok(fs.lstatSync(file(filename)).isFile() && manifest.size > 0)
-assert.equal(manifest.version, version)
-assert.equal(manifest.platform, platform)
-assert.equal(manifest.name, filename)
-assert.equal(manifest.size, fs.statSync(file(filename)).size)
-assert.equal(manifest.sha256, sha)
-assert.equal(
-  manifest.url,
-  'https://github.com/r3xdj/asterquire-studio/releases/download/v' + version + '/' + filename,
-)
+const sums = []
+async function verify(name) {
+  const stat = fs.lstatSync(file(name))
+  assert.ok(stat.isFile() && stat.size > 0, name)
+  const sha256 = await digest(name)
+  sums.push(sha256 + '  ' + name)
+  const url = 'https://github.com/r3xdj/asterquire-studio/releases/download/v' + version + '/' + name
+  return { name, size: stat.size, sha256, url }
+}
+const expected = { version, platform, arch, ...(await verify(filename)) }
+if (platform === 'linux') {
+  const base = filename.slice(0, -'.AppImage'.length)
+  expected.packages = {
+    pacman: await verify(base + '.pkg.tar.zst'),
+    deb: await verify(base + '.deb'),
+    rpm: await verify(base + '.rpm'),
+  }
+}
+assert.deepEqual(manifest, expected)
+await verify(meta)
 const list = read('SHA256SUMS-' + suffix + '.txt')
-  .trim()
+  .trimEnd()
   .split(/\r?\n/)
-for (const name of [filename, meta]) assert.ok(list.includes((await digest(name)) + '  ' + name))
-console.log(filename, sha)
+assert.deepEqual(list.sort(), sums.sort())
+console.log(platform, version, 'verified', sums.length, 'files')

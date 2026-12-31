@@ -30,7 +30,7 @@ jobs:
         with:
           path: theme
           repository: r3xdj/astro-theme-asterquire
-          ref: be0cf35eaad22ec8ca08c3fe60be634a5a847d75
+          ref: d55eea8641ed0afa6f9b122e641380ac1007674c
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -59,16 +59,26 @@ jobs:
       - if: runner.os == 'Linux'
         working-directory: studio
         run: |
-          xvfb-run -a npm run test:desktop
-          xvfb-run -a node tests/profile-badges.cjs
+          npm run build
+          for suite in startup starter desktop workspace-lock timeline profile-badges; do
+            echo "Running $suite"
+            timeout -k 15s 5m xvfb-run -a node "tests/$suite.cjs"
+          done
       - if: runner.os == 'Windows'
         working-directory: studio
         run: |
           npm run test:desktop
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node tests/profile-badges.cjs
+      - name: Build and verify Linux packages
+        if: runner.os == 'Linux'
+        working-directory: studio
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm rpm2cpio libarchive-tools zstd desktop-file-utils
+          npm run release
       - name: Build and verify the unpacked app
-        if: runner.os != 'macOS' || github.event_name == 'pull_request'
+        if: runner.os == 'Windows' || (runner.os == 'macOS' && github.event_name == 'pull_request')
         working-directory: studio
         run: npm run pack
       - name: Build and verify a local Apple Silicon disk image

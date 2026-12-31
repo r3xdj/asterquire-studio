@@ -30,14 +30,13 @@ function installation(): Install {
   if (!app.isPackaged) return 'source'
   if (process.platform === 'win32') return 'windows'
   if (process.platform === 'darwin') return 'dmg'
-  if (process.platform === 'linux' && process.env.APPIMAGE) return 'appimage'
   try {
     const kind = fs.readFileSync(path.join(process.resourcesPath, 'install-source'), 'utf8').trim()
     if (kind === 'pacman' || kind === 'deb' || kind === 'rpm') return kind
   } catch {
     /* Unknown installations are always updated manually. */
   }
-  return 'unknown'
+  return process.platform === 'linux' && process.env.APPIMAGE ? 'appimage' : 'unknown'
 }
 // Use the same Blog runtime from the desktop launcher and the development shell.
 if (process.arch === 'x64' && ['win32', 'linux'].includes(process.platform)) {

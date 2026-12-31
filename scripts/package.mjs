@@ -129,6 +129,8 @@ try {
         allowToChangeInstallationDirectory: true,
         deleteAppDataOnUninstall: false,
       },
+      // Keep desktop launches consistent with launching the AppImage directly.
+      appImage: { executableArgs: [] },
       linux: {
         syncDesktopName: true,
         category: 'Office',

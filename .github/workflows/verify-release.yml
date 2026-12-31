@@ -37,7 +37,7 @@ jobs:
           trap 'rm -rf -- "$dir"' EXIT
           case "$PLATFORM" in
             windows) arch=x64; suffix=windows-x64-setup.exe ;;
-            linux) arch=x64; suffix=linux-x64.AppImage ;;
+            linux) arch=x64; suffix='linux-x64.*' ;;
             macos) arch=arm64; suffix=macos-arm64.dmg ;;
             *) exit 1 ;;
           esac

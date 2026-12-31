@@ -1,0 +1,69 @@
+name: Stage Apple Silicon DMG
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full commit SHA of the verified release tag
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: stage-dmg-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  stage:
+    if: github.ref_type == 'tag' && github.repository == 'r3xdj/asterquire-studio' && github.sha == inputs.commit
+    runs-on: macos-26
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          package-manager-cache: false
+          node-version-file: .node-version
+      - name: Verify version and source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list -n1 "$GITHUB_REF_NAME")" = "$GITHUB_SHA"
+          test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+          node scripts/public-check.mjs --history --clean
+      - name: Build and verify on Apple Silicon
+        run: |
+          set -euo pipefail
+          npm ci --include=optional
+          node node_modules/electron/install.js
+          node scripts/check-macos.mjs
+          npm run check
+          npm test
+          npm run mac:dmg
+          node tests/startup.cjs --packaged
+          node scripts/public-check.mjs --history --clean
+      - name: Attach only verified files to an existing draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          test "$(gh release view "$tag" --json isDraft --jq .isDraft)" = true
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+          files=("Asterquire-Studio-${tag#v}-macos-arm64.dmg" update-macos-arm64.json SHA256SUMS-macos-arm64.txt)
+          for f in "${files[@]}"; do
+            test -s "out/$f" && test ! -L "out/$f" || exit 1
+          done
+          node scripts/verify-release.mjs out macos
+          (cd out && gh release upload "$tag" "${files[@]}")
+          dir=$(mktemp -d "$RUNNER_TEMP/download.XXXXXX")
+          for f in "${files[@]}"; do
+            gh release download "$tag" --pattern "$f" --dir "$dir"
+            cmp "out/$f" "$dir/$f"
+          done
+          node scripts/verify-release.mjs "$dir" macos
