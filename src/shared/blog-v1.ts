@@ -117,14 +117,23 @@ export const entry = z
     category: z.string().trim().min(1).max(40).optional(),
   })
   .passthrough()
+export const timelineFilters = z
+  .object({
+    category: z.boolean().optional(),
+    tag: z.boolean().optional(),
+  })
+  .passthrough()
+  .optional()
 export const timeline = z
   .object({
+    filters: timelineFilters,
     groups: z
       .array(
         z
           .object({
             title: z.string().trim().min(1).max(40),
             items: z.array(entry),
+            filters: timelineFilters,
           })
           .passthrough(),
       )

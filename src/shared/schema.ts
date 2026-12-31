@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import * as site from './blog-v1'
+import { monthOf } from './site-data'
 export const stickies = z
   .object({
     intro: z.string().max(300),
@@ -66,9 +67,7 @@ export const about = site.about.extend({
 
 const tags = site.tags
 const entry = site.entry.extend({
-  date: z
-    .string()
-    .refine((s) => /^\d{4}\/(?:0?[1-9]|1[0-2])(?!\d)/.test(s.trim()), '日期需以 YYYY/MM 開頭'),
+  date: z.string().refine((s) => !!monthOf(s), '日期需以 YYYY/MM 或 YYYY-MM 開頭'),
   title: required,
 })
 const timelineGroup = site.timeline.shape.groups.unwrap().element.extend({ items: z.array(entry) })

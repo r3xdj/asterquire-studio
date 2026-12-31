@@ -1,7 +1,7 @@
 import type { Fields } from './model'
 
 export function monthOf(date: unknown) {
-  const m = /^(\d{4})\/(\d{1,2})(?!\d)/.exec(String(date).trim())
+  const m = /^(\d{4})[/-](\d{1,2})(?!\d)/.exec(String(date).trim())
   return m && +m[2] >= 1 && +m[2] <= 12 ? m[1] + '-' + m[2].padStart(2, '0') : ''
 }
 export function counts(rows: Fields[]) {

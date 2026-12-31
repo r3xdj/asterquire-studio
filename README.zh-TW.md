@@ -17,7 +17,7 @@ Asterquire Studio 是 [Asterquire Theme](https://github.com/r3xdj/astro-theme-as
 ```sh
 git clone https://github.com/r3xdj/astro-theme-asterquire.git
 cd astro-theme-asterquire
-git checkout --detach 3a5306064241deffa7544397d74311fa4b35abd1
+git checkout --detach 90c13f828f19d46dff5d0fc6cff81fafa276f368
 node scripts/create.mjs ../my-site
 cd ../my-site
 npm ci --include=optional

@@ -44,7 +44,7 @@ gh auth login --hostname github.com
 git clone https://github.com/r3xdj/asterquire-studio.git
 git clone https://github.com/r3xdj/astro-theme-asterquire.git
 cd astro-theme-asterquire
-git checkout --detach 3a5306064241deffa7544397d74311fa4b35abd1
+git checkout --detach 90c13f828f19d46dff5d0fc6cff81fafa276f368
 cd ../asterquire-studio
 git rev-parse HEAD
 npm ci --include=optional
@@ -124,12 +124,20 @@ npm run preview
 
 打開「網站資料」，在「About 編輯室」選「個人經歷」。示例站可以直接改現有群組，空白站先按「新增群組」。
 
-1. 群組名稱填「生活」，按「新增經歷」。輸入標題，日期或期間用 `YYYY/MM` 開頭。跨月的經歷會算在第一個月。
+1. 群組名稱填「生活」，按「新增經歷」。輸入標題，日期或期間用 `YYYY/MM` 或 `YYYY-MM` 開頭。跨月的經歷會算在第一個月。
 2. 「類別」可以填「夜間散步」，也可以留空。在「新增全站標籤」輸入「觀測」，按 Enter 或「加入」。同一筆經歷能加多個標籤，拖曳調整順序，點一下移除。建議選項來自現有內容。群組名稱、類別與每個標籤各可填 40 字元。
 3. 點月份、選類別或搜尋標題、日期和標籤。群組和經歷都能拖曳排序，或聚焦後按 Alt+上下鍵。篩選範圍外的經歷會留在原位。點開經歷後用「移至群組」搬到另一組。清空群組後才可移除。
 4. 按「套用至編輯器」，核對 YAML 後儲存，預覽 About 頁。提交時一併核對 `source/about/timeline.yml` 和 `source/about/index.md` 的更新日期。
 
 新版使用 `groups` 清單，每組以 `title` 命名，經歷放在 `items`。每一筆填 `date`、`title`，可另加 `category` 和 `tags` 清單。原有的 `certificate`、`competition`、`activity` 清單會保留。舊主題沿用原本的群組與類別選項，仍能自訂標籤。要自訂群組，請先[升級主題](#相容性更新與移除)並重新連接，需要重整時再逐筆搬移。回退到不支援自訂群組的舊主題前，請先備份經歷清單。
+
+#### 選擇讀者看得到的篩選按鈕
+
+在「網站經歷篩選 → 預設顯示」分別勾選「分類篩選」和「標籤篩選」。兩者預設都開啟。想讓讀者只用標籤找經歷，就取消「分類篩選」。如果某個群組沒有使用標籤，選取該組，在「目前群組」把「標籤篩選」設為「隱藏」。改回「繼承」就會跟隨全站設定，兩項可各自調整。
+
+這些選項只改變 About 頁的篩選按鈕。每筆經歷的分類和標籤仍會顯示，工作室內也能繼續篩選。套用、儲存後，記得預覽網頁。如果看不到這組選項，請先升級主題再重新連接。
+
+手動編輯 `source/about/timeline.yml` 時，`filters.category` 和 `filters.tag` 分別填 `true` 或 `false`。頂層省略時預設顯示。群組內的 `filters` 可只寫要覆寫的項目，另一項沿用頂層設定。舊版三份清單都沿用頂層設定。未使用篩選設定時，Studio 不會主動補寫這些欄位。
 
 ### 編排一本書
 

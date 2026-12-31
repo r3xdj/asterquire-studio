@@ -1951,6 +1951,36 @@ dialog:has(.siteApply) > section {
 .events .months {
   overflow-x: auto;
 }
+.events .readerFilters {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 10px 0;
+  padding: 6px 12px 10px;
+  min-width: 0;
+}
+.readerFilters legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+.readerFilters > div,
+.readerFilters label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 4px 0;
+  font-size: 13px;
+}
+.readerFilters strong {
+  min-width: 8em;
+}
+.readerFilters label {
+  gap: 6px;
+  cursor: pointer;
+}
+.readerFilters input[type='checkbox'] {
+  margin: 0;
+}
 @media (max-width: 660px) {
   .eventsList.withEditor {
     grid-template-columns: minmax(0, 1fr);

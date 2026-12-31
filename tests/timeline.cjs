@@ -71,11 +71,13 @@ async function desktop() {
         tag = randomUUID()
       if (legacy) {
         assert.equal(await group.count(), 0)
+        assert.equal(await panel.locator('.readerFilters').count(), 0)
         assert.equal(await button('新增群組').count(), 0)
         await panel.getByRole('button', { name: /活動/ }).click()
         await button('新增經歷').click()
         await panel.locator('.eventEditor select').selectOption('other')
       } else {
+        assert.equal(await panel.locator('.readerFilters input:checked').count(), 2)
         await button('Add group').click()
         await group.fill(first)
         await button('Add entry').click()
@@ -113,11 +115,51 @@ async function desktop() {
       assert.deepEqual(row.tags, [tag])
       assert.equal(row.category, legacy ? 'other' : category)
       assert.equal(row.title, title)
+      assert.equal(result.filters, undefined)
+      if (!legacy) {
+        assert.equal(result.groups[0].filters, undefined)
+        for (const [categoryShown, tagShown] of [
+          [false, true],
+          [false, false],
+          [true, false],
+          [true, true],
+        ]) {
+          await page.locator('nav.rail button[title="Site content"]').click()
+          await page.locator('.sitePart').filter({ hasText: 'timeline.yml' }).click()
+          const toggle = (key) => panel.locator('[name=timeline-default-' + key + ']')
+          const override = (key) => panel.locator('[name=timeline-group-' + key + ']')
+          await toggle('category').setChecked(categoryShown)
+          await toggle('tag').setChecked(tagShown)
+          assert.equal(await override('category').inputValue(), 'inherit')
+          await override('category').selectOption('show')
+          await override('category').selectOption('inherit')
+          await override('tag').selectOption(tagShown ? 'hide' : 'show')
+          await page.locator('.siteApply button.submit').click()
+          await panel.waitFor({ state: 'hidden' })
+          await page.keyboard.press('ControlOrMeta+s')
+          for (let i = 0; i < 60; i++) {
+            const { filters, groups } = input()
+            if (
+              filters?.category === categoryShown &&
+              (filters?.tag ?? true) === tagShown &&
+              groups[0].filters?.tag === !tagShown
+            )
+              break
+            await delay(100)
+          }
+          const saved = input()
+          assert.equal(saved.filters?.category, categoryShown)
+          assert.equal(saved.filters?.tag ?? true, tagShown)
+          assert.deepEqual(saved.groups[0].filters, { tag: !tagShown })
+          assert.deepEqual(saved.groups[0].items, [row])
+          assert.equal(saved.groups[1].filters, undefined)
+        }
+      }
       await app.close()
       app = null
     }
     console.log(
-      'Timeline form saved custom groups in English and preserved the original lists in Traditional Chinese.',
+      'Saved four filter combinations and group overrides in English. Preserved the original lists in Traditional Chinese.',
     )
   } finally {
     if (app) await app.close().catch(() => app.process().kill())

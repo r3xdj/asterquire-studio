@@ -158,16 +158,85 @@ export function Face({ row }: { row: Fields }) {
 }
 
 import { legacyTimeline } from '../shared/schema'
-import { timelineLists, addTimelineGroup, moveTimelineEntry } from '../shared/topics'
+import {
+  timelineLists,
+  addTimelineGroup,
+  moveTimelineEntry,
+  filterKeys,
+  timelineFilter,
+  editTimelineFilter,
+  editableTimelineFilters,
+} from '../shared/topics'
 const labels = { certificate: '證書', competition: '競賽', activity: '活動' }
+
+function ReaderFilters({ doc, group, refresh }: { doc: SiteDoc; group?: number; refresh: () => void }) {
+  if (!editableTimelineFilters(doc) || !editableTimelineFilters(doc, group))
+    return <p role="alert">請先在原始碼修正篩選設定</p>
+  return (
+    <fieldset className="readerFilters">
+      <legend>網站經歷篩選</legend>
+      <div>
+        <strong>預設顯示</strong>
+        {filterKeys.map((key) => (
+          <label key={key}>
+            <input
+              type="checkbox"
+              name={'timeline-default-' + key}
+              checked={timelineFilter(doc, key).global}
+              onChange={(e) => {
+                editTimelineFilter(doc, key, e.target.checked)
+                refresh()
+              }}
+            />
+            {key === 'category' ? '分類篩選' : '標籤篩選'}
+          </label>
+        ))}
+      </div>
+      {group !== undefined && (
+        <div>
+          <strong>目前群組</strong>
+          {filterKeys.map((key) => {
+            const { global, local } = timelineFilter(doc, key, group)
+            return (
+              <label key={key}>
+                {key === 'category' ? '分類篩選' : '標籤篩選'}
+                <select
+                  name={'timeline-group-' + key}
+                  value={local === undefined ? 'inherit' : local ? 'show' : 'hide'}
+                  onChange={(e) => {
+                    const choice = e.target.value
+                    editTimelineFilter(
+                      doc,
+                      key,
+                      choice === 'inherit' ? undefined : choice === 'show',
+                      group,
+                    )
+                    refresh()
+                  }}
+                >
+                  <option value="inherit">{global ? '繼承（顯示）' : '繼承（隱藏）'}</option>
+                  <option value="show">顯示</option>
+                  <option value="hide">隱藏</option>
+                </select>
+              </label>
+            )
+          })}
+        </div>
+      )}
+      <small className="mut">只影響 About 頁的篩選按鈕。經歷上的分類與標籤仍會顯示。</small>
+    </fieldset>
+  )
+}
 export function Timeline({
   doc,
   custom,
+  filters,
   refresh,
   draw,
 }: {
   doc: SiteDoc
   custom: boolean
+  filters: boolean
   refresh: () => void
   draw: (row: Fields, path: (string | number)[]) => React.ReactNode
 }) {
@@ -264,11 +333,21 @@ export function Timeline({
       新增群組
     </button>
   )
+  const readerFilters = filters ? (
+    <ReaderFilters
+      doc={doc}
+      group={typeof tab?.source === 'number' ? tab.source : undefined}
+      refresh={refresh}
+    />
+  ) : (
+    <p className="mut">升級主題後可分別顯示或隱藏網站的分類與標籤篩選。</p>
+  )
   if (!tab)
     return (
       <div className="events">
         <p>先建立一個群組，再加入經歷。群組、類別和標籤都可以自己命名。</p>
         {addGroup}
+        {readerFilters}
       </div>
     )
   return (
@@ -395,6 +474,7 @@ export function Timeline({
           </button>
         </div>
       )}
+      {readerFilters}
       <div className="row eventTools">
         {!!options.length && (
           <select

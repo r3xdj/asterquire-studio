@@ -47,7 +47,14 @@ import {
 } from './store'
 
 import { configPath } from '../shared/site-dates'
-import { inspect, checkSchema, schemaVersion, supportsTimelineGroups } from './contract'
+import {
+  inspect,
+  checkSchema,
+  schemaVersion,
+  supportsTimelineGroups,
+  supportsTimelineFilters,
+} from './contract'
+import { hasTimelineFilters } from '../shared/topics'
 export { inspect } from './contract'
 export function walk(root: string, dir: string): string[] {
   const folder = inside(root, dir)
@@ -463,10 +470,10 @@ export class Workspace {
       const schema = schemaEdit
         ? schemaVersion(schemaEdit.bytes?.toString('utf8') || '')
         : checkSchema(this.root)
-      if (
-        !supportsTimelineGroups(schema) &&
-        !legacyTimeline.safeParse(parseYAML(timeline.bytes.toString('utf8')).fields).success
-      )
+      const { fields } = parseYAML(timeline.bytes.toString('utf8'))
+      if (!supportsTimelineFilters(schema) && hasTimelineFilters(fields))
+        throw Error('目前主題不支援經歷篩選設定。請先升級主題，再重新連接網站。')
+      if (!supportsTimelineGroups(schema) && !legacyTimeline.safeParse(fields).success)
         throw Error('目前主題不支援此經歷格式。請先升級主題，再重新連接網站。')
     }
     const now = taipeiNow()

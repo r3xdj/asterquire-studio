@@ -9,6 +9,8 @@ import { inspectTheme } from '../src/main/contract'
 import { parseYAML, siteText, validate } from '../src/shared/model'
 import { timelineLists, addTimelineGroup, moveTimelineEntry, editTags } from '../src/shared/topics'
 import { configPath, dateTemplate } from '../src/shared/site-dates'
+import { editTimelineFilter, timelineFilter, editableTimelineFilters } from '../src/shared/topics'
+import { counts, monthOf } from '../src/shared/site-data'
 
 const file = 'source/about/timeline.yml'
 const schema = (custom: boolean) =>
@@ -24,17 +26,108 @@ const legacy = () => ({
   activity: [{ ...event(), category: 'other' }],
 })
 
-test('both timeline contracts are recognized with and without update dates', (t) => {
+const grouped = () => fs.readFileSync('contracts/blog-grouped.txt', 'utf8')
+test('three timeline contracts are recognized with and without update dates', (t) => {
   const { root, put } = project(t)
-  for (const custom of [true, false]) {
+  for (const source of [schema(false), grouped(), schema(true)]) {
     for (const dates of [true, false]) {
-      const source = schema(custom)
       put(configPath, dates ? dateTemplate(configPath, source) : source)
-      assert.equal(inspectTheme(root).timelineGroups, custom)
+      const info = inspectTheme(root)
+      assert.equal(info.timelineGroups, source !== schema(false))
+      assert.equal(info.timelineFilters, source === schema(true))
     }
   }
   put(configPath, schema(true).replace('category: z.string()', 'category: z.number()'))
   assert.throws(() => inspectTheme(root))
+})
+
+test('dates use one calendar for slash and dash formats, including periods', () => {
+  const date = new Date().toISOString().slice(0, 7)
+  const rows = [date, date.replace('-', '/') + ' ~ ' + date].map((date) => ({ ...event(), date }))
+  for (const row of rows) assert.equal(monthOf(row.date), date)
+  assert.equal(counts(rows).get(date), 2)
+  const raw = stringify({ groups: [{ title: word(), items: rows }] })
+  validate(file, 'data', raw)
+  for (const suffix of ['-00', '/13', '-101']) {
+    const invalid = date.slice(0, 4) + suffix
+    assert.equal(monthOf(invalid), '')
+    assert.throws(() => validate(file, 'data', raw.replace(date, invalid)))
+  }
+})
+
+test('each category and tag visibility combination survives saving and independent overrides', (t) => {
+  const { root, put, profile } = project(t)
+  const row = { ...event(), category: word() }
+  const author = word(),
+    note = word()
+  const entries = { groups: [{ title: word(), items: [row] }], [author]: note, ...legacy() }
+  put(configPath, schema(true))
+  const raw = stringify(entries)
+  put(file, raw)
+  const w = new Workspace(root, profile, undefined, true)
+  try {
+    const initial = parseYAML(w.open(file).raw).doc
+    assert.ok(timelineFilter(initial, 'category', 0).visible)
+    assert.ok(timelineFilter(initial, 'tag', 0).visible)
+    assert.equal(siteText(raw, initial), raw)
+    for (const category of [false, true])
+      for (const tag of [false, true]) {
+        const before = w.open(file)
+        const { doc } = parseYAML(before.raw)
+        editTimelineFilter(doc, 'category', category)
+        editTimelineFilter(doc, 'tag', tag)
+        editTimelineFilter(doc, 'category', !category, 0)
+        assert.equal(timelineFilter(doc, 'tag', 0).visible, tag)
+        assert.equal(timelineFilter(doc, 'category', 0).visible, !category)
+        editTimelineFilter(doc, 'tag', !tag, 0)
+        editTimelineFilter(doc, 'category', undefined, 0)
+        assert.equal(timelineFilter(doc, 'category', 0).visible, category)
+        assert.equal(timelineFilter(doc, 'tag', 0).visible, !tag)
+        w.save([{ ...before, raw: siteText(before.raw, doc) }])
+        const saved = parseYAML(w.open(file).raw)
+        assert.deepEqual(saved.fields, {
+          ...entries,
+          filters: { category, tag },
+          groups: [{ ...entries.groups[0], filters: { tag: !tag } }],
+        })
+        editTimelineFilter(saved.doc, 'tag', undefined, 0)
+        assert.deepEqual(saved.doc.toJS().groups, entries.groups)
+      }
+    const unknown = word()
+    const { doc } = parseYAML(stringify({ ...entries, filters: { [unknown]: note } }))
+    editTimelineFilter(doc, 'tag', false)
+    editTimelineFilter(doc, 'tag', undefined)
+    assert.deepEqual(doc.toJS().filters, { [unknown]: note })
+    const invalid = stringify({ ...entries, filters: { category: String(false) } })
+    assert.equal(editableTimelineFilters(parseYAML(invalid).doc), false)
+    assert.throws(() => w.save([{ ...w.open(file), raw: invalid }]))
+  } finally {
+    w.close()
+  }
+})
+
+test('earlier themes reject unsupported filter writes and keep existing bytes', (t) => {
+  const { root, put, profile } = project(t)
+  const original = legacy()
+  for (const source of [schema(false), grouped()]) {
+    const entries =
+      source === grouped() ? { ...original, groups: [{ title: word(), items: [event()] }] } : original
+    const raw = stringify(entries)
+    put(configPath, source)
+    put(file, raw)
+    const w = new Workspace(root, profile, undefined, true)
+    try {
+      assert.equal(w.open(file).raw, raw)
+      for (const group of source === grouped() ? [undefined, 0] : [undefined]) {
+        const { doc } = parseYAML(raw)
+        editTimelineFilter(doc, 'tag', false, group)
+        assert.throws(() => w.save([{ ...w.open(file), raw: siteText(raw, doc) }]))
+        assert.equal(w.open(file).raw, raw)
+      }
+    } finally {
+      w.close()
+    }
+  }
 })
 
 test('save from legacy site keeps fixed categories and rejects custom lists or categories atomically', (t) => {

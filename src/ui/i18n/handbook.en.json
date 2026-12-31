@@ -273,7 +273,7 @@
   ],
   "維護 About、個人經歷和網站資料": [
     "About and site data",
-    "Open Site content → Experience. Add a group and an entry. Enter an optional category and press Enter after each tag. Apply, review the YAML and save. Older themes require an update to customize groups and categories."
+    "Open Site content → Experience. Add a group and an entry. Start the date with YYYY/MM or YYYY-MM. Enter an optional category and press Enter after each tag. Under Experience filters on the site, set category and tag visibility separately. Each group can inherit, show or hide either filter. Badges remain visible. Apply, save and preview. Update older themes to enable missing options."
   ],
   "頁面與全站選項": [
     "Pages and global options",

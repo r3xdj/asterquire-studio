@@ -19,6 +19,7 @@ for (const name of [
   'about',
   'tags',
   'entry',
+  'timelineFilters',
   'timeline',
   'groups',
   'projects',

@@ -1,6 +1,57 @@
 import { isMap, isScalar, isSeq, type YAMLSeq } from 'yaml'
 import type { Fields, SiteDoc } from './model'
 
+export const filterKeys = ['category', 'tag'] as const
+type FilterKey = (typeof filterKeys)[number]
+
+export function hasTimelineFilters(fields: Fields) {
+  const has = ({ filters }: Fields) =>
+    !!filters && filterKeys.some((key) => Object.hasOwn(filters, key))
+  return has(fields) || (Array.isArray(fields.groups) && fields.groups.some(has))
+}
+
+function filterPath(group?: number) {
+  return group === undefined ? ['filters'] : ['groups', group, 'filters']
+}
+
+export function timelineFilter(doc: SiteDoc, key: FilterKey, group?: number) {
+  const read = (index?: number) => {
+    const value = doc.getIn([...filterPath(index), key])
+    return typeof value === 'boolean' ? value : undefined
+  }
+  const global = read() ?? true
+  const local = group === undefined ? undefined : read(group)
+  return { global, local, visible: local ?? global }
+}
+
+export function editTimelineFilter(
+  doc: SiteDoc,
+  key: FilterKey,
+  value: boolean | undefined,
+  group?: number,
+) {
+  const path = filterPath(group)
+  const previous = doc.getIn(path, true)
+  if (previous === undefined) {
+    if (value !== undefined) doc.setIn(path, doc.createNode({ [key]: value }))
+    return
+  }
+  if (!isMap(previous)) throw Error('請先在原始碼修正篩選設定')
+  if (value === undefined) {
+    previous.delete(key)
+    if (!previous.items.length && !previous.comment && !previous.commentBefore && !previous.anchor)
+      doc.deleteIn(path)
+  } else previous.set(key, value)
+}
+
+export function editableTimelineFilters(doc: SiteDoc, group?: number) {
+  const node = doc.getIn(filterPath(group), true)
+  return (
+    node === undefined ||
+    (isMap(node) && filterKeys.every((key) => !node.has(key) || typeof node.get(key) === 'boolean'))
+  )
+}
+
 export const legacyLists = ['certificate', 'competition', 'activity'] as const
 type Legacy = (typeof legacyLists)[number]
 export function editTags(doc: SiteDoc, key: (string | number)[], values: string[]) {

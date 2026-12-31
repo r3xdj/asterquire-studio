@@ -1,7 +1,8 @@
 import { localOrigin } from '../shared/site-origin'
 import { parser } from '@lezer/javascript'
 import modular from '../../contracts/blog-modular.txt'
-import grouped from '../../contracts/blog-fiction.txt'
+import grouped from '../../contracts/blog-grouped.txt'
+import filtered from '../../contracts/blog-fiction.txt'
 import { dateTemplate, configPath } from '../shared/site-dates'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -31,18 +32,22 @@ function syntax(text: string) {
   return error ? '' : JSON.stringify(symbols)
 }
 const versions = new Map<string, string>()
-const customTimelines = new Set<string>()
-for (const source of [modular, grouped]) {
+const timelineFeatures = new Map<string, { groups: boolean; filters: boolean }>()
+for (const source of [modular, grouped, filtered]) {
+  const groups = source !== modular
+  const filters = source === filtered
   for (const dates of [false, true]) {
     const name =
       'Asterquire · 小說 · 作品心得 · 文章標籤' +
-      (source === grouped ? ' · 自訂經歷' : '') +
+      (groups ? ' · 自訂經歷' : '') +
+      (filters ? ' · 經歷篩選' : '') +
       (dates ? ' · 更新日期' : '')
     versions.set(syntax(dates ? dateTemplate(configPath, source) : source), name)
-    if (source === grouped) customTimelines.add(name)
+    timelineFeatures.set(name, { groups, filters })
   }
 }
-export const supportsTimelineGroups = (schema: string) => customTimelines.has(schema)
+export const supportsTimelineGroups = (schema: string) => !!timelineFeatures.get(schema)?.groups
+export const supportsTimelineFilters = (schema: string) => !!timelineFeatures.get(schema)?.filters
 if (versions.has('')) throw Error('無法驗證主題格式')
 let cached: { text: string; version: string } | undefined
 export function schemaVersion(text: string) {
@@ -216,6 +221,7 @@ export function inspect(root: string) {
     version: typeof manifest.version === 'string' ? manifest.version : '',
     schema,
     timelineGroups: supportsTimelineGroups(schema),
+    timelineFilters: supportsTimelineFilters(schema),
     themeVersion: themeContract(manifest),
     required: fs.existsSync(nodeFile) ? read(nodeFile).trim().replace(/^v/, '') : '24',
     ...dependencies(root, manifest),

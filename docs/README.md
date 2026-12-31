@@ -46,7 +46,7 @@ Choose a writable parent folder. Clone Studio and the matching Theme separately.
 git clone https://github.com/r3xdj/asterquire-studio.git
 git clone https://github.com/r3xdj/astro-theme-asterquire.git
 cd astro-theme-asterquire
-git checkout --detach 3a5306064241deffa7544397d74311fa4b35abd1
+git checkout --detach 90c13f828f19d46dff5d0fc6cff81fafa276f368
 cd ../asterquire-studio
 git rev-parse HEAD
 npm ci --include=optional
@@ -126,12 +126,20 @@ Set the reader language in `src/lib/site.json`. Review branding in `presentation
 
 Open **Site content → Experience** in the About section. The example site starts with editable groups. On a blank site, click **Add group** first.
 
-1. Name a group, for example **Field notes**. Click **Add entry**, fill in the title and start the date or period with `YYYY/MM`. The monthly chart counts an entry in its first month.
+1. Name a group, for example **Field notes**. Click **Add entry**, fill in the title and start the date or period with `YYYY/MM` or `YYYY-MM`. The monthly chart counts an entry in its first month.
 2. Enter an optional category such as **Night walks**. Type a tag such as **Observation**, then press Enter or click **Add**. You can add several tags, drag them into order or click a tag to remove it. Suggestions come from existing content. Group names, categories and individual tags can each contain up to 40 characters.
 3. Filter by month or category, or search by title, date or tag. Drag a group or entry to reorder it. You can also focus it and use Alt+Up/Down. Hidden entries retain their positions. Open an entry and choose **Move to group** to transfer it. Empty a group before removing it.
 4. Apply the form to the editor, review the YAML and save. Preview the About page. Commit `source/about/timeline.yml` together with any timestamp change to `source/about/index.md`.
 
 The new format stores each group under `groups` with a `title` and an `items` list. Entries use `date`, `title`, optional `category` and an optional `tags` list. Existing `certificate`, `competition` and `activity` lists stay in place. On older themes the form keeps the original group and category choices and still accepts custom tags. To use custom groups, [update the theme](#compatibility-updates-and-removal) and reconnect. Move old entries individually if you want to reorganize them. Back up the timeline before reverting to an older theme that cannot read groups.
+
+#### Choose which filters readers see
+
+Under **Experience filters on the site**, use **Show by default** to switch the category and tag filters on or off independently. Both start enabled. To show only tags, clear **Category filter** and keep **Tag filter** checked. For a group with no tags, select it and hide **Tag filter** under **Current group**. Choose **Inherit** to follow the site default again. The two choices are independent.
+
+These settings affect the filter buttons on the About page. The badges on individual entries stay visible, and you can still filter in Studio. Apply and save, then preview the page. If the controls are missing, update the theme and reconnect.
+
+For manual edits, use `filters.category` and `filters.tag` in `source/about/timeline.yml`. Each value is a boolean. Omitted top-level keys default to `true`. Omitted keys in a group's `filters` inherit the corresponding top-level value. The original three lists use the top-level defaults. Studio leaves the keys absent until you use the controls.
 
 ### Arrange a collection
 

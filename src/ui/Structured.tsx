@@ -575,6 +575,7 @@ export function DataForm({ entry }: { entry: Opened }) {
         <Timeline
           doc={yaml}
           custom={!!app.project?.timelineGroups}
+          filters={!!app.project?.timelineFilters}
           refresh={render}
           draw={(row, k) => (
             <>
