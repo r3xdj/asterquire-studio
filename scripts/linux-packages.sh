@@ -16,6 +16,14 @@ export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct)}
 out="$PWD/out/Asterquire-Studio-$version-linux-x64"
 work=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/asterquire-package.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
+# Inspect only the locally built AppImage, never a downloaded release.
+test -x "$out.AppImage"
+(
+  cd "$work"
+  "$out.AppImage" --appimage-extract "$name.desktop"
+  desktop-file-validate "squashfs-root/$name.desktop"
+  grep -Fxq "Exec=AppRun %U" "squashfs-root/$name.desktop"
+)
 root=$work/root
 app=$root/opt/$name
 marker=$app/resources/install-source
