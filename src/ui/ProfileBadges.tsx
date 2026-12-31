@@ -6,6 +6,44 @@ import { api } from './studio'
 import { isEnglish } from './i18n'
 import './profile-badges.css'
 const t = (zh: string, en: string) => (isEnglish() ? en : zh)
+const translations: Record<string, string> = {
+  Cryptography: '密碼學',
+  'AI Safety': '人工智慧安全',
+  Algebra: '代數',
+  Mathematics: '數學',
+  Physics: '物理',
+  Chemistry: '化學',
+  Biology: '生物',
+  Astronomy: '天文',
+  Ecology: '生態',
+  Statistics: '統計',
+  Geometry: '幾何',
+  Economics: '經濟',
+  Linguistics: '語言學',
+  History: '歷史',
+  Music: '音樂',
+  Literature: '文學',
+  Photography: '攝影',
+  Illustration: '插畫',
+  Design: '設計',
+  Architecture: '建築',
+  Education: '教育',
+  Translation: '翻譯',
+  Writing: '寫作',
+  Robotics: '機器人',
+  'Machine Learning': '機器學習',
+  'Data Science': '資料科學',
+  'Software Engineering': '軟體工程',
+  'Web Development': '網頁開發',
+  'Game Development': '遊戲開發',
+  Electronics: '電子',
+  Accessibility: '無障礙',
+  'Open Source': '開放原始碼',
+  Geography: '地理',
+  Philosophy: '哲學',
+}
+const displayName = (name: string) =>
+  !isEnglish() && Object.hasOwn(translations, name) ? translations[name] + ' · ' + name : name
 const data = (v: Badge) => (typeof v === 'string' ? { name: v } : v)
 function Icon({ value }: { value: Badge }) {
   const { color, image, path, symbol, outline } = describeBadge(value)
@@ -24,7 +62,11 @@ function Icon({ value }: { value: Badge }) {
     }
   }, [image])
   return (
-    <span className="badgeIcon" style={{ color }} aria-hidden="true">
+    <span
+      className="badgeIcon"
+      style={{ color: 'color-mix(in srgb,' + color + ' 56%,var(--text))' }}
+      aria-hidden="true"
+    >
       {image ? (
         src ? (
           <img src={src} alt="" />
@@ -61,7 +103,9 @@ export function ProfileBadges({
   const [query, search] = useState('')
   const [index, edit] = useState(-1)
   const options = kind === 'skills' ? tools : domains
-  const filtered = options.filter((k) => k.toLowerCase().includes(query.trim().toLowerCase()))
+  const filtered = options.filter((k) =>
+    displayName(k).toLowerCase().includes(query.trim().toLowerCase()),
+  )
   const names = values.map((v) => data(v).name.trim().toLowerCase())
   const item = values[index] !== undefined ? data(values[index]) : null
   const update = (patch: Partial<Exclude<Badge, string>>) => {
@@ -257,7 +301,9 @@ export function ProfileBadges({
                 {t('依名稱選擇，找不到時顯示首字', 'Match by name or use first letter')}
               </option>
               {[...catalog.keys()].map((k) => (
-                <option key={k}>{k}</option>
+                <option key={k} value={k}>
+                  {displayName(k)}
+                </option>
               ))}
             </select>
           )}
@@ -276,7 +322,7 @@ export function ProfileBadges({
             onClick={() => add(o)}
           >
             <Icon value={o} />
-            {o}
+            {displayName(o)}
           </button>
         ))}
         {!filtered.length && (

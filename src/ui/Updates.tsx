@@ -47,7 +47,8 @@ export function UpdateReminder() {
         zIndex: 45,
         padding: 12,
         borderRadius: 12,
-        background: 'var(--paper)',
+        background: 'var(--side)',
+        border: '1px solid var(--line)',
         boxShadow: '0 8px 32px #0003',
       }}
       aria-live="polite"

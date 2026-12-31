@@ -47,6 +47,10 @@ async function check() {
     const id = randomUUID()
     await skills.locator('input[type=search]').fill('Rust')
     await skills.locator('[data-tag="Rust"]').click()
+    await fields.locator('input[type=search]').fill('天文')
+    await fields.locator('[data-tag="Astronomy"]').click()
+    await fields.locator('.badgeEditor select').last().selectOption('Astronomy')
+    await fields.locator('.badgeEditor input[maxlength="80"]').fill('天文')
     await fields.locator('input[type=search]').fill(id)
     await fields.getByRole('button', { name: '自訂領域' }).click()
     await fields.locator('.badgeEditor select').first().selectOption('image')
@@ -56,7 +60,14 @@ async function check() {
     await page.keyboard.press('Control+s')
     for (let i = 0; i < 60 && !read(file).includes(id); i++) await delay(100)
     const output = read(file)
-    for (const part of [id, 'Rust', '/img/jetty.svg', initial.split('---').at(-1).trim()])
+    for (const part of [
+      id,
+      'Rust',
+      '天文',
+      'Astronomy',
+      '/img/jetty.svg',
+      initial.split('---').at(-1).trim(),
+    ])
       assert.ok(output.includes(part))
 
     await app.close()
