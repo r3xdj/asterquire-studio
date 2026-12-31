@@ -1,0 +1,350 @@
+.batchEdit {
+  --danger: #ffa49f;
+  --amber: #f5c184;
+  min-width: 0;
+  container-type: inline-size;
+}
+body.light .batchEdit {
+  --danger: #b33444;
+  --amber: #905108;
+}
+:is(.batchEdit, .catOptions) [data-tone='gold'] {
+  --tone: #e2d883;
+}
+.light :is(.batchEdit, .catOptions) [data-tone='gold'] {
+  --tone: #745900;
+}
+:is(.batchEdit, .catOptions) [data-tone='mint'] {
+  --tone: #73dec6;
+}
+:is(.batchEdit, .catOptions) [data-tone='sky'] {
+  --tone: #8ccaff;
+}
+:is(.batchEdit, .catOptions) [data-tone='violet'] {
+  --tone: #c9afff;
+}
+:is(.batchEdit, .catOptions) [data-tone='amber'] {
+  --tone: #ffc182;
+}
+:is(.batchEdit, .catOptions) [data-tone='pink'] {
+  --tone: #ffacd4;
+}
+:is(.batchEdit, .catOptions) [data-tone='aqua'] {
+  --tone: #81e4f1;
+}
+:is(.batchEdit, .catOptions) [data-tone='grey'] {
+  --tone: var(--mut);
+}
+.light :is(.batchEdit, .catOptions) [data-tone='mint'] {
+  --tone: #006855;
+}
+.light :is(.batchEdit, .catOptions) [data-tone='sky'] {
+  --tone: #185795;
+}
+.light :is(.batchEdit, .catOptions) [data-tone='violet'] {
+  --tone: #6540ad;
+}
+.light :is(.batchEdit, .catOptions) [data-tone='amber'] {
+  --tone: #924507;
+}
+.light :is(.batchEdit, .catOptions) [data-tone='pink'] {
+  --tone: #a02964;
+}
+.light :is(.batchEdit, .catOptions) [data-tone='aqua'] {
+  --tone: #086373;
+}
+.batchEdit .batchHeading strong {
+  font-size: 19px;
+}
+.batchModes {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.batchModes button {
+  flex: 1;
+  justify-content: center;
+  --ink: var(--green);
+  color: var(--mut);
+  border: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 42px;
+  white-space: nowrap;
+}
+.batchModes [data-mode='series'] {
+  --ink: var(--accent);
+}
+.batchModes [data-mode='trash'] {
+  --ink: var(--danger);
+}
+.batchModes button:is(:hover, [aria-pressed='true']) {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 11%, transparent);
+  border-color: color-mix(in srgb, var(--ink) 55%, transparent);
+}
+.batchScope {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1.5fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  padding: 14px 18px;
+  background: var(--side);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+.batchScope > div:first-child {
+  white-space: nowrap;
+  padding-right: 21px;
+  border-right: 1px solid var(--line);
+}
+.batchScope small,
+.batchHint {
+  display: block;
+  color: var(--mut);
+  font-size: 13px;
+  margin: 0 0 6px;
+}
+.batchScope > div:first-child b {
+  color: var(--accent);
+  font-size: 25px;
+  line-height: 1;
+}
+.batchScope em {
+  font-weight: 500;
+  font-style: normal;
+  font-size: 14px;
+}
+.batchSources,
+.batchDiff {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.batchEdit .batchChip,
+.batchEdit .categoryTargets button[data-tone] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone) 24%, transparent);
+  border-radius: 7px;
+  font-size: 13px;
+  padding: 4px 9px;
+  font-weight: 550;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.batchEdit .categoryTargets button[data-tone]:is(:hover, [aria-pressed='true']) {
+  border-color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 21%, transparent);
+}
+.batchEdit .categoryTargets button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--tone);
+}
+.batchEdit .batchChip b {
+  font-variant-numeric: tabular-nums;
+}
+.batchEdit .batchDiff,
+.batchEdit .batchScope > svg {
+  color: var(--green);
+}
+.batchDiff .fromValue {
+  color: var(--mut);
+}
+.batchEdit[data-mode='trash'] :is(.batchScope > div:last-child, .batchDiff strong) {
+  color: var(--danger);
+}
+.batchEdit[data-mode='trash'] .primary {
+  background: var(--danger);
+  color: var(--bg);
+}
+.batchEdit .batchWarn {
+  padding: 10px 14px;
+  color: var(--amber);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--amber) 9%, transparent);
+}
+.batchEdit .batchReport {
+  border: 1px solid color-mix(in srgb, var(--green) 50%, var(--line));
+  scroll-margin-block: 15px;
+}
+.batchReport > .row strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--green);
+}
+.batchReport summary {
+  cursor: pointer;
+  color: var(--mut);
+  padding: 10px 0;
+}
+.batchChange {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.changeList {
+  max-height: 32vh;
+  overflow: auto;
+  margin: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.batchChange small,
+.batchArticle small {
+  color: var(--mut);
+  font-size: 12px;
+  display: block;
+  margin-top: 3px;
+}
+.batchTools {
+  border-bottom: 1px solid var(--line);
+  padding: 9px 0;
+}
+.batchTools button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--sel);
+}
+.batchEdit label.entry .batchDiff span {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.batchEdit label.entry .batchDiff {
+  flex: 0 1 auto;
+  max-width: 50%;
+  justify-content: flex-end;
+}
+.batchEdit label.entry .batchArticle {
+  color: var(--text);
+  min-width: 0;
+}
+.batchGrip {
+  color: var(--mut);
+  flex: none;
+}
+.batchEdit label.entry {
+  border-left: 3px solid transparent;
+  padding: 12px 10px;
+  margin: 4px 0;
+}
+.batchEdit label.entry.selectedDoc {
+  border-left-color: var(--accent);
+}
+.batchEdit label.entry input[type='checkbox'] {
+  accent-color: var(--accent);
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.batchEdit .batchScope > div:first-child {
+  min-width: 98px;
+}
+.batchEdit .batchScope > div:first-child small {
+  white-space: nowrap;
+}
+#asterquire-cloud .presetCloud {
+  color: var(--accent);
+  background: var(--sel);
+  font-weight: 600;
+}
+#asterquire-cloud .statePrefs input[type='checkbox'] {
+  accent-color: var(--green);
+}
+#asterquire-cloud .statePrefs > .cloudNotice {
+  border-left: 3px solid var(--accent);
+}
+.cloudNotice {
+  background: var(--sel);
+  color: var(--text);
+  padding: 10px 14px;
+  border-radius: 10px;
+  margin-block: 10px;
+}
+footer .cloudLink {
+  font-size: 12px;
+  color: var(--accent);
+  padding: 1px 6px;
+  white-space: nowrap;
+}
+@container (max-width:630px) {
+  .batchScope {
+    grid-template-columns: auto 1fr;
+    padding: 12px;
+    gap: 12px;
+  }
+  .batchScope > svg {
+    margin: auto;
+  }
+  .batchChange {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .batchEdit label.entry {
+    flex-wrap: wrap;
+  }
+  .batchEdit label.entry .batchDiff {
+    width: 100%;
+    max-width: none;
+    justify-content: flex-start;
+    padding-left: 31px;
+  }
+  .batchEdit .categoryTargets {
+    position: static;
+    max-height: 150px;
+  }
+}
+@media (max-height: 690px) {
+  .batchEdit .categoryTargets {
+    position: static;
+  }
+}
+
+.batchEdit .categoryTargets[hidden] {
+  display: none;
+}
+.batchEdit .batchInputs,
+.batchTargetTools {
+  flex-wrap: wrap;
+}
+.batchEdit .batchInputs .catFilter {
+  min-width: 0;
+  max-width: 100%;
+}
+.batchEdit .batchInputs .catFilter > button:first-child {
+  height: 40px;
+}
+.batchEdit .batchInputs input.grow {
+  flex: 1 1 190px;
+}
+.batchTargetTools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 6px;
+  font-size: 13px;
+}
+.batchTargetTools button[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.batchTargetTools button[aria-pressed='true'] {
+  background: var(--sel);
+  color: var(--accent);
+}
+.batchTargetTools input[type='search'] {
+  max-width: 100%;
+  width: 195px;
+  padding: 6px 10px;
+  margin: 0 0 0 auto;
+}

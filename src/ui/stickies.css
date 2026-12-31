@@ -1,0 +1,341 @@
+.stickyStudio {
+  display: grid;
+  grid-template-columns: minmax(166px, 30%) minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 12px;
+}
+.stickyStudio aside,
+.stickyStudio form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.stickyStudio aside {
+  width: auto;
+  background: none;
+  padding: 0;
+  border-right: 1px solid var(--line);
+  padding-right: 16px;
+}
+.stickyStudio .stickyList {
+  overflow: auto;
+  height: 35vh;
+  min-height: 185px;
+  scrollbar-width: thin;
+}
+.stickyList button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  height: auto;
+  padding: 10px;
+  margin-bottom: 4px;
+}
+.stickyList button[aria-pressed='true'] {
+  background: var(--sel);
+}
+.stickyList span,
+.stickyList small {
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.stickyList small {
+  margin-top: 6px;
+}
+.stickyList b[data-status='public'] {
+  color: var(--accent);
+}
+.stickyStudio .stickyMeta {
+  display: grid;
+  grid-template-columns: 1fr minmax(138px, 1fr) 0.8fr;
+  gap: 10px;
+}
+.stickyStudio :is(label, input, select) {
+  min-width: 0;
+  margin: 0;
+}
+.stickyStudio label.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.stickyStudio :is(label:not(.row), details) :is(input, select) {
+  width: 100%;
+  margin-top: 5px;
+}
+.stickyStudio summary {
+  cursor: pointer;
+}
+.stickyStudio [data-color='violet'] {
+  --tint: #ab8cea;
+}
+.stickyStudio [data-color='sky'] {
+  --tint: #6aaae2;
+}
+.stickyStudio [data-color='mint'] {
+  --tint: #5cbd9c;
+}
+.stickyStudio [data-color='rose'] {
+  --tint: #e887a6;
+}
+.stickyStudio [data-color='sand'] {
+  --tint: #dcac66;
+}
+.stickyStudio .notePaper {
+  background: color-mix(in srgb, var(--tint) 10%, var(--side));
+  border: 1px solid color-mix(in srgb, var(--tint) 44%, var(--line));
+  border-radius: 10px;
+  padding: 12px;
+}
+.notePaper :is(input, textarea) {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  line-height: 1.7;
+  padding: 6px 8px;
+  font-size: 15px;
+  resize: vertical;
+}
+.notePaper textarea {
+  min-height: 110px;
+  height: 19vh;
+}
+.notePaper input {
+  font-size: 17px;
+  font-weight: bold;
+}
+.notePaper button {
+  border-radius: 100%;
+  background: var(--tint);
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  margin: 5px 2px;
+}
+.notePaper button[aria-pressed='true'] {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.stickyStudio [role='alert'] {
+  color: var(--danger);
+}
+.stickyStudio .lockedNoteForm {
+  gap: 10px;
+  text-align: left;
+}
+.lockedNoteForm :is(input, textarea) {
+  width: 100%;
+  margin-top: 4px;
+  display: block;
+}
+.lockedNoteForm textarea {
+  resize: vertical;
+  line-height: 1.65;
+}
+.lockedNoteForm :is(h2, p) {
+  margin: 0;
+}
+.stickyStudio .stickyList svg {
+  vertical-align: middle;
+  color: var(--accent);
+}
+.stickySpace {
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+  container-type: inline-size;
+  padding: 18px 16px;
+}
+.stickyHeader {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.stickyHeader h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.stickyStudio fieldset {
+  display: contents;
+  border: 0;
+}
+.stickyStudio input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+}
+.stickyStudio .notePaper button[aria-pressed='true'] {
+  background: var(--tint);
+}
+.stickyStudio .notePaper {
+  display: flex;
+  flex-direction: column;
+}
+.stickyStudio .stickyList {
+  height: 48vh;
+}
+.stickyStudio .stickyList button {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.stickyStudio .stickyMeta label {
+  font-size: 13px;
+}
+.stickyStudio .stickyMeta :is(input, select) {
+  padding: 7px 5px;
+}
+.stickyStudio .stickyMeta label:first-child {
+  grid-column: 1/-1;
+}
+.stickyStudio .stickyMeta {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.stickyStudio .stickyList button[aria-pressed='true'] {
+  border-left: 3px solid var(--accent);
+}
+@container (min-width:760px) {
+  .stickyStudio .stickyMeta {
+    grid-template-columns: 1fr minmax(148px, 1fr) 0.8fr;
+  }
+  .stickyStudio .stickyMeta label:first-child {
+    grid-column: auto;
+  }
+}
+@container (max-width:570px) {
+  .stickyStudio {
+    grid-template-columns: 1fr;
+  }
+  .stickyStudio aside {
+    order: 2;
+    border: 0;
+    padding-right: 0;
+  }
+  .stickyStudio .notePaper > .row {
+    flex-wrap: wrap;
+  }
+  .stickyStudio .stickyList {
+    height: auto;
+  }
+  .stickyStudio form {
+    gap: 9px;
+  }
+  .stickyStudio .notePaper textarea {
+    height: 120px;
+  }
+}
+.stickyStudio .boardActions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  grid-column: 1/-1;
+}
+.stickyStudio .boardActions > button {
+  flex: none;
+  min-height: 32px;
+}
+.stickyStudio .boardActions svg {
+  width: 16px;
+  height: 16px;
+}
+.stickyStudio .boardActions .toggleList {
+  display: none;
+}
+.stickyStudio .boardActions .grow {
+  flex: 1;
+}
+.stickyStudio .boardActions dialog form {
+  display: flex;
+}
+.stickyStudio .stickyList .resultsInfo {
+  color: var(--mut);
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.stickyList b[data-status='archived'] {
+  color: var(--mut);
+}
+.stickyList b[data-status='draft'] {
+  color: var(--green);
+}
+.stickyList .paperMark {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tint);
+  margin-right: 7px;
+}
+.stickyStudio .notePaper textarea {
+  margin-bottom: 8px;
+}
+.stickyStudio .paperSave {
+  position: sticky;
+  bottom: -1px;
+  padding: 8px 0;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.stickyStudio .paperSave button {
+  height: auto;
+  white-space: normal;
+}
+.stickyStudio .stickyList button:focus-visible {
+  outline-offset: -3px;
+}
+.stickyHeader {
+  flex-wrap: wrap;
+}
+@container (max-width:570px) {
+  .stickyStudio {
+    margin-top: 8px;
+    gap: 8px;
+  }
+  .stickyStudio .boardActions .toggleList {
+    display: flex;
+  }
+  .stickyStudio:not(.browsing) aside,
+  .stickyStudio.browsing > form {
+    display: none;
+  }
+  .stickyStudio aside {
+    max-height: 65vh;
+  }
+  .stickyStudio .stickyList {
+    max-height: 52vh;
+  }
+  .stickyStudio .stickyList button {
+    padding: 9px 12px;
+  }
+  .stickyStudio .notePaper {
+    padding: 7px;
+  }
+  .stickyStudio .notePaper textarea {
+    height: 15vh;
+    min-height: 85px;
+  }
+  .stickyStudio .notePaper input {
+    font-size: 15px;
+  }
+}
+@container (max-width:400px) {
+  .stickyHeader h2 {
+    font-size: 15px;
+  }
+  .stickyStudio .boardActions {
+    gap: 3px;
+  }
+  .stickyStudio .boardActions > button {
+    font-size: 12px;
+    padding: 5px;
+  }
+  .stickyStudio .stickyMeta {
+    grid-template-columns: 1fr;
+  }
+  .stickyStudio .notePaper small {
+    font-size: 11px;
+  }
+}

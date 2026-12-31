@@ -1,0 +1,68 @@
+name: Studio
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: studio-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+      ASTERQUIRE_THEME: ${{ github.workspace }}/theme
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: studio
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: theme
+          repository: r3xdj/astro-theme-asterquire
+          ref: 1331658cddbf6a77c6ff51799701ce71088a7b31
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          package-manager-cache: false
+          node-version-file: studio/.node-version
+      - working-directory: theme
+        run: npm ci --include=optional
+      - working-directory: studio
+        run: node scripts/public-check.mjs --history --clean
+      - working-directory: studio
+        run: npm ci --include=optional
+      - working-directory: studio
+        run: npm run check
+      - working-directory: studio
+        run: npm test
+      - working-directory: studio
+        run: npm run test:preview
+      - working-directory: studio
+        run: node node_modules/electron/install.js
+      - if: runner.os == 'Linux'
+        working-directory: studio
+        run: |
+          xvfb-run -a npm run test:desktop
+          xvfb-run -a node tests/profile-badges.cjs
+      - if: runner.os == 'Windows'
+        working-directory: studio
+        run: |
+          npm run test:desktop
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tests/profile-badges.cjs
+      - working-directory: studio
+        run: npm run pack
+      - if: always()
+        working-directory: studio
+        run: node scripts/public-check.mjs --history --clean

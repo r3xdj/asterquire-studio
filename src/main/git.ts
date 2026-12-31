@@ -1,0 +1,599 @@
+import { gitEnvironment } from './git-env'
+import { displayRemote, githubName, inspectAccess, requirePushAccess } from './git-access'
+import { commitIdentity, unavailable } from './startup'
+import { monitorMain } from './deployment'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import path from 'node:path'
+import fs from 'node:fs'
+import type { Input, GitInfo, RemoteReview, Results } from '../shared/api'
+import { privateDiff } from '../shared/model'
+import { inside, real, hash, version, type Store } from './store'
+const run = promisify(execFile)
+class OversizedGitOutput extends Error {}
+export async function tool(name: 'node' | 'npm' | 'gh' | 'git') {
+  try {
+    const [exe, args] =
+      name === 'npm' && process.platform === 'win32'
+        ? (['cmd.exe', ['/d', '/c', 'npm.cmd --version']] as const)
+        : [name, ['--version']]
+    return (await run(exe, args, { windowsHide: true, timeout: 4000 })).stdout.trim().split(/\r?\n/)[0]
+  } catch {
+    return '未找到'
+  }
+}
+function commitSummaries(log: string) {
+  const lines = log.split('\0')
+  const commits = []
+  for (let i = 0; i + 1 < lines.length; i += 2)
+    commits.push({ id: lines[i], title: lines[i + 1].slice(0, 180) })
+  return commits
+}
+export class BlogGit {
+  constructor(readonly root: string) {}
+  private async run(args: string[], mode?: 'probe' | 'preview') {
+    const pushReport = args[0] === 'push' && args[1] === '--porcelain'
+    try {
+      return (
+        await run(
+          'git',
+          [
+            '--no-pager',
+            ...(args.includes('--') ? ['--literal-pathspecs'] : []),
+            '-c',
+            'core.quotepath=false',
+            '-c',
+            'core.fsmonitor=false',
+            // Preview and startup must not prompt to unlock the desktop keyring.
+            ...(mode ? ['-c', 'credential.interactive=false'] : []),
+            ...(mode && process.platform === 'linux' ? ['-c', 'credential.helper='] : []),
+            ...args,
+          ],
+          {
+            cwd: this.root,
+            windowsHide: true,
+            maxBuffer: 4e6,
+            timeout: mode === 'probe' ? 10000 : 90000,
+            env: {
+              ...gitEnvironment(),
+              GIT_EDITOR: 'true',
+              // Only parse push --porcelain reports in the C locale.
+              ...(pushReport && { LC_ALL: 'C' }),
+              ...(mode && {
+                GIT_ASKPASS: '',
+                SSH_ASKPASS_REQUIRE: 'never',
+                GCM_INTERACTIVE: 'never',
+                GIT_NO_LAZY_FETCH: '1',
+              }),
+            },
+          },
+        )
+      ).stdout
+    } catch (e) {
+      const err = e as { stderr?: string; code?: number | string; stdout?: string }
+      if (err.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') throw new OversizedGitOutput('Git 輸出過大')
+      if (pushReport && /GH006|GH013|protected branch|pull request|ruleset/i.test(err.stderr || ''))
+        throw Error('伺服器拒絕直接更新 main。請檢查分支規則，改用 PR 或先完成必要檢查。')
+      if (
+        pushReport &&
+        /permission denied|authentication failed|access denied|not found|403|401/i.test(
+          err.stderr || '',
+        )
+      )
+        throw Error('Git 推送未獲授權。請檢查 SSH 金鑰、HTTPS 登入與倉庫寫入權限。')
+      if (pushReport && unavailable(e))
+        throw Error('推送中斷，請重新連線後檢查遠端 main，再決定是否重試。')
+      if (
+        pushReport &&
+        /^!\t[^\t]*:refs\/heads\/main\t\[rejected\] \((?:fetch first|non-fast-forward)\)\r?$/m.test(
+          err.stdout || '',
+        )
+      )
+        throw Error('遠端 main 有新提交。請先查看遠端差異，再 Pull --rebase 後重新推送。')
+      // --no-index uses 1 to indicate an ordinary difference.
+      if (args[0] === 'diff' && args[1] === '--no-index' && err.code === 1 && err.stdout)
+        return err.stdout
+      throw Error(
+        'Git 作業失敗。' +
+          (err.stderr || '請檢查 Git 及遠端連線').replace(/https?:\/\/\S+@/g, '').slice(0, 500),
+      )
+    }
+  }
+  // Read the actual remote tip, without fetching objects, updating origin/main
+  // or holding the workspace write lock while the network is slow.
+  async incoming() {
+    const result = await this.remoteUpdate()
+    if (!result) return null
+    const { head, remote, dirty } = result
+    return { head, remote, dirty }
+  }
+  private async remoteUpdate() {
+    const state = await this.status()
+    if (!state.remote || state.branch !== 'main' || state.rebasing || state.inProgress) return null
+    const head = (await this.run(['rev-parse', '--verify', '--quiet', 'HEAD']).catch(() => '')).trim()
+    if (!head) return null
+    const line = await this.run(['ls-remote', '--refs', 'origin', 'refs/heads/main'], 'probe')
+    const tip = /^([a-f0-9]{40}|[a-f0-9]{64})\s+refs\/heads\/main$/.exec(line.trim())?.[1]
+    if (!tip || head === tip) return null
+    // If the tip is already in local history, this checkout is merely ahead.
+    const known = await this.run(
+      ['rev-parse', '--verify', '--quiet', tip + '^{commit}'],
+      'probe',
+    ).catch(() => '')
+    if (known && (await this.run(['rev-list', '-1', head + '..' + tip], 'probe')).trim() === '')
+      return null
+    return { head, remote: state.remote, dirty: !!state.changes.length, tip, known: !!known }
+  }
+  async review(): Promise<RemoteReview | null> {
+    const update = await this.remoteUpdate()
+    if (!update) return null
+    const { head, remote, dirty, tip, known } = update
+    // Explicit review downloads only the missing objects. No destination ref,
+    // tracking updates, tags or FETCH_HEAD until the user approves the pull.
+    if (!known)
+      await this.run(
+        [
+          'fetch',
+          '--no-tags',
+          '--no-write-fetch-head',
+          '--no-prune',
+          '--no-recurse-submodules',
+          '--no-auto-maintenance',
+          '--refmap=',
+          'origin',
+          tip,
+        ],
+        'preview',
+      )
+    const base = (await this.run(['merge-base', head, tip])).trim()
+    const range = head + '..' + tip
+    const diff = ['diff', '--no-color', '--no-ext-diff', '--no-textconv', '--no-renames', '-z']
+    const [total, log, names, stats] = await Promise.all([
+      this.run(['rev-list', '--count', range]),
+      this.run(['log', '--no-show-signature', '-20', '-z', '--format=%h%x00%s', range, '--']),
+      this.run([...diff, '--name-status', base, tip, '--']),
+      this.run([...diff, '--numstat', base, tip, '--']),
+    ])
+    const commits = commitSummaries(log)
+    const fields = names.split('\0')
+    const counts = stats.split('\0')
+    const files = []
+    for (let i = 0; i + 1 < fields.length; i += 2) {
+      const file = fields[i + 1]
+      const [a, b] = counts[i / 2].split('\t', 2)
+      const hidden = privateDiff(file)
+      files.push({
+        path: file,
+        status: fields[i],
+        hidden,
+        binary: a === '-',
+        added: hidden ? 0 : Number(a) || 0,
+        removed: hidden ? 0 : Number(b) || 0,
+      })
+    }
+    return { head, remote, dirty, tip, base, count: Number(total), commits, files }
+  }
+  async remotePatch(review: RemoteReview, file: string): Promise<Results['remotePatch']> {
+    const change = review.files.find((f) => f.path === file)
+    if (!change || privateDiff(file) || change.binary) throw Error('此檔案無法顯示文字差異')
+    // A literal path also matches descendants if a file becomes a directory.
+    // Never include child patches (which may be private) in its preview.
+    if (review.files.some((f) => f.path.startsWith(file + '/'))) return { directory: true }
+    if (change.added + change.removed > 4000) return { large: true }
+    const patch = await this.run(
+      [
+        'diff',
+        '--no-ext-diff',
+        '--no-textconv',
+        '--no-color',
+        '--no-renames',
+        '--unified=3',
+        review.base,
+        review.tip,
+        '--',
+        file,
+      ],
+      'preview',
+    ).catch((error) => {
+      if (error instanceof OversizedGitOutput) return null
+      throw error
+    })
+    if (patch === null || patch.length > 500000 || patch.split('\n').length > 6000)
+      return { large: true }
+    return { patch }
+  }
+  private async pushTarget(protectedEdit = false, revision = 'HEAD', approvedUrl?: string) {
+    const url = (await this.run(['remote', 'get-url', '--push', '--all', 'origin'])).trim()
+    const fetch = (await this.run(['remote', 'get-url', '--all', 'origin'])).trim()
+    if (!url || url !== fetch || url.includes('\n')) throw Error('遠端推送與抓取位置不同，已停止')
+    if (approvedUrl !== undefined && approvedUrl !== url) throw Error('本機提交或遠端已變更，請重新核對')
+    if (
+      protectedEdit ||
+      (
+        await this.run([
+          'log',
+          '--full-history',
+          '-1',
+          '--format=%H',
+          revision,
+          '--',
+          'source/_protected/',
+          'source/_drafts/',
+        ])
+      ).trim()
+    ) {
+      const repo = githubName(url)
+      if (!repo) throw Error('無法驗證私人遠端')
+      const result = await run('gh', ['repo', 'view', repo, '--json', 'visibility,nameWithOwner'], {
+        timeout: 15000,
+        windowsHide: true,
+        env: { ...process.env, GH_HOST: 'github.com', GH_PROMPT_DISABLED: '1' },
+      }).catch(() => {
+        throw Error('請先核實私人庫與 gh 登入')
+      })
+      const info = JSON.parse(result.stdout)
+      if (info.visibility !== 'PRIVATE' || info.nameWithOwner.toLowerCase() !== repo.toLowerCase())
+        throw Error('含上鎖內容或草稿的歷史只能送到已核實的私人 Blog')
+    }
+    if ((await this.run(['remote', 'get-url', '--push', '--all', 'origin'])).trim() !== url)
+      throw Error('本機提交或遠端已變更，請重新核對')
+  }
+  async monitor() {
+    const remote = (await this.status()).remote
+    const name = githubName(remote)
+    if (!name) throw Error('此遠端不是 GitHub 專案')
+    return monitorMain(name)
+  }
+  async rewritePlan() {
+    const current = await this.status()
+    if (current.branch !== 'main' || current.rebasing || current.changes.length)
+      throw Error('需要乾淨的 main 工作樹')
+    const pushUrl = (await this.run(['remote', 'get-url', '--push', '--all', 'origin'])).trim()
+    const fetchUrl = (await this.run(['remote', 'get-url', 'origin'])).trim()
+    if (pushUrl !== fetchUrl || pushUrl.includes('\n')) throw Error('遠端推送與抓取位置不同，已停止')
+    await this.run(['fetch', 'origin', '+refs/heads/main:refs/remotes/origin/main'])
+    const old = (await this.run(['rev-parse', 'origin/main'])).trim()
+    const head = (await this.run(['rev-parse', 'HEAD'])).trim()
+    const lost = await this.run(['log', '--format=%h %s', head + '..' + old])
+    const access = await inspectAccess(this.root)
+    requirePushAccess(access, true)
+    if (access.tip !== old || access.head !== head || access.remote !== current.remote)
+      throw Error('遠端或本機版本已更新，請重新比較')
+    return { old, head, lost, remote: current.remote, access }
+  }
+  async overwrite(input: Input['rewrite']) {
+    const plan = await this.rewritePlan()
+    if (
+      plan.old !== input.old ||
+      plan.head !== input.head ||
+      plan.remote !== input.remote ||
+      plan.access.fingerprint !== input.expectedAccess
+    )
+      throw Error('遠端或本機版本已更新，請重新比較')
+    if (!plan.lost.trim() || input.confirm !== 'main') throw Error('不需覆寫或尚未確認 main')
+    await this.pushTarget(false, plan.head, plan.remote)
+    const reference = 'refs/asterquire/recovery/' + Date.now() + '-' + plan.old.slice(0, 12)
+    await this.run(['update-ref', reference, plan.old])
+    const option = input.mode === 'force' ? '--force' : '--force-with-lease=refs/heads/main:' + plan.old
+    await this.run([
+      'push',
+      '--porcelain',
+      '--no-follow-tags',
+      '--recurse-submodules=no',
+      option,
+      'origin',
+      plan.head + ':refs/heads/main',
+    ])
+    return reference
+  }
+  async status(): Promise<GitInfo> {
+    if (real((await this.run(['rev-parse', '--show-toplevel'])).trim()) !== this.root)
+      throw Error('Git 根目錄與工作區不同')
+    const parts = (
+      await this.run(['status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames'])
+    )
+      .split('\0')
+      .filter(Boolean)
+    const changes = parts.map((x) => ({ status: x.slice(0, 2), path: x.slice(3) }))
+    const branch = (await this.run(['branch', '--show-current'])).trim()
+    const remote = displayRemote(
+      (await this.run(['remote', 'get-url', 'origin']).catch(() => '')).trim(),
+    )
+    const comparison =
+      remote &&
+      (
+        await this.run([
+          'rev-list',
+          '--left-right',
+          '--count',
+          'HEAD...refs/remotes/origin/main',
+          '--',
+        ]).catch(() => '')
+      ).trim()
+    const [ahead, behind] = comparison ? comparison.split(/\s+/).map(Number) : [0, 0]
+    const gitdir = (await this.run(['rev-parse', '--absolute-git-dir'])).trim()
+    const rebasing = ['rebase-merge', 'rebase-apply'].some((x) => fs.existsSync(path.join(gitdir, x)))
+    const status: GitInfo = { branch, remote, changes, ahead, behind, rebasing, tracked: !!comparison }
+    // Only return booleans. Never send ignored private filenames to the renderer.
+    const privateDirs = ['source/_drafts/', 'source/_protected/']
+    if (privateDirs.some((dir) => fs.existsSync(path.join(this.root, dir)))) {
+      const [ignored, tracked] = await Promise.all([
+        this.run([
+          'ls-files',
+          '--others',
+          '--ignored',
+          '--directory',
+          '--no-empty-directory',
+          '--exclude-standard',
+          '-z',
+          '--',
+          ...privateDirs,
+        ]),
+        this.run(['ls-files', '--cached', '-z', '--', ...privateDirs]),
+      ])
+      status.privateFiles = {
+        ignored: !!ignored,
+        tracked: !!tracked,
+        pending: changes.some((c) => privateDirs.some((dir) => c.path.startsWith(dir))),
+      }
+    }
+    if (
+      ['MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'BISECT_START', 'sequencer'].some((file) =>
+        fs.existsSync(path.join(gitdir, file)),
+      ) ||
+      changes.some((c) => /U|AA|DD/.test(c.status))
+    )
+      status.inProgress = true
+    if (branch === 'main' && !rebasing && !status.inProgress) {
+      // A root commit (including a shallow boundary) has no available parent.
+      const [head, parents, subject] = (
+        await this.run([
+          'log',
+          '-1',
+          '--no-show-signature',
+          '--format=%H%x00%P%x00%s',
+          'HEAD',
+          '--',
+        ]).catch(() => '')
+      )
+        .trimEnd()
+        .split('\0')
+      if (head) status.head = head
+      if (head && ahead) {
+        const log = await this.run([
+          'log',
+          '--no-show-signature',
+          '-10',
+          '-z',
+          '--format=%h%x00%s',
+          'refs/remotes/origin/main..' + head,
+          '--',
+        ])
+        status.outgoing = commitSummaries(log)
+      }
+      if (head && parents)
+        status.resetTarget = { head, parent: parents.split(' ')[0], subject: subject.slice(0, 180) }
+    }
+    return status
+  }
+  // Preview and commit must see identical worktree bytes, index and HEAD.
+  async undo(store: Store, file: string, token?: string) {
+    const state = await this.status()
+    const status = state.changes.find((c) => c.path === file)?.status
+    if (
+      !status ||
+      state.rebasing ||
+      ![' M', ' D', '??', 'M ', 'A ', 'D ', 'MM', 'AM', 'MD', 'AD'].includes(status)
+    )
+      throw Error('請重新整理，並先處理衝突或 Rebase')
+    if (/(^|\/)(?:\.env(?:\.|$)|dist\/|node_modules\/)/i.test(file))
+      throw Error('此檔案請使用外部 Git 工具處理')
+    const target = inside(this.root, file)
+    if ((fs.lstatSync(target, { throwIfNoEntry: false })?.size || 0) > 48 * 1024 ** 2)
+      throw Error('超過單檔復原限制 48 MiB')
+    const before = version(target)
+    const unstage = status[1] === ' ',
+      removed = status === '??'
+    const index = await this.run(['ls-files', '--stage', '-z', '--', file])
+    const head = await this.run(['rev-parse', '--verify', 'HEAD']).catch(() => '')
+    const fingerprint = hash(JSON.stringify([file, status, before, index, head]))
+    const description = unstage
+      ? '只取消暫存，保留本機檔案。若要繼續撤銷，請再檢查工作區差異。'
+      : removed
+        ? '這是未追蹤的新檔，將從工作區移除。可從版本紀錄還原。'
+        : '還原到' + (status[0] === ' ' ? '上次提交' : '暫存區') + '的內容。可從版本紀錄還原。'
+    if (token !== undefined) {
+      if (token !== fingerprint) throw Error('工作區已變動，請重新檢查')
+      if (unstage) {
+        if (!head) throw Error('尚無首次提交')
+        await this.run(['restore', '--staged', '--', file])
+      } else {
+        let bytes: Buffer | null = null
+        if (!removed) {
+          const oid = /^100(?:644|755) ([a-f0-9]{40,64}) 0\t/.exec(index)?.[1]
+          if (!oid) throw Error('僅支援一般檔案')
+          const options = {
+            cwd: this.root,
+            windowsHide: true,
+            maxBuffer: 48 * 1024 ** 2,
+            timeout: 15000,
+            env: gitEnvironment(),
+            encoding: 'buffer' as const,
+          }
+          bytes = (await run('git', ['cat-file', 'blob', oid], options)).stdout
+          const eol = await this.run(['ls-files', '--eol', '--', file])
+          if (
+            /^i\/lf\s+w\/crlf/.test(eol) &&
+            !bytes.includes(0) &&
+            Buffer.from(bytes.toString()).equals(bytes)
+          )
+            bytes = Buffer.from(bytes.toString().replace(/\r?\n/g, '\r\n'))
+        }
+        if (index !== (await this.run(['ls-files', '--stage', '-z', '--', file])))
+          throw Error('暫存區已變動')
+        store.commit('Git 撤銷變更 · ' + file, [{ path: file, before, bytes }])
+      }
+    }
+    return { token: fingerprint, description, removed }
+  }
+  async act({
+    operation,
+    files = [],
+    message,
+    expectedHead,
+    expectedRemote,
+    expectedAccess,
+    expectedTip,
+  }: Input['git']) {
+    const current = await this.status()
+    if (operation === 'status') return current
+    if (files.some((f) => !current.changes.some((c) => c.path === f)))
+      throw Error('請重新核對 Git 變動')
+    for (const f of files) inside(this.root, f)
+    if (operation === 'diff') {
+      const file = files[0]
+      if (files.length !== 1 || privateDiff(file)) throw Error('私密內容不在一般差異視圖顯示')
+      const state = current.changes.find((c) => c.path === file)!.status
+      const flags = ['--no-ext-diff', '--no-textconv']
+      if (state === '??' || (state[0] === 'A' && state[1] !== 'D')) {
+        if (!fs.lstatSync(inside(this.root, file)).isFile()) throw Error('只能檢視一般檔案')
+        return {
+          ...current,
+          output: await this.run(['diff', '--no-index', ...flags, '--', '/dev/null', file]),
+        }
+      }
+      return {
+        ...current,
+        output: await this.run(['diff', ...flags, 'HEAD', '--', file]),
+      }
+    }
+    const resolving = operation === 'continue' || operation === 'abort'
+    if (resolving !== current.rebasing || (!resolving && current.branch !== 'main'))
+      throw Error('請確認 main 分支及 rebase 狀態')
+    if (operation === 'pull' || operation === 'push') {
+      if (current.inProgress) throw Error('請先完成進行中的 Git 操作')
+      if (
+        (expectedHead !== undefined || expectedRemote !== undefined) &&
+        (expectedRemote !== current.remote || expectedHead !== current.head)
+      )
+        throw Error('本機提交或遠端已變更，請重新核對')
+    }
+    let args: string[]
+    switch (operation) {
+      case 'commit':
+        if (!message?.trim() || !files.length) throw Error('需要選擇檔案並輸入提交訊息')
+        const identity = await commitIdentity(this.root, false)
+        if (!identity.name || !identity.email) throw Error('請檢查 Git 的 user.name 與 user.email。')
+        if (
+          files.some((f) =>
+            /(^|\/)(?:\.env(?:\.|$)|node_modules\/|dist\/|\.astro\/|\.generated-assets\/)/.test(f),
+          )
+        )
+          throw Error('不可加入環境或建置檔案')
+        if (files.some((f) => f.startsWith('source/_protected/'))) await this.pushTarget(true)
+        if (
+          current.changes.some(
+            (c) =>
+              files.includes(c.path) && c.status[0] !== ' ' && c.status[1] !== ' ' && c.status !== '??',
+          )
+        )
+          throw Error('選取的檔案已部分暫存，請先處理暫存區')
+        const added = files.filter((f) => current.changes.find((c) => c.path === f)?.status === '??')
+        if (added.length) await this.run(['add', '--intent-to-add', '--', ...added])
+        args = ['commit', '--only', '-m', message.trim(), '--', ...files]
+        break
+      case 'resetSoft': {
+        const target = current.resetTarget
+        if (!target) throw Error('需要上一筆提交，請先完成進行中的 Git 操作或處理衝突')
+        if (target.head !== expectedHead) throw Error('本機提交已變動，請重新核對')
+        // Use the reviewed first parent, never a revision supplied by the renderer.
+        // Git preserves the index and worktree and records the old tip in ORIG_HEAD.
+        args = ['reset', '--soft', target.parent, '--']
+        break
+      }
+      case 'pull':
+        if (current.changes.length) throw Error('請先儲存並提交或手動 Stash')
+        if (expectedTip) {
+          // Pin rebase to the commit shown in the review, even if the remote
+          // advances while the confirmation dialog is open.
+          if (!expectedHead) throw Error('請重新檢視遠端差異')
+          await this.run([
+            'fetch',
+            '--no-tags',
+            '--no-recurse-submodules',
+            'origin',
+            '+refs/heads/main:refs/remotes/origin/main',
+          ])
+          const latest = await this.status()
+          if (
+            latest.remote !== expectedRemote ||
+            latest.branch !== 'main' ||
+            latest.changes.length ||
+            latest.rebasing ||
+            latest.inProgress ||
+            (await this.run(['rev-parse', 'HEAD', 'refs/remotes/origin/main'])).trim() !==
+              expectedHead + '\n' + expectedTip
+          )
+            throw Error('版本已變動，請重新檢視遠端差異')
+          args = ['rebase', '--no-autostash', expectedTip]
+        } else args = ['pull', '--rebase', 'origin', 'main']
+        break
+      case 'push': {
+        if (!current.head) throw Error('尚無首次提交')
+        const access = await inspectAccess(this.root)
+        requirePushAccess(access)
+        if (
+          !expectedAccess ||
+          access.fingerprint !== expectedAccess ||
+          access.head !== expectedHead ||
+          access.remote !== expectedRemote
+        )
+          throw Error('帳號、分支規則或遠端已變更。請重新檢查後確認推送。')
+        await this.pushTarget(false, current.head, access.remote)
+        // A push must send only the approved commit, even if main advances
+        // during remote verification or the author enables push.followTags.
+        args = [
+          'push',
+          '--porcelain',
+          '--no-follow-tags',
+          '--recurse-submodules=no',
+          'origin',
+          current.head + ':refs/heads/main',
+        ]
+        break
+      }
+      case 'fetch':
+        args = ['fetch', 'origin']
+        break
+      case 'stash':
+        args = ['stash', 'push', '--include-untracked', '-m', 'Asterquire Studio']
+        break
+      case 'pop':
+        args = ['stash', 'pop']
+        break
+      case 'continue':
+      case 'abort':
+        args = ['rebase', '--' + operation]
+        break
+      default:
+        throw Error('未知 Git 操作')
+    }
+    let pushed: GitInfo['pushed']
+    try {
+      const output = await this.run(args)
+      if (operation === 'push') {
+        const flag = /^([ *=])\t[^\t]*:refs\/heads\/main\t/m.exec(output)?.[1]
+        if (!flag) throw Error('未收到推送結果，請重新檢查遠端 main。')
+        pushed = flag === '=' ? 'unchanged' : 'updated'
+      }
+    } catch (error) {
+      if (operation === 'pull' || operation === 'continue') {
+        const state = await this.status().catch(() => null)
+        if (state?.rebasing && state.changes.some((c) => /U|AA|DD/.test(c.status)))
+          throw Error('Rebase 遇到衝突。請解決後用 Git 暫存檔案，再繼續 Rebase，或取消 Rebase。')
+      }
+      throw error
+    }
+    return { ...(await this.status()), pushed }
+  }
+}

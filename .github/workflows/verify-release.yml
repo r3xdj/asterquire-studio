@@ -1,0 +1,46 @@
+name: Verify staged release
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        type: choice
+        required: true
+        options:
+          - linux
+          - windows
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PLATFORM: ${{ inputs.platform }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          package-manager-cache: false
+          node-version-file: .node-version
+      - run: |
+          set -eu
+          version=$(node -p 'require("./package.json").version')
+          test "$GITHUB_REF_NAME" = "v$version"
+          test "$(git rev-parse HEAD)" = "$(git rev-list -n1 "$GITHUB_REF_NAME")"
+          test "$(gh release view "$GITHUB_REF_NAME" --json isPrerelease --jq '.isPrerelease')" = true
+          dir=$(mktemp -d "$RUNNER_TEMP/check.XXXXXX")
+          trap 'rm -rf -- "$dir"' EXIT
+          if [ "$PLATFORM" = windows ]; then
+            suffix=windows-x64-setup.exe
+          else
+            suffix=linux-x64.AppImage
+          fi
+          gh release download "$GITHUB_REF_NAME" --dir "$dir" \
+            --pattern "Asterquire-Studio-$version-$suffix" \
+            --pattern "update-$PLATFORM-x64.json" \
+            --pattern "SHA256SUMS-$PLATFORM-x64.txt"
+          node scripts/verify-release.mjs "$dir" "$PLATFORM"

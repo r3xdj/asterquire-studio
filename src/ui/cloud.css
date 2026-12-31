@@ -1,0 +1,120 @@
+#asterquire-cloud {
+  container-type: inline-size;
+}
+#asterquire-cloud .cloudOptions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
+}
+#asterquire-cloud .cloudOptions label.row {
+  margin: 0;
+  padding: 8px;
+  gap: 9px;
+  border-radius: 7px;
+}
+.cloudOptions label:has(input:checked) {
+  background: color-mix(in srgb, var(--green) 6%, transparent);
+  color: var(--text);
+}
+.cloudOptions label:has(input:disabled) {
+  opacity: 0.65;
+}
+.cloudOptions input {
+  flex: none;
+}
+.cloudOptions label:nth-last-child(-n + 3) {
+  grid-column: 1/-1;
+}
+.cloudOptions label:last-child {
+  margin-top: 5px;
+}
+#cloudError,
+#cloudFormat {
+  display: block;
+  margin: 3px 0 10px;
+}
+#cloudError {
+  color: var(--red, var(--accent));
+}
+.cloudActivity {
+  border-block: 1px solid var(--line);
+  padding: 14px 0;
+  margin: 12px 0;
+  display: grid;
+  gap: 10px;
+}
+.cloudActivity svg,
+.cloudProgress span,
+.cloudDiff summary {
+  color: var(--accent);
+}
+.cloudTiming {
+  font-size: 13px;
+  color: var(--mut);
+  font-variant-numeric: tabular-nums;
+}
+.cloudTiming code {
+  user-select: all;
+}
+.cloudTiming span + span,
+.cloudTiming code + span {
+  margin-left: auto;
+}
+.cloudQueue {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cloudQueue span {
+  padding: 5px 9px;
+  color: var(--accent);
+  background: var(--sel);
+  border-radius: 6px;
+}
+.cloudConflict {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.cloudConflict > strong,
+.cloudExplanation,
+.cloudDiff,
+.cloudConflict label:nth-of-type(3) {
+  grid-column: 1/-1;
+}
+.cloudDiff summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.statePrefs .cloudConflict label.row {
+  margin: 0;
+  padding: 8px;
+  gap: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  cursor: pointer;
+  min-width: 0;
+}
+.statePrefs .cloudConflict label.row:has(input:checked) {
+  background: var(--sel);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.cloudConflict .stateChoice > span {
+  color: var(--text);
+  background: none;
+  padding: 4px 0 0;
+}
+.cloudConflict input[type='radio'] {
+  flex: none;
+  accent-color: var(--accent);
+}
+.cloudControls .outline {
+  margin-left: auto;
+}
+@container (max-width:620px) {
+  #asterquire-cloud .cloudOptions,
+  .cloudConflict {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

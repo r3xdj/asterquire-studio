@@ -1,0 +1,166 @@
+const { _electron: electron } = require('playwright-core')
+const { localTools } = require('./local-tools.cjs')
+const { randomUUID } = require('node:crypto')
+const { setTimeout: delay } = require('node:timers/promises')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const os = require('node:os')
+
+async function desktop() {
+  if (!process.env.ASTERQUIRE_THEME)
+    throw Error('Set ASTERQUIRE_THEME to a trusted Theme checkout.')
+  const theme = fs.realpathSync.native(process.env.ASTERQUIRE_THEME)
+  const parent = fs.realpathSync.native(process.env.RUNNER_TEMP || os.tmpdir())
+  const dir = fs.mkdtempSync(path.join(parent, 'aq-ui-'))
+  const root = path.join(dir, 'my-site')
+  let app
+  async function finish() {
+    if (app) await app.close().catch(() => app.process().kill())
+    app = null
+  }
+  const stop = async () => {
+    await finish()
+    process.exit(1)
+  }
+  const cleanup = () => {
+    if (fs.existsSync(dir) && path.dirname(fs.realpathSync.native(dir)) === parent)
+      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 8 })
+  }
+  process.once('exit', cleanup)
+  process.once('SIGINT', stop)
+  process.once('SIGTERM', stop)
+  try {
+    const env = localTools(dir)
+    delete env.ELECTRON_RUN_AS_NODE
+    app = await electron.launch({
+      args: ['--user-data-dir=' + path.join(dir, 'profile'), '.'],
+      env,
+      chromiumSandbox: true,
+      timeout: 45000,
+    })
+    const page = await app.firstWindow()
+    page.setDefaultTimeout(20000)
+    await page.locator('.connect').waitFor()
+    assert.equal(await page.title(), 'Asterquire Studio')
+    await page.keyboard.press('F1')
+    await page.locator('.guideBox[open]').waitFor()
+    await page.locator('.guideFigure img').first().click()
+    await page.locator('.guideViewer[open] img').waitFor()
+    await page.keyboard.press('Escape')
+    await page.locator('.guideViewer[open]').waitFor({ state: 'hidden' })
+    await page.locator('.guideBox input[type=search]').fill('Cloud')
+    await page.locator('.guideList button').first().click()
+    assert.ok((await page.locator('.guideText').innerText()).includes('Cloud'))
+    await page.keyboard.press('F1')
+    await page.locator('.siteStarter summary').click()
+    await page.locator('.siteStarter').getByRole('button', { name: '空白站' }).click()
+    const inputs = page.locator('.siteStarter input')
+    await inputs.nth(0).fill(theme)
+    await inputs.nth(1).fill(dir)
+    assert.equal(await page.locator('.siteStarter output').innerText(), root)
+    // Replace only the confirmation dialog inside this disposable Electron process.
+    await app.evaluate(({ dialog }, expected) => {
+      dialog.showMessageBox = async (_win, options) => ({
+        response: options.detail?.includes(expected) ? 1 : 0,
+        checkboxChecked: false,
+      })
+    }, root)
+    await page.locator('.siteStarter').getByRole('button', { name: '建立至新資料夾' }).click()
+    await page.locator('.siteStarter [role="status"] code, .siteStarter [role="alert"]').waitFor()
+    assert.equal(
+      await page.locator('#workspace').inputValue(),
+      root,
+      await page.locator('.siteStarter').innerText(),
+    )
+    assert.equal(await page.locator('#trust').isChecked(), false)
+    await page.locator('.siteStarter summary').click()
+    await page.locator('.connect form').getByRole('button', { name: '檢查', exact: true }).click()
+    await page.locator('.folderReport').waitFor()
+    await page.locator('#trust').check()
+    await page.locator('.connect form button.primary').click()
+    await page.locator('.studio').waitFor()
+    const toggle = page.locator('[title="切換主題"]')
+    const light = () =>
+      page.locator('body').evaluate((element) => element.classList.contains('light'))
+    const initial = await light()
+    await toggle.click()
+    assert.equal(await light(), !initial)
+    await toggle.click()
+    assert.equal(await light(), initial)
+    await page.keyboard.press('Control+n')
+    const slug = randomUUID()
+    await page.locator('dialog #title').fill('筆記 ' + slug)
+    await page.locator('dialog #slug').fill(slug)
+    await page.locator('dialog #kind').selectOption('draft')
+    await page.locator('dialog #category').fill('Notes')
+    await page.locator('dialog .submit').click()
+    const body = page.locator('#bodyText .cm-content')
+    await body.focus()
+    const text = '星冊 ' + randomUUID()
+    await page.keyboard.insertText(text)
+    await page.keyboard.press('Control+z')
+    assert.ok(!(await body.innerText()).includes(text))
+    await page.keyboard.press('Control+Shift+z')
+    assert.ok((await body.innerText()).includes(text))
+    await page.keyboard.press('Control+s')
+    const article = path.join(root, 'source/_drafts', slug + '.md')
+    for (let i = 0; i < 80 && !fs.readFileSync(article, 'utf8').includes(text); i++)
+      await delay(100)
+    assert.ok(fs.readFileSync(article, 'utf8').includes(text))
+    // A synthetic browser drop exercises our editor handler, not native shell integration.
+    await body.evaluate(async (el, fileName) => {
+      const canvas = document.createElement('canvas')
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
+      const dataTransfer = new DataTransfer()
+      dataTransfer.items.add(new File([blob], fileName, { type: 'image/png' }))
+      const rect = el.getBoundingClientRect()
+      for (const event of ['dragenter', 'dragover', 'drop'])
+        el.dispatchEvent(
+          new DragEvent(event, {
+            dataTransfer,
+            bubbles: true,
+            cancelable: true,
+            clientX: rect.x + rect.width / 2,
+            clientY: rect.y + 8,
+          }),
+        )
+    }, randomUUID() + '.png')
+    await page.waitForFunction(() =>
+      document.querySelector('#bodyText .cm-content').innerText.includes('.png'),
+    )
+    const assets = fs.readdirSync(path.join(root, 'source/_drafts', slug))
+    assert.equal(assets.length, 1)
+    assert.ok((await body.innerText()).includes(assets[0]))
+    await body.focus()
+    await page.keyboard.press('Control+s')
+    for (let i = 0; i < 80 && !fs.readFileSync(article, 'utf8').includes(assets[0]); i++)
+      await delay(100)
+    assert.ok(fs.readFileSync(article, 'utf8').includes(assets[0]))
+    const activeTab = page.locator('#tabStrip .tabUnit.here')
+    await activeTab.click({ button: 'right' })
+    await page.locator('.actionMenu button:focus').waitFor()
+    await page.keyboard.press('End')
+    assert.equal(await page.locator('.actionMenu button:last-child:focus').count(), 1)
+    await page.keyboard.press('Escape')
+    await page.locator('.actionMenu').waitFor({ state: 'hidden' })
+    assert.equal(await activeTab.locator('button:focus').count(), 1)
+    await page.keyboard.press('Control+k')
+    await page.locator('dialog[open] input').first().waitFor()
+    await page.keyboard.press('Escape')
+    await page.locator('dialog[open]').first().waitFor({ state: 'hidden' })
+    console.log(
+      'F1 image, themes, synthetic image drop, blank starter, trust, project check, draft, undo/redo, save, context-menu focus and command palette passed.',
+    )
+  } finally {
+    await finish()
+    cleanup()
+    process.off('exit', cleanup)
+    process.off('SIGINT', stop)
+    process.off('SIGTERM', stop)
+  }
+}
+desktop().catch((error) => {
+  console.error(error)
+  process.exitCode = 1
+})

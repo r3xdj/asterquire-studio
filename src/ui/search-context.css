@@ -1,0 +1,85 @@
+.searchHit {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--side);
+  margin-block: 9px;
+  padding: 6px;
+  min-width: 0;
+}
+.searchHit.open {
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--line));
+}
+.contextTools,
+.searchHit .contextHeading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+  min-height: 32px;
+  color: var(--mut);
+}
+.contextTools {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.contextTools button,
+.searchHit .contextToggle {
+  font-size: 13px;
+  color: var(--accent);
+  gap: 4px;
+  padding: 5px 8px;
+}
+.searchHit .contextHeading small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  direction: rtl;
+  text-align: left;
+  unicode-bidi: plaintext;
+  flex: 1;
+  min-width: 0;
+}
+.searchHit .contextLine {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 4.2ch minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  border: 0;
+  padding: 5px 9px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: left;
+  line-height: 1.7;
+  color: var(--mut);
+  font-size: 13px;
+  background: transparent;
+}
+.searchHit .matchLine {
+  font-size: 14px;
+  color: var(--text);
+  padding-block: 8px;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.searchHit .contextLine small {
+  min-width: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  line-height: inherit;
+  color: var(--mut);
+  font-size: 12px;
+}
+.searchHit .contextLine:hover,
+.searchHit .contextLine:focus-visible {
+  color: var(--text);
+  background: var(--hover);
+}
+.searchHit mark {
+  background: color-mix(in srgb, var(--accent) 21%, transparent);
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
+  border-radius: 3px;
+}

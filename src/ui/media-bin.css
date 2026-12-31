@@ -1,0 +1,376 @@
+.clipStrip {
+  container-type: inline-size;
+  flex: none;
+  min-width: 0;
+  background: var(--side);
+  border-block: 1px solid var(--line);
+  color: var(--text);
+  font-size: 12px;
+  padding: 0 8px;
+  position: relative;
+}
+.clipStrip.dropping {
+  outline: 2px dashed var(--accent);
+  outline-offset: -3px;
+  background: var(--sel);
+}
+.binTools,
+.binOptions,
+.binFoot,
+.binSegment,
+.binQuery,
+.binEmpty {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.binTools {
+  padding: 5px 0;
+  flex-wrap: wrap;
+}
+.binTools button,
+.binOptions button,
+.binFoot button,
+.binEmpty button {
+  font-size: 12px;
+  min-width: 0;
+  white-space: nowrap;
+  height: 27px;
+  padding: 3px 6px;
+  gap: 4px;
+  display: inline-flex;
+  align-items: center;
+}
+.binTools svg,
+.binOptions svg,
+.binFoot svg,
+.binEmpty svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.binTitle svg:nth-child(2) {
+  color: var(--accent);
+}
+.binTitle small {
+  color: var(--mut);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.binSegment {
+  background: var(--bg);
+  border-radius: 7px;
+  padding: 2px;
+  gap: 1px;
+}
+.binSegment button {
+  height: 23px;
+  border-radius: 5px;
+  color: var(--mut);
+  padding-inline: 9px;
+}
+.binTools button[aria-pressed='true'],
+.binImport {
+  color: var(--accent);
+  background: var(--sel);
+}
+.binImport {
+  margin-left: auto;
+}
+.binQuery {
+  flex: 1 1 110px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 6px;
+  color: var(--mut);
+}
+@container (max-width: 630px) {
+  .binTitle svg:nth-child(2) {
+    display: none;
+  }
+  .binSegment button {
+    padding-inline: 6px;
+  }
+  .binQuery {
+    flex-basis: 94px;
+  }
+  .binEmpty {
+    flex-wrap: wrap;
+  }
+}
+.binQuery:focus-within {
+  border-color: var(--accent);
+}
+.binQuery input[type='search'] {
+  height: 26px;
+  min-width: 35px;
+  width: 100%;
+  padding: 0;
+  font-size: 12px;
+  background: transparent;
+  box-shadow: none;
+  outline: 0;
+  border: none;
+}
+.binOptions {
+  padding: 2px 0 7px;
+  flex-wrap: wrap;
+}
+.binOptions select {
+  width: auto;
+  max-width: 40%;
+  height: 26px;
+  padding: 2px 4px;
+  font-size: 12px;
+}
+.binOptions input[type='range'] {
+  min-width: 56px;
+  flex: 1;
+  width: auto;
+  height: 22px;
+  max-width: 150px;
+  accent-color: var(--accent);
+}
+.binItems {
+  display: flex;
+  align-content: start;
+  gap: 6px;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  background: var(--bg);
+  border-radius: 7px;
+  padding: 6px;
+  min-width: 0;
+}
+.binItems.strip {
+  overflow-y: hidden;
+  flex-wrap: nowrap;
+}
+.binItems.grid,
+.binItems.list {
+  height: min(var(--clip-height), 34vh);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--clip-size), 100%), 1fr));
+}
+.binItems.list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+.binItems.empty {
+  height: auto;
+  display: block;
+  padding: 0;
+}
+.binEmpty {
+  color: var(--mut);
+  font-size: 12px;
+  justify-content: center;
+  min-height: 44px;
+  gap: 8px;
+  border: 1px dashed var(--line);
+  border-radius: 7px;
+  padding: 6px;
+}
+.binItems button.clip {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  flex: none;
+  position: relative;
+  gap: 3px;
+  padding: 3px;
+  cursor: grab;
+  border: 1px solid transparent;
+  min-width: 0;
+  border-radius: 6px;
+  text-align: left;
+  line-height: 1.5;
+  font-size: 11px;
+  color: var(--mut);
+  background: transparent;
+}
+.binItems.strip .clip {
+  width: var(--clip-size);
+}
+.clipArt {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 1.68;
+  background: color-mix(in srgb, var(--line) 44%, var(--bg));
+  border-radius: 4px;
+}
+.clipArt img {
+  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  pointer-events: none;
+  min-height: 0;
+  min-width: 0;
+  border-radius: 0;
+}
+.clipArt > * {
+  grid-area: 1 / 1;
+}
+.binItems button.clip:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.binItems button.clip.active {
+  color: var(--text);
+  background: var(--sel);
+  border-color: var(--accent);
+}
+.binUsed {
+  position: absolute;
+  bottom: 25px;
+  left: 6px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 4px;
+  font-size: 10px;
+  line-height: 14px;
+  border-radius: 4px;
+  background: #112627ed;
+  color: #8eedd2;
+}
+.binUsed svg,
+.binItems .binStar {
+  width: 12px;
+  height: 12px;
+}
+.binStar {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  color: #ffce75;
+  filter: drop-shadow(0 1px 2px #251a41);
+}
+.clipName,
+.binMeta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.clipName {
+  display: block;
+  padding-inline: 2px;
+}
+.binItems.list .clip {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+}
+.binItems.list .clipArt {
+  height: 36px;
+  flex: none;
+}
+.binItems.list .clipName {
+  flex: 1;
+  font-size: 12px;
+}
+.binItems.list .binUsed,
+.binItems.list .binStar {
+  position: static;
+  flex: none;
+}
+.binFoot {
+  height: 30px;
+}
+.binFoot button {
+  height: 24px;
+  padding: 2px 6px;
+}
+.binMeta {
+  color: var(--mut);
+  flex: 1;
+  font-size: 12px;
+}
+.binGrip {
+  height: 6px;
+  cursor: ns-resize;
+  touch-action: none;
+  position: relative;
+}
+.binGrip::before {
+  content: '';
+  display: block;
+  width: 54px;
+  height: 3px;
+  border-radius: 6px;
+  margin: auto;
+  background: var(--line);
+}
+.binGrip:hover::before,
+.binGrip:focus::before {
+  background: var(--accent);
+}
+dialog.clipViewer {
+  width: min(1000px, 90vw);
+  max-height: 90vh;
+  background: var(--side);
+  padding: 10px 18px 16px;
+}
+.clipViewer .clipArt {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  aspect-ratio: auto;
+  max-height: 76vh;
+  background: var(--bg);
+  padding: 9px;
+}
+.clipViewer .clipArt img {
+  width: 100%;
+  max-height: 68vh;
+  object-fit: contain;
+}
+.clipViewer::backdrop {
+  background: #070914bf;
+}
+@container (max-width:490px) {
+  .binTitle svg:nth-child(2),
+  .binTitle small {
+    display: none;
+  }
+  .binQuery {
+    flex-basis: 80px;
+  }
+  .binSegment button {
+    padding-inline: 6px;
+  }
+}
+@container (max-width:390px) {
+  .binQuery {
+    order: 9;
+    flex-basis: 100%;
+  }
+  .binTitle {
+    margin-right: auto;
+  }
+  .binImport {
+    margin-left: 0;
+  }
+}
+@media (max-height: 620px) {
+  .binItems.strip .clipArt {
+    max-height: 38px;
+  }
+  .binFoot {
+    height: 26px;
+  }
+  .binTools {
+    padding: 2px 0;
+  }
+  .binItems.grid,
+  .binItems.list {
+    max-height: 24vh;
+  }
+}

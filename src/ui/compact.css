@@ -1,0 +1,265 @@
+.page button img.appMark {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  border-radius: 0;
+}
+.appScale select {
+  width: auto;
+}
+.appScale small {
+  display: block;
+  margin-top: 8px;
+}
+.appScale .row:first-child {
+  margin-bottom: 0;
+}
+header button[title='選擇工作區'] {
+  min-width: 0;
+  max-width: 26vw;
+}
+header button[title='選擇工作區'] span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+header > button,
+header > .brand,
+header > small {
+  white-space: nowrap;
+}
+footer > span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+footer .docLocation {
+  flex: 1;
+}
+footer > .docLocation + .grow {
+  display: none;
+}
+footer > span.row {
+  flex-shrink: 0;
+  max-width: 20%;
+}
+footer > span.row:last-child {
+  max-width: 32%;
+}
+.rail {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.rail > button {
+  flex-shrink: 0;
+}
+#root .pane .tools,
+#preview .bar {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  flex-shrink: 0;
+}
+#root .pane .tools > *,
+#preview .bar > * {
+  flex-shrink: 0;
+}
+@media (max-width: 1000px) {
+  header {
+    padding: 0 10px;
+  }
+  header .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  header .brand img {
+    width: 32px;
+    height: 32px;
+  }
+  header .divider {
+    display: none;
+  }
+  header .primary {
+    padding-inline: 10px;
+  }
+  .rail {
+    width: 46px;
+  }
+  #root main:not(.intro) {
+    position: relative;
+  }
+  #root aside {
+    position: absolute;
+    inset: 0 auto 0 46px;
+    width: min(285px, 65vw);
+    z-index: 6;
+    padding: 14px;
+    background: var(--side);
+    box-shadow: 12px 0 30px #05061855;
+  }
+  .navCurtain {
+    position: absolute;
+    inset: 0 0 0 46px;
+    z-index: 5;
+    background: #06061455;
+  }
+  .page.studio {
+    padding: 22px 20px;
+  }
+  .studio h1 {
+    font-size: 20px;
+  }
+  .studio .row > button:not(.item) {
+    white-space: nowrap;
+  }
+  .studio > .row {
+    flex-wrap: wrap;
+  }
+  .studio > .row #search {
+    flex: 1;
+  }
+  .studio > .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .studio .noteSides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pane .lower {
+    gap: 1px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    flex-shrink: 0;
+  }
+  .lower button {
+    flex-shrink: 0;
+  }
+  #editor .meta {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: thin;
+  }
+  #editor .meta > * {
+    flex-shrink: 0;
+  }
+  #editor .meta > .chip {
+    white-space: nowrap;
+    max-width: 48%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+  }
+  #preview .previewState {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: thin;
+    flex-shrink: 0;
+  }
+  #preview .previewState > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  #preview .idle {
+    overflow: auto;
+  }
+  #preview .idle .cover {
+    padding: 10px;
+    height: auto;
+  }
+  .studio .library:has(.assetPane) {
+    grid-template-columns: 1fr;
+  }
+  .assetDetails {
+    border-left: 0;
+    padding: 0;
+  }
+  .studio .noteGraph > div:first-child {
+    flex-wrap: wrap;
+  }
+  #root .setupHint {
+    flex-wrap: wrap;
+  }
+  #root #editor h1 {
+    font-size: 20px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  #editor .edit {
+    padding: 16px 14px 8px;
+  }
+  footer {
+    padding-inline: 9px;
+    gap: 8px;
+  }
+  footer > span:nth-child(2) {
+    display: none;
+  }
+  dialog {
+    max-width: 95vw;
+  }
+}
+@media (max-height: 620px) {
+  header {
+    height: 46px;
+  }
+  main:not(.intro) {
+    height: calc(100dvh - 75px);
+  }
+  .rail {
+    padding: 6px 0;
+    gap: 3px;
+  }
+  .rail > button {
+    height: 34px;
+  }
+  #preview .idle .cover {
+    margin: 6px auto;
+    padding: 14px;
+  }
+  #preview .idle h2 {
+    margin: 5px 0;
+    font-size: 17px;
+  }
+  #preview .idle p {
+    font-size: 12px;
+    line-height: 1.55;
+    margin: 6px 0;
+  }
+  #editor .edit .rule {
+    margin: 6px 0;
+  }
+  #root #editor h1 {
+    margin: 2px 0;
+  }
+  #editor .typingHint {
+    display: none;
+  }
+  #editor .tools,
+  .pane .row.lower {
+    padding: 2px;
+    min-height: 34px;
+  }
+  #editor .edit {
+    padding-block: 8px;
+  }
+  #editor h1 {
+    margin-block: 2px;
+  }
+  .tabs {
+    min-height: 34px;
+    height: 34px;
+  }
+  .studio.page {
+    padding-block: 12px;
+  }
+  .intro .connect {
+    padding: 14px 22px;
+  }
+  .intro .connect .welcome {
+    min-height: 60px;
+    height: auto;
+    padding: 12px;
+  }
+}

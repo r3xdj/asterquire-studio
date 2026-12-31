@@ -1,0 +1,136 @@
+.vdInspector .mi {
+  font-size: 13px;
+  min-width: 0;
+}
+.miHeading,
+.miLine,
+.miTitle,
+.miHeading strong,
+.miHeading span,
+.miRail,
+.miChoices {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.miHeading,
+.miTitle {
+  margin: 13px 0 8px;
+  justify-content: space-between;
+  font-weight: 650;
+}
+.miHeading strong {
+  gap: 6px;
+  font-size: 14px;
+}
+.miHeading span {
+  margin-left: auto;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--accent);
+}
+.miHeading span svg {
+  width: 13px;
+}
+.vdInspector .mi button {
+  padding: 7px 5px;
+  font-size: 12px;
+  gap: 5px;
+}
+.mi .miLine {
+  margin-bottom: 7px;
+}
+.miLine button {
+  background: var(--wash);
+  min-height: 32px;
+}
+.mi .miLine .miGroup {
+  flex: 1;
+  color: var(--accent);
+  background: var(--sel);
+  font-size: 13px;
+  font-weight: 600;
+}
+.mi small {
+  color: var(--mut);
+  font-weight: 400;
+}
+.miTitle {
+  border-top: 1px solid var(--vdLine);
+  padding-top: 12px;
+  letter-spacing: 0.04em;
+}
+.miTitle button {
+  color: var(--accent);
+}
+.mi .miName input {
+  margin-top: 4px;
+  width: 100%;
+  padding: 7px 8px;
+}
+.miRail {
+  border-radius: 9px;
+  background: var(--bg);
+  gap: 2px;
+  padding: 3px;
+  margin: 5px 0;
+}
+.mi .miRail button {
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 0;
+  min-width: 0;
+}
+.mi .miRail button:disabled {
+  opacity: 0.55;
+}
+.mi .miRail button svg {
+  width: 17px;
+  height: 17px;
+}
+.mi .miChoices button {
+  flex: 1;
+  padding: 7px 2px;
+  border: 1px solid var(--vdLine);
+  background: var(--wash);
+}
+.mi .miChoices {
+  margin-bottom: 6px;
+}
+.vdInspector .miField {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 58px 19px;
+  gap: 4px;
+  align-items: center;
+  margin: 6px 0;
+  line-height: 1.45;
+}
+.mi .miField input[type='number'] {
+  margin: 0;
+  background: var(--bg);
+  min-width: 0;
+  width: 100%;
+  padding: 5px;
+  border: 1px solid var(--vdLine);
+  border-radius: 6px;
+  font-size: 13px;
+  text-align: center;
+  appearance: textfield;
+  font-variant-numeric: tabular-nums;
+}
+.miField input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.mi .miMember {
+  width: 100%;
+  justify-content: space-between;
+}
+.miMember span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.miMember svg {
+  color: var(--mut);
+}

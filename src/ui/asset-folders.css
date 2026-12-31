@@ -1,0 +1,66 @@
+.assetFolders,
+.friendUpload {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.assetFolders select {
+  flex: 1;
+  min-width: 70px;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px;
+  background: var(--bg);
+  color: var(--text);
+  text-overflow: ellipsis;
+}
+.assetFolders.compactFolders {
+  margin: 0;
+  flex: 0 1 auto;
+  max-width: 182px;
+  gap: 2px;
+  flex-wrap: nowrap;
+}
+.assetFolders.compactFolders select {
+  width: 119px;
+  max-width: 140px;
+  font-size: 12px;
+}
+.assetFolders :is(select, button):hover,
+.friendUpload button:hover {
+  color: var(--accent);
+  background: var(--sel);
+}
+.assetFolders button,
+.friendUpload button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.friendUpload small {
+  color: var(--mut);
+}
+dialog.folderPrompt {
+  width: min(415px, 92vw);
+  overflow-wrap: anywhere;
+}
+dialog.folderPrompt section {
+  padding: 20px;
+}
+dialog.folderPrompt .row:last-child {
+  justify-content: flex-end;
+}
+dialog.folderPrompt input {
+  width: 100%;
+}
+dialog.folderPrompt h3 {
+  margin: 0;
+}
+dialog.folderPrompt [role='alert'] {
+  color: var(--accent);
+}

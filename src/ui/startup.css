@@ -1,0 +1,56 @@
+.setupPanel {
+  margin: 24px auto;
+  width: min(800px, 94vw);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--side);
+  padding: 20px 30px;
+}
+.setupBanner {
+  margin: -20px -30px 16px;
+  padding: 20px 30px 14px;
+  border-radius: 20px 20px 0 0;
+  color: white;
+  background:
+    linear-gradient(90deg, #111323b8, #23213d40),
+    url(../assets/twilight.svg) center/cover;
+}
+.setupBanner strong {
+  font:
+    600 20px Georgia,
+    serif;
+}
+.setupBanner h1 {
+  font-size: 22px;
+  margin: 14px 0 6px;
+}
+.setupRow {
+  display: grid;
+  align-items: baseline;
+  grid-template-columns: 22px 130px minmax(0, 1fr);
+  gap: 10px;
+  padding-block: 10px;
+  border-top: 1px solid var(--line);
+}
+.setupRow svg {
+  align-self: start;
+  margin-top: 3px;
+}
+.setupCommand {
+  padding-inline: 10px 0;
+  margin-block: 6px;
+  border-radius: 7px;
+  background: var(--bg);
+}
+.setupCommand code {
+  user-select: text;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.setupActions {
+  position: sticky;
+  bottom: 0;
+  background: var(--side);
+  padding-block: 14px;
+  border-top: 1px solid var(--line);
+}

@@ -1,0 +1,113 @@
+dialog[open]:has(.pageCanvas) {
+  width: min(1180px, 95vw);
+}
+.pageGrid {
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) minmax(300px, 1.2fr);
+  gap: 22px;
+  align-items: start;
+}
+.pageForm {
+  min-width: 0;
+}
+.pageCanvas {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  position: sticky;
+  top: 4px;
+}
+.pageCanvas small {
+  display: block;
+  font-size: 12px;
+  color: var(--mut);
+  line-height: 1.6;
+  margin: 8px 0;
+}
+.pcWindow {
+  margin: auto;
+  max-height: 57vh;
+  overflow: auto;
+  border-radius: 10px;
+  background: linear-gradient(175deg, var(--sel), var(--side) 140px);
+  scrollbar-width: thin;
+}
+.pcWindow[data-mobile='true'] {
+  max-width: 350px;
+}
+.pcInner {
+  margin: auto;
+  padding: 25px 0 18px;
+  overflow-wrap: anywhere;
+}
+.pcInner h3 {
+  margin: 2px 12px 10px;
+  font-size: 24px;
+}
+.pcRow {
+  display: flex;
+  align-items: center;
+  border: 1px solid transparent;
+}
+.pcRow[data-target='true'] {
+  border-color: var(--accent);
+  border-radius: 9px;
+}
+.pcRow > button:last-child {
+  opacity: 0.4;
+}
+.pcRow:hover > button:last-child {
+  opacity: 1;
+}
+.pcBlock {
+  flex: 1;
+  min-width: 0;
+  cursor: grab;
+  display: flex;
+  text-align: left;
+  justify-content: start;
+  height: auto;
+  line-height: 1.9;
+  white-space: pre-wrap;
+}
+.pcBlock > svg {
+  color: var(--mut);
+  flex: none;
+}
+.pcBlock span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.pcBlock[data-kind='heading'] span {
+  font-weight: 700;
+  font-size: 19px;
+}
+.pcBlock[data-kind='link'] span {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.pcBlock[data-kind='quote'] span {
+  border-left: 3px solid var(--accent);
+  padding-left: 13px;
+  background: var(--sel);
+}
+.pcBlock[data-kind='image'] span {
+  background: var(--sel);
+  text-align: center;
+  padding: 18px;
+  border-radius: 9px;
+}
+.pageCanvas button[aria-pressed='true'] {
+  background: var(--sel);
+  color: var(--accent);
+}
+@media (max-width: 790px) {
+  .pageGrid {
+    display: block;
+  }
+  .pageCanvas {
+    position: static;
+    margin-block: 14px;
+  }
+}

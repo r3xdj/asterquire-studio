@@ -1,0 +1,94 @@
+dialog.webPicture {
+  width: min(540px, 92vw);
+  padding: 0;
+  color: var(--text);
+  background: var(--side);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  max-height: 90vh;
+  overflow: auto;
+}
+.webPictureBody {
+  padding: 20px;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 14px;
+}
+.webPictureBody :is(header, footer, .webActions, .webLinks > div) {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.webPictureBody header strong {
+  flex: 1;
+  font-size: 16px;
+}
+.webPictureBody label {
+  display: grid;
+  gap: 6px;
+}
+.webPictureBody :is(input, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  font: inherit;
+  line-height: 1.55;
+}
+.webPictureBody textarea {
+  resize: vertical;
+  overflow-wrap: anywhere;
+}
+.webPictureBody small {
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--mut);
+  overflow-wrap: anywhere;
+}
+.webResolved {
+  max-height: 4em;
+  overflow: auto;
+}
+.webPictureBody footer {
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.webPictureBody [role='alert'] {
+  color: var(--danger, #ed8369);
+  overflow-wrap: anywhere;
+}
+.webPictureBody summary {
+  cursor: pointer;
+  padding-block: 5px;
+}
+.webActions button {
+  font-size: 13px;
+}
+.webPreview {
+  max-height: 195px;
+  max-width: 100%;
+  object-fit: contain;
+  justify-self: center;
+  border-radius: 8px;
+}
+.webLinks {
+  max-height: 160px;
+  overflow: auto;
+}
+.webLinks div button:first-child {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.webLinks small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

@@ -1,0 +1,375 @@
+dialog[open]:has(.visualDesigner) {
+  width: min(98vw, 1750px);
+  max-width: 98vw;
+  max-height: 97vh;
+}
+dialog:has(.visualDesigner) > section {
+  padding: 14px 18px 6px;
+}
+dialog:has(.visualDesigner) > section > .row:first-child h2 {
+  font-size: 16px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+dialog:has(.visualDesigner) > section > .row:first-child h2:after {
+  content: ' /  視覺化網站設計器';
+  color: var(--accent);
+  font-size: 15px;
+}
+.designRoom:has(.visualDesigner) :is(.designTop, .designTabs) {
+  display: none;
+}
+.designRoom:has(.visualDesigner) fieldset {
+  margin: 0;
+}
+.designRoom:has(.visualDesigner) .siteApply {
+  margin-top: 6px;
+}
+.visualDesigner {
+  --vdLine: color-mix(in srgb, var(--line) 75%, transparent);
+}
+.visualDesigner svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.visualDesigner button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 7px 9px;
+  white-space: normal;
+  line-height: 1.45;
+  border-radius: 7px;
+}
+.visualDesigner button:not(:disabled):hover {
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.visualDesigner button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--sel);
+  font-weight: 600;
+}
+.visualDesigner :is(p, small) {
+  font-size: 12px;
+  line-height: 1.68;
+  overflow-wrap: anywhere;
+}
+.vdHeader,
+.vdHeader nav,
+.vdDevices,
+.vdGroup,
+.vdTools,
+.vdAdd,
+.vdLayer,
+.vdCaption {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.vdHeader,
+.vdCaption {
+  justify-content: space-between;
+}
+.vdHeader {
+  padding: 7px 0 11px;
+}
+.vdHeader nav,
+.vdGroup {
+  background: var(--bg);
+  border-radius: 9px;
+  padding: 3px;
+}
+.vdHeader nav button {
+  padding: 7px 15px;
+}
+.vdWork {
+  display: grid;
+  grid-template-columns: clamp(215px, 18%, 265px) minmax(0, 1fr) clamp(235px, 21%, 315px);
+  height: clamp(350px, calc(96vh - 191px), 1000px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.vdWork > :is(.vdLayers, .vdInspector) {
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 0 14px 16px;
+  min-width: 0;
+  background: var(--side);
+  font-size: 14px;
+}
+.vdCaption {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.6;
+  letter-spacing: 0.04em;
+  margin: 16px 0 8px;
+}
+.vdCaption small {
+  font-weight: 450;
+}
+.vdLayer {
+  margin: 3px 0;
+  gap: 0;
+  border-radius: 7px;
+}
+.vdLayer:hover {
+  background: var(--wash);
+}
+.vdLayer button:first-child {
+  flex: 1;
+  justify-content: flex-start;
+  cursor: grab;
+  text-align: left;
+  min-height: 38px;
+}
+.vdLayer button:first-child span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.vdLayer button:first-child svg:first-child {
+  opacity: 0.55;
+  width: 13px;
+}
+.vdLayer button:nth-child(2) {
+  padding: 8px;
+  color: var(--mut);
+}
+.vdLayer.muted button:first-child {
+  opacity: 0.54;
+}
+.vdWork .drop {
+  box-shadow: 0 -2px 0 var(--accent);
+}
+.vdAdd {
+  margin-top: 7px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  padding: 2px;
+}
+.vdAdd button,
+.vdGroup button {
+  flex: auto;
+  font-size: 13px;
+  gap: 4px;
+  padding: 7px 2px;
+}
+.vdGroup button {
+  min-height: 32px;
+}
+.vdTools {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--vdLine);
+  margin-bottom: 15px;
+}
+.vdInspector label {
+  display: block;
+  margin: 10px 0;
+  font-size: 13px;
+}
+.vdInspector :is(input, textarea) {
+  box-sizing: border-box;
+}
+.vdInspector textarea {
+  font: inherit;
+  resize: vertical;
+  line-height: 1.65;
+}
+.vdInspector input[type='range'] {
+  padding: 0;
+  accent-color: var(--accent);
+}
+.vdInspector .vdColor {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  justify-content: space-between;
+  background: var(--bg);
+  padding: 4px 11px;
+  border-radius: 9px;
+}
+.vdInspector .vdColor input[type='color'] {
+  width: 43px;
+  padding: 1px;
+  height: 30px;
+  cursor: pointer;
+}
+.vdColor code {
+  font-size: 12px;
+}
+.vdCenter {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg);
+  border-inline: 1px solid var(--line);
+}
+.vdDevices {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--vdLine);
+}
+.vdDevices strong {
+  margin-right: auto;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mut);
+}
+.vdStage {
+  min-height: 0;
+  position: relative;
+  background: radial-gradient(var(--vdLine) 0.7px, transparent 0.85px) 0 0 / 14px 14px;
+}
+.vdLive {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.vdLive iframe {
+  position: absolute;
+  top: 0;
+  border: 0;
+  transform-origin: 0 0;
+  max-width: none;
+}
+.vdStatus {
+  display: block;
+  text-align: center;
+  padding: 6px 10px;
+  max-height: 68px;
+  overflow: auto;
+}
+.vdWork button.vdItem,
+.vdWork button.vdVariant {
+  display: flex;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  margin: 5px 0;
+  padding: 9px;
+  overflow-wrap: anywhere;
+}
+.vdItem small {
+  margin-left: auto;
+  flex: none;
+  color: var(--accent);
+}
+.vdItem i {
+  display: block;
+  width: 31px;
+  height: 21px;
+  border-radius: 6px;
+}
+.vdWork button.vdVariant {
+  border: 1px solid var(--line);
+  margin: 10px 0;
+}
+.vdWork button.vdVariant[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+.vdVariant small {
+  display: block;
+}
+.vdSketch {
+  display: grid;
+  gap: 3px;
+  width: 48px;
+  flex: none;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+}
+.vdSketch i {
+  height: 2px;
+  background: currentColor;
+  opacity: 0.45;
+}
+.vdSketch i:first-child {
+  width: 52%;
+  opacity: 1;
+  background: var(--accent);
+}
+.vdSketch.vd-reading {
+  padding-inline: 14px;
+}
+.vdSketch.vd-wide {
+  padding-inline: 3px;
+}
+.vdSketch.vd-notebook {
+  background: repeating-linear-gradient(transparent 0 4px, var(--line) 4px 5px);
+}
+@container (max-width:990px) {
+  .vdWork {
+    grid-template-columns: 185px minmax(0, 1fr) 214px;
+  }
+  .vdWork > :is(.vdLayers, .vdInspector) {
+    padding-inline: 9px;
+  }
+  .vdGroup svg {
+    display: none;
+  }
+  .vdAdd button {
+    font-size: 12px;
+  }
+  .vdHeader nav button {
+    padding-inline: 7px;
+  }
+}
+@container (max-width:735px) {
+  .vdWork {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    height: auto;
+    grid-template-rows: 395px minmax(280px, 43vh);
+  }
+  .vdCenter {
+    grid-column: 1/-1;
+    grid-row: 1;
+  }
+  .vdHeader {
+    flex-wrap: wrap;
+  }
+  .vdHeader nav {
+    order: 2;
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+.msHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 3px;
+  margin: 10px 0 4px;
+}
+.msHeader button {
+  font-size: 13px;
+  border: 1px solid var(--vdLine);
+}
+.msHeader small {
+  width: 100%;
+  opacity: 0.8;
+  margin: 4px 0;
+}
+.vdLayer .msBadge {
+  display: block;
+  color: var(--accent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+}
+.vdWork .vdLayer:has(.msBadge) button:first-child {
+  height: auto;
+  min-height: 44px;
+  text-align: left;
+}

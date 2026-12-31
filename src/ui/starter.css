@@ -1,0 +1,40 @@
+.siteStarter {
+  border-block: 1px solid var(--line);
+  margin-block: 16px;
+  padding-block: 12px;
+  overflow-wrap: anywhere;
+}
+.siteStarter summary {
+  cursor: pointer;
+  padding: 6px 0;
+  font-weight: 600;
+}
+.siteStarter label,
+.siteStarter output,
+.siteStarter code {
+  display: block;
+  margin-block: 6px;
+}
+.siteStarter input[type='text'] {
+  width: 100%;
+}
+.siteStarter code,
+.siteStarter output {
+  font-size: 13px;
+  user-select: text;
+  white-space: pre-wrap;
+  color: var(--mut);
+}
+.siteStarter output:not(:empty) {
+  padding: 10px;
+  background: var(--sel);
+  color: var(--text);
+  border-radius: 8px;
+}
+.siteStarter .row {
+  margin-top: 8px;
+}
+.siteStarter p {
+  font-size: 13px;
+  line-height: 1.6;
+}

@@ -1,0 +1,16 @@
+.categoryField .categoryInput {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 8px;
+}
+.categoryField .categoryInput > input {
+  margin: 0;
+}
+.categoryInput .catFilter > button:first-child {
+  height: 100%;
+  min-height: 40px;
+}
+.planEdit .categoryField {
+  margin: 10px 0;
+}

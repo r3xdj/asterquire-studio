@@ -1,0 +1,251 @@
+.guideBox[open] {
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(1120px, 94vw);
+  height: min(820px, 92vh);
+  max-width: 94vw;
+  max-height: 92vh;
+  overflow: hidden;
+  background: var(--side);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  color: var(--text);
+}
+.guideBox::backdrop {
+  background: #030615aa;
+}
+.guideHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.guideHead svg {
+  width: 17px;
+  height: 17px;
+  color: var(--accent);
+}
+.guideMain {
+  display: grid;
+  grid-template-columns: minmax(190px, 25%) 1fr;
+  flex: 1;
+  min-height: 0;
+}
+.guideNav {
+  min-height: 0;
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.guideNav input {
+  width: 100%;
+  min-width: 0;
+}
+.guideList {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.guideList button {
+  display: block;
+  width: 100%;
+  margin-bottom: 2px;
+  padding: 8px 10px;
+  text-align: left;
+  white-space: normal;
+  font-size: 13px;
+  line-height: 1.55;
+  height: auto;
+}
+.guideList .h3 {
+  padding-left: 18px;
+  color: var(--mut);
+}
+.guideList button[aria-current] {
+  background: var(--sel);
+  color: var(--accent);
+}
+.guideText {
+  width: auto;
+  max-width: none;
+  margin: 0;
+  font-family: inherit;
+  padding: 24px clamp(16px, 3vw, 52px) 48px;
+  overflow: auto;
+  min-width: 0;
+  border-left: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 15px;
+  line-height: 1.92;
+  user-select: text;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+.guideText h2 {
+  font-size: 24px;
+  margin: 0 0 14px;
+}
+.guideText p,
+.guideText li {
+  margin: 8px 0 16px;
+}
+.guideText a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.guideText code {
+  background: var(--side);
+  padding: 2px 5px;
+  color: var(--accent);
+  border-radius: 5px;
+  font-size: 13px;
+}
+.guideText pre {
+  padding: 12px;
+  background: var(--side);
+  white-space: pre-wrap;
+  border-radius: 8px;
+  max-height: none;
+  user-select: text;
+}
+.guideText img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  display: block;
+}
+.guideText blockquote {
+  margin: 12px 0;
+  padding-left: 18px;
+  border-left: 3px solid var(--accent);
+}
+.guideText table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  text-align: left;
+}
+.guideText td,
+.guideText th {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  vertical-align: top;
+}
+.guideText th {
+  background: var(--side);
+}
+.guideText ul,
+.guideText ol {
+  padding-left: 24px;
+}
+.guideText .guideNext {
+  margin-top: 25px;
+  color: var(--accent);
+  height: auto;
+  white-space: normal;
+}
+
+.guideList .h4 {
+  padding-left: 29px;
+  color: var(--mut);
+}
+.guideText .guideFigure {
+  display: grid;
+  justify-items: center;
+  width: fit-content;
+  max-width: 100%;
+  height: auto;
+  margin: 12px auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  cursor: zoom-in;
+  background: var(--side);
+}
+.guideFigure span {
+  font-size: 12px;
+  color: var(--accent);
+  padding: 7px;
+}
+.guideText .guideFigure img {
+  max-height: min(45vh, 440px);
+  object-fit: contain;
+  border: 0;
+}
+.guideViewer[open] {
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  inset: 0;
+  width: 95vw;
+  max-width: 95vw;
+  height: 94vh;
+  max-height: 94vh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--text);
+  background: var(--side);
+}
+.guideViewer::backdrop {
+  background: #050713df;
+}
+.guideViewer button {
+  flex-shrink: 0;
+}
+.guideCanvas {
+  display: flex;
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  background: var(--bg);
+}
+.guideCanvas img {
+  margin: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+.guideCanvas.original img {
+  flex: none;
+  max-width: none;
+  max-height: none;
+  cursor: zoom-out;
+}
+.guidePager {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.guidePager button {
+  padding: 6px;
+}
+.guidePager span {
+  font-size: 13px;
+  color: var(--mut);
+  font-variant-numeric: tabular-nums;
+}
+.guidePager button:disabled {
+  opacity: 0.32;
+}
+@media (max-width: 800px) {
+  .guideHead > .mut {
+    display: none;
+  }
+  .guideHead {
+    gap: 5px;
+  }
+}

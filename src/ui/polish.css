@@ -1,0 +1,430 @@
+.stageStack {
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.stageStack #stage {
+  min-height: 0;
+}
+.parkedTabs {
+  flex-shrink: 0;
+  background: var(--rail);
+  border-bottom: 1px solid var(--line);
+}
+.parkedTabs > small {
+  padding: 0 15px;
+  color: var(--mut);
+  white-space: nowrap;
+}
+button.pageBack {
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--mut);
+  padding: 8px;
+  align-self: center;
+}
+header .commandCenter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: clamp(155px, 24vw, 490px);
+  background: var(--side);
+  border: 1px solid var(--line);
+  color: var(--mut);
+  justify-content: center;
+}
+.commandCenter:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.sideSearch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  gap: 5px;
+  padding: 7px 0 10px;
+  background: var(--side);
+}
+.sideSearch :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  font-size: 13px;
+  padding: 7px;
+}
+#editor .clipStrip {
+  flex: none;
+  max-height: min(35vh, 400px);
+  overflow: auto;
+}
+#editor .clipStrip .binTools {
+  position: sticky;
+  top: 0;
+  background: var(--side);
+  z-index: 1;
+}
+dialog.clipRename {
+  padding: 22px 24px;
+  max-height: 85vh;
+  overflow: auto;
+}
+dialog.clipRename .assetReview {
+  margin: 14px 0 0;
+  padding: 12px 2px 2px;
+}
+.clipRename .assetReview input:not([type='checkbox']) {
+  max-width: 100%;
+}
+.lockChoice {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--hover);
+  border: 1px solid var(--line);
+}
+.studio .welcome .outline,
+.studio button.box,
+.studio .box button,
+.actionMenu button,
+button.item {
+  transition:
+    background-color 0.14s,
+    border-color 0.14s,
+    color 0.14s,
+    box-shadow 0.14s;
+}
+.studio button.box:hover {
+  background: color-mix(in srgb, var(--accent) 10%, var(--side));
+  border-color: var(--accent);
+  box-shadow: 0 4px 18px #0001;
+  color: var(--accent);
+}
+.studio .box button:hover,
+.actionMenu button:hover,
+button.item:hover {
+  background: var(--sel);
+  color: var(--accent);
+}
+@supports (appearance: base-select) {
+  select:not([multiple]):not([size]),
+  select:not([multiple]):not([size])::picker(select) {
+    appearance: base-select;
+  }
+  select:not([multiple]):not([size]) {
+    align-items: center;
+    gap: 0.55em;
+    min-width: 0;
+    max-width: 100%;
+  }
+  select::picker(select) {
+    background: var(--side);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 6px;
+    box-shadow: 0 12px 40px #0004;
+    max-height: min(52vh, 380px);
+    margin-block: 4px;
+    min-width: anchor-size(width);
+    width: max-content;
+    max-width: 85vw;
+  }
+  select::picker-icon {
+    color: var(--mut);
+    font-size: 0.78em;
+  }
+  select option {
+    padding: 8px 12px;
+    gap: 10px;
+    border-radius: 7px;
+    font: inherit;
+    cursor: pointer;
+    background: transparent;
+    color: var(--text);
+  }
+  select option:checked {
+    background: var(--sel);
+    color: var(--accent);
+  }
+  select option:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--accent) 17%, var(--side));
+    outline: none;
+  }
+  select option:disabled {
+    opacity: 0.45;
+  }
+  select option::checkmark {
+    color: var(--accent);
+  }
+}
+
+.events .eventRow {
+  display: block;
+}
+.events .eventRow > button {
+  width: 100%;
+}
+.tagCreate {
+  padding-bottom: 9px;
+}
+.tagCreate input {
+  min-width: 0;
+  width: 0;
+}
+.ordering [data-tag] {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.gitOperations {
+  gap: 8px;
+  align-items: start;
+}
+.gitOperations details {
+  display: block;
+  min-width: 0;
+  padding: 0;
+}
+.gitOperations details summary {
+  cursor: pointer;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  padding: 8px 14px;
+  background: var(--side);
+}
+.gitOperations details[open] summary {
+  background: var(--sel);
+  color: var(--accent);
+}
+.gitOperations details > div {
+  padding-block: 6px;
+}
+.gitChange .entry {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.gitChange .entry .grow {
+  flex: 1 1 12em;
+  overflow-wrap: anywhere;
+}
+.gitChange .entry button {
+  flex: none;
+}
+
+.stickyStudio .noteProof {
+  padding: 12px 16px;
+  margin: 10px 0;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 10px;
+  max-height: 32vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+}
+.noteProof > :first-child {
+  margin-top: 0;
+}
+.noteProof > :last-child {
+  margin-bottom: 0;
+}
+.noteProof :is(code, pre) {
+  background: var(--sel);
+  border-radius: 5px;
+  padding: 3px 6px;
+  white-space: pre-wrap;
+}
+.noteProof .noteLink {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.noteProof blockquote {
+  margin: 8px 0;
+  border-left: 3px solid var(--accent);
+  padding-left: 12px;
+  color: var(--mut);
+}
+.noteProof :is(th, td) {
+  border: 1px solid var(--line);
+  padding: 0.25em 0.55em;
+}
+.stickyStudio fieldset > .row {
+  flex-wrap: wrap;
+}
+.lockPaper {
+  width: min(460px, 90vw);
+  padding: 22px;
+}
+.lockPaper .lockedNoteForm {
+  display: grid;
+  gap: 14px;
+}
+.lockPaper :is(h2, p) {
+  margin: 0;
+}
+
+.clearHistoryTypes {
+  font-variant-numeric: tabular-nums;
+  min-width: 8.5em;
+}
+
+.stickyInkWrap {
+  position: relative;
+  margin-bottom: 8px;
+}
+.stickyStudio .stickyInkWrap #stickyBody,
+.stickyStudio .stickyInkWrap .noteInk {
+  display: block;
+  margin: 0;
+  border: 0;
+  padding: 6px 8px;
+  width: 100%;
+  font:
+    15px/1.7 'Segoe UI',
+    'Microsoft JhengHei UI',
+    sans-serif;
+  letter-spacing: normal;
+  tab-size: 4;
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: break-word;
+  scrollbar-gutter: stable;
+}
+.stickyInkWrap .noteInk {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  pointer-events: none;
+  color: var(--text);
+}
+.noteInk::-webkit-scrollbar {
+  visibility: hidden;
+}
+.stickyStudio .stickyInkWrap #stickyBody {
+  position: relative;
+  caret-color: var(--text);
+  color: transparent;
+  background: transparent;
+}
+.stickyInkWrap #stickyBody::selection {
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
+  color: transparent;
+}
+.stickyInkWrap .noteInk span {
+  color: var(--accent);
+}
+.stickyInkWrap .noteInk :is(.inkStrongEmphasis, [class*='Heading']) {
+  text-shadow: 0.45px 0 currentColor;
+}
+.stickyInkWrap .noteInk :is(.inkLink, .inkImage) {
+  color: var(--green);
+  text-decoration: underline;
+}
+.stickyInkWrap .noteInk :is(.inkInlineCode, .inkFencedCode) {
+  background: var(--sel);
+  color: var(--accent);
+}
+.stickyInkWrap .inkStrikethrough {
+  text-decoration: line-through;
+}
+.stickyInkWrap.composing .noteInk {
+  visibility: hidden;
+}
+.stickyStudio .stickyInkWrap.composing #stickyBody {
+  color: var(--text);
+}
+@media (forced-colors: active) {
+  .noteInk {
+    display: none !important;
+  }
+  .stickyStudio .stickyInkWrap #stickyBody {
+    color: CanvasText;
+  }
+}
+
+.studio .welcome .outline:hover,
+.studio .welcome .outline:focus-visible {
+  background: #393458;
+  border-color: #dbccff;
+}
+.studio .welcome .outline span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+header > button:is([title='選擇工作區'], [title^='本機演練']) span {
+  max-width: min(14vw, 220px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 780px) {
+  header .commandCenter {
+    font-size: 0;
+    gap: 0;
+    width: 36px;
+    height: 34px;
+    padding: 0;
+    flex: none;
+  }
+  header .commandCenter .key {
+    display: none;
+  }
+  header .commandCenter svg {
+    width: 17px;
+    height: 17px;
+  }
+}
+@media (max-height: 560px) {
+  #root #editor.pane .row.tools {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    min-height: 34px;
+    padding-block: 2px;
+    scrollbar-width: thin;
+  }
+  #root #editor .row.tools > * {
+    flex-shrink: 0;
+  }
+  #editor .clipStrip {
+    max-height: 24vh;
+  }
+  #root #editor .proseDraft h1 {
+    font-size: 18px;
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #editor .clipStrip .binTools {
+    position: static;
+  }
+}
+
+.gitScope {
+  display: grid;
+  gap: 0.5rem;
+  padding: 12px 14px;
+  background: var(--side);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.gitScope input[type='search'] {
+  min-width: 8rem;
+  width: auto;
+  flex: 1;
+  margin: 0;
+}
+.gitScope label.row {
+  margin: 0;
+  cursor: pointer;
+}
+.statePrefs .cloudScopes {
+  margin-block: 10px;
+}
+.statePrefs .cloudScopes button {
+  background: var(--sel);
+  color: var(--accent);
+}

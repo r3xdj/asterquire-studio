@@ -1,0 +1,410 @@
+{
+  "Asterquire Studio": [
+    "Asterquire Studio",
+    "Press Ctrl+F to search. Use arrow keys outside the search box to turn pages. Click an illustration to enlarge it."
+  ],
+  "準備工具": [
+    "Before you start",
+    "Install Git, GitHub CLI, Node.js 24 and npm. Set a global Git identity and sign in with gh. Startup checks must pass before opening a site."
+  ],
+  "Windows 安裝": [
+    "Windows x64",
+    "Install Git.Git and GitHub.cli via winget, then Node.js 24 with npm. Reopen the terminal. Use npm.cmd in PowerShell."
+  ],
+  "CachyOS 安裝": [
+    "CachyOS and Wayland",
+    "Install git, github-cli, Node 24 and npm. Start from your Wayland session. Use only one installation method per machine."
+  ],
+  "macOS 開發模式": [
+    "macOS development",
+    "Source-only evaluation pending hardware verification. Use a terminal and Node.js 24 matching your CPU architecture. Run npm ci --include=optional and npm start. See docs/MACOS.md for details."
+  ],
+  "開啟你的第一個工作區": [
+    "Your first workspace",
+    "Expand Create a site or update a theme. Choose a trusted, pinned local Theme checkout, parent folder and a new folder name. Select Example or Blank, then confirm the exact destination."
+  ],
+  "連接專案": [
+    "Connect a site",
+    "Select an existing project root and click Inspect. Grant write and script access only to a trusted site. A parent Git repository is insufficient."
+  ],
+  "內容定義的版本": [
+    "Theme compatibility",
+    "Studio checks the Theme version, format, capabilities and parsed schema. A mismatch blocks changes. Restore the exact core files before reconnecting."
+  ],
+  "引導模式": [
+    "Guided tour",
+    "Open the tour from the connection screen or compass. Follow the highlighted control. Escape dismisses the guide."
+  ],
+  "用全新副本練習": [
+    "Practice safely",
+    "Create a new example site for experiments. Keep experiments separate from your real project and remote."
+  ],
+  "先用獨立副本試寫": [
+    "Local rehearsal",
+    "For source builds, run npm run practice -- --name first \"../my-site\" once. Omit the site path on later runs to resume."
+  ],
+  "配對 Asterquire Cloud": [
+    "Pair Asterquire Cloud",
+    "Use the cloud icon. Review the private settings repository and selected sections before pairing."
+  ],
+  "離線與換機": [
+    "Offline work and device changes",
+    "Save locally. Sync pending settings once online. Commit and push Blog files separately."
+  ],
+  "便利貼與隨手記": [
+    "Sticky notes",
+    "Add a Markdown note. Choose its visibility and save the board."
+  ],
+  "一張便利貼一組密碼": [
+    "Individual note passwords",
+    "Set protection inside each note and preview it. Shared images stay public."
+  ],
+  "第一篇草稿": [
+    "Your first draft",
+    "Ctrl+N opens a new draft. Enter a title and category. Leave the URL blank to derive it from the title."
+  ],
+  "像剪輯一樣挑圖": [
+    "Media strip",
+    "Select article or site media. Drag to the caret or double-click to insert. Space previews an image."
+  ],
+  "用網址加入圖片和友站頭像": [
+    "Web images and avatars",
+    "Drop an HTTPS image to save a copy or link directly. Friend avatars can go in /img/friends/."
+  ],
+  "貼上 SVG 或 Base64": [
+    "Paste SVG or Base64",
+    "Open Web image and paste one SVG or data URL. Preview before saving or embedding."
+  ],
+  "常用設定在哪裡": [
+    "Where settings live",
+    "Use the globe for the Blog and the gear for Studio. Open Site content for About, projects and friends."
+  ],
+  "從存檔到上線": [
+    "From save to publish",
+    "Save, preview, publish locally and inspect the Git diff. Commit the article with its media. Push only when ready."
+  ],
+  "遇到問題先看這裡": [
+    "Troubleshooting",
+    "Check the workspace path, permissions, Node version and dependencies. Keep a copy of unsaved edits."
+  ],
+  "桌面工作流程": [
+    "Desktop workflow",
+    "Use the rail for tools and tabs for files. Ctrl+Shift+T reopens the last closed tab."
+  ],
+  "從草稿開始": [
+    "Starting a draft",
+    "Choose a template, category and URL. Enable draft preview to read the result."
+  ],
+  "寫作版面與進度": [
+    "Layout and progress",
+    "Ctrl+, opens layout preferences. Drag panel edges to resize. Ctrl+Shift+Enter toggles focus mode."
+  ],
+  "寫作與校對": [
+    "Writing and proofreading",
+    "Use / for tools and @ for links. Ctrl+F finds and Ctrl+H replaces. Review unmatched markers."
+  ],
+  "文庫編輯室": [
+    "Library editor",
+    "Create a book, choose its type and add sections. Leave unfinished books in draft status."
+  ],
+  "作品集限定與獨立發表": [
+    "Collection-only and standalone works",
+    "Review affected URLs before conversion. Collection-only works in a public book are public."
+  ],
+  "編排與試讀": [
+    "Arrange and preview",
+    "Drag works into reading order. Hide unfinished pieces and preview the book. Save the catalog."
+  ],
+  "先記下回靈感": [
+    "Plan a future chapter",
+    "Record an idea, title and progress in novel settings. Separate your notes from the public teaser."
+  ],
+  "小說和釘選": [
+    "Novels and pinning",
+    "Choose Fiction for novels. Pin an article from its context menu or article settings."
+  ],
+  "關於 Asterquire Studio": [
+    "About Asterquire Studio",
+    "Asterquire Studio is a desktop editor for Astro, built with Electron, React, TypeScript and CodeMirror. It does not call an AI service."
+  ],
+  "更新工作室": [
+    "Updating Studio",
+    "Save all tabs and back up the site and app data before upgrading. Check pre-releases and choose the right platform. A checksum alone does not verify the publisher."
+  ],
+  "升級與回退主題": [
+    "Updating the theme",
+    "Restart Studio, inspect your site, choose a trusted pinned Theme checkout and compare changes. Resolve conflicts first. Restore the previous backup before making more edits if necessary."
+  ],
+  "調整工作室大小": [
+    "Studio scaling",
+    "Set local zoom independently of Blog type size and preview width."
+  ],
+  "自訂工作空間": [
+    "Personalize your workspace",
+    "Right-click the rail to customize tools. Drag icons to reorder. Double-click the divider to reset sidebar width."
+  ],
+  "從文章庫接續工作": [
+    "Resume from Articles",
+    "Search by text or filter by status. Click to select and double-click to edit."
+  ],
+  "撰寫與修改": [
+    "Write and revise",
+    "Double-click a title to rename. Review URL changes separately. Ctrl+Z undoes and Ctrl+Y redoes."
+  ],
+  "管理分類與子分類": [
+    "Categories and subcategories",
+    "Expand or search the tree. Set names, home tabs and URLs separately."
+  ],
+  "選分類、模板與作品心得": [
+    "Categories, templates and reviews",
+    "Choose a category or add one. Fragments support special layouts and reviews with links."
+  ],
+  "發布、改名和退回草稿": [
+    "Publish, rename or return to drafts",
+    "Check the destination, date, URL and references. Publishing changes your local files."
+  ],
+  "上鎖草稿與發布確認": [
+    "Protected drafts and publication",
+    "Set a reader password on a draft. Publishing preserves protection. Keep the source private."
+  ],
+  "複製目前的文章": [
+    "Duplicate an article",
+    "Choose Duplicate as draft and review the title, URL and assets. Protected files offer local snapshots."
+  ],
+  "插入程式碼、定理、交換圖與 iframe": [
+    "Code, theorems, diagrams and frames",
+    "Type / for code, /container for a theorem or /iframe for separate light and dark URLs."
+  ],
+  "匯出單篇 PDF": [
+    "Article PDF export",
+    "Select sections and review layout. PDFs of protected articles are unencrypted. Store them privately."
+  ],
+  "管理圖片與封面": [
+    "Images and covers",
+    "Keep article images with the article and shared images under source/img. Drop artwork onto the cover field."
+  ],
+  "重新命名一張圖片": [
+    "Rename an image",
+    "Press F2, review detected references and confirm. Esc cancels."
+  ],
+  "調整配圖焦點與裁切": [
+    "Crop artwork",
+    "Choose the ratio and drag or use arrow keys. Apply a cropped copy to preserve the original."
+  ],
+  "HTML 網站包與相機權限": [
+    "HTML bundles and AR",
+    "Import a trusted HTML folder or ZIP. Verify the entry file. Enable the camera only if needed."
+  ],
+  "預覽網站與讀者測試": [
+    "Preview and reader testing",
+    "Ctrl+Shift+E toggles preview. Use full preview for search and reader view to check locks."
+  ],
+  "上鎖文章與跨裝置接續": [
+    "Protected content across devices",
+    "Keep source files and passwords private. Sync the required files before switching devices."
+  ],
+  "預覽副本與 Git": [
+    "Preview copies and Git",
+    "Preview may include unsaved edits in an isolated copy. Git only sees saved files."
+  ],
+  "章節、引用與星圖": [
+    "Headings, references and map",
+    "Use @ for article and section links. Review backlinks in the map."
+  ],
+  "定時自動儲存": [
+    "Scheduled autosave",
+    "Set scope and interval in Studio settings. Ctrl+S saves immediately."
+  ],
+  "儲存時遇到檔案占用": [
+    "File in use",
+    "Keep a copy. Close the program holding the file and retry after comparing with disk."
+  ],
+  "意外中斷後如何處理": [
+    "Crash recovery",
+    "Reopen the same workspace. Compare recovered buffers before saving them."
+  ],
+  "自動版本保留與清理": [
+    "History retention",
+    "Review space use and selected revisions. Keep important copies before cleanup."
+  ],
+  "重建文件索引與失敗復原": [
+    "Rebuild the index",
+    "Save current work, repair reported paths and rescan. Reopen the folder if permissions changed."
+  ],
+  "文章更新日期": [
+    "Article update dates",
+    "Studio records edits in the source when saving. Rebuilding does not reset the date."
+  ],
+  "在文章頁顯示時間": [
+    "Show dates in articles",
+    "Review the date integration diff. This also exposes update times on locked posts. Date and series display edits modify theme code. Back up and restore those core files before upgrading, then review and reapply your changes."
+  ],
+  "編排系列": [
+    "Organize a series",
+    "Choose a name and order. Expand the series to review published and reserved entries."
+  ],
+  "讓讀者看到接下來的篇目": [
+    "Announce future entries",
+    "Reserve a title and order. Readers see the planned entry without a broken link."
+  ],
+  "只檢查外部圖片和網址的回應": [
+    "External URLs and images",
+    "Review target domains first. A successful response alone does not establish file safety."
+  ],
+  "發布前檢查": [
+    "Preflight checks",
+    "Review visibility, images, links and the local build. External checks run separately."
+  ],
+  "寫作計畫": [
+    "Writing planner",
+    "Capture an idea. Drag cards in either direction and link them to articles."
+  ],
+  "批次整理與救援": [
+    "Bulk edits and recovery",
+    "Filter, select a small set and review the diff. History can restore the operation."
+  ],
+  "三方比對與版本副本": [
+    "Three-way comparison",
+    "Compare the base, local edits and disk version. Keep a copy before resolving conflicts."
+  ],
+  "個人範本與續寫": [
+    "Personal templates",
+    "Save a reusable structure. Remove private examples before sharing."
+  ],
+  "維護 About、個人經歷和網站資料": [
+    "About and site data",
+    "Open Site content. Review structured edits before writing Markdown or YAML."
+  ],
+  "頁面與全站選項": [
+    "Pages and global options",
+    "Open Website settings for language, navigation, tags and pagination."
+  ],
+  "保護原稿與檢查推送權限": [
+    "Private content and Git",
+    "Drafts, protected sources and password files are ignored by default in a new site. Back them up privately. Tracked history is unaffected by ignore rules. Read access cannot guarantee a push."
+  ],
+  "正式網址與服務": [
+    "Site origin and integrations",
+    "Set an absolute origin and a slash-delimited base path. Leave contributions and all three Giscus fields blank to disable them. Preview the JSON diff before saving."
+  ],
+  "提交前核對檔案": [
+    "Review before committing",
+    "Read the diff. Include media and exclude private material. Commit locally first."
+  ],
+  "查詢建置與部署": [
+    "Build and deployment status",
+    "Compare branch, commit and workflow status. A local build does not confirm deployment."
+  ],
+  "視覺化網站設計器": [
+    "Visual site designer",
+    "Use the globe to open the designer. Preview changes and review the diff before saving."
+  ],
+  "首頁圖層與文字卡": [
+    "Homepage layers and cards",
+    "Reorder layers or add text cards. Use Markdown and scoped CSS."
+  ],
+  "拖曳尺寸、定位與分欄": [
+    "Resize and split columns",
+    "Drag an edge to resize. Set spacing and column ratios in the inspector."
+  ],
+  "多選、群組與平均分布": [
+    "Select, group and distribute",
+    "Ctrl-click or Shift-drag to select. Group, align or distribute the selection."
+  ],
+  "對齊線與鍵盤操作": [
+    "Alignment and keyboard controls",
+    "Use guides while dragging. Ctrl+Z undoes and Ctrl+Y redoes. Escape cancels a drag."
+  ],
+  "手機獨立編排": [
+    "Independent phone layout",
+    "Adjust phone order and sizing separately from desktop. Text stays shared."
+  ],
+  "分類與單篇版型": [
+    "Category and article layouts",
+    "Choose a scope and inspect overrides. Remove an override to inherit defaults."
+  ],
+  "全站樣式與實景試讀": [
+    "Global styles and live preview",
+    "Compare light and dark versions of several pages. Open the local Astro preview for real content."
+  ],
+  "獨立頁面試排": [
+    "Standalone page layouts",
+    "Select an independent Astro page. Review text, images and links in the page canvas."
+  ],
+  "自訂 Blog 主題與發布方式": [
+    "Blog theme and publishing",
+    "Choose Website settings → Theme & features. Review page visibility and image output before publishing."
+  ],
+  "網站字型與 WOFF": [
+    "Web fonts and WOFF",
+    "Choose a supported family, enter a trusted font URL or import a licensed WOFF file. Studio uses local fonts."
+  ],
+  "新增與複製區塊模組": [
+    "Create or copy a module",
+    "Use the plus button or copy a block. Choose a unique directive, display name and default heading."
+  ],
+  "共用編號與標題樣板": [
+    "Shared numbering and headings",
+    "Set the numbering style and title template. Preview a sequence containing more than one module type."
+  ],
+  "安全更名與移除模組": [
+    "Rename or remove a module",
+    "Scan current uses before changing a directive. Review all affected documents before applying."
+  ],
+  "跨專案沿用外觀套組": [
+    "Reuse theme kits",
+    "Copy the kit JSON. At the destination select the style groups you want to import."
+  ],
+  "文章資訊與閱讀控制": [
+    "Article metadata and reading controls",
+    "Choose which dates, reading details and code tools to show. Check both desktop and mobile."
+  ],
+  "設定作者、文學筆名與訂閱": [
+    "Author, pen name and feeds",
+    "Set the public author and optional pen name. A blank pen name inherits the author. Review RSS and Atom settings."
+  ],
+  "設定 GitHub 貢獻圖": [
+    "GitHub contribution graph",
+    "Use a public SVG workflow and enter its raw URL prefix. Confirm that light and dark SVGs are accessible."
+  ],
+  "頁面與導覽列": [
+    "Pages and navigation",
+    "Disabling navigation hides a link. Disabling a page affects its output. Add external links in Extra navigation links."
+  ],
+  "首頁字卡與摘錄": [
+    "Homepage cards and excerpts",
+    "Select a source, starting line and length, or write a standalone card. Review the rotation order."
+  ],
+  "發布時壓縮圖片": [
+    "Compress images on publish",
+    "In Theme & features → Publish, enable compression. Choose Balanced for photos or Preserve detail for screenshots. Source files stay intact."
+  ],
+  "品牌、首頁與閱讀版面": [
+    "Brand, homepage and reading",
+    "Change the brand, shortcuts, sidebar and reading width. Preview both desktop and phone layouts."
+  ],
+  "用表單修改全站設定": [
+    "Website settings form",
+    "Open the globe. Set site language, tags, titles and page sizes. Review changes, apply to the buffer and save with Ctrl+S."
+  ],
+  "原始碼工作區": [
+    "Source files",
+    "Use Ctrl+P to locate a file. Review source changes and check the local site before committing."
+  ],
+  "本機設定備份與還原": [
+    "Back up and restore preferences",
+    "Export selected settings. Review differences before importing on a second device."
+  ],
+  "選用私人設定庫": [
+    "Private settings repository",
+    "Choose an independent private repository and only the settings groups you need. Blog files use their own Git repository."
+  ],
+  "在兩台電腦配對與處理離線編輯": [
+    "Pair devices and work offline",
+    "Pair each computer with the same repository. Review pending changes and resolve conflicts before switching."
+  ],
+  "快捷鍵": [
+    "Shortcuts",
+    "Ctrl+K opens commands. Ctrl+S saves. Ctrl+Shift+T reopens a tab. F2 renames and Esc cancels. See the original reference below for all shortcuts."
+  ]
+}

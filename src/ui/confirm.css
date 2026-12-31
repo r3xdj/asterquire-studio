@@ -1,0 +1,263 @@
+body dialog.studioConfirm {
+  --danger: #ffaaa9;
+  width: min(440px, 92vw);
+  padding: 0;
+  overflow: hidden;
+}
+body.light dialog.studioConfirm {
+  --danger: #ad3347;
+}
+.studioConfirm .questionBody {
+  display: flex;
+  flex-direction: column;
+  max-height: 85vh;
+  padding: 18px 22px 20px;
+  gap: 14px;
+}
+.studioConfirm .questionHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.studioConfirm .questionIcon {
+  display: flex;
+  color: var(--accent);
+}
+.studioConfirm .questionIcon svg {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+.studioConfirm .questionHead h2 {
+  font-size: 18px;
+  line-height: 1.45;
+  margin: 0;
+}
+.studioConfirm .questionClose {
+  margin-left: auto;
+  color: var(--mut);
+}
+.studioConfirm #decisionDetail {
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.studioConfirm p {
+  margin: 0;
+  line-height: 1.7;
+}
+.studioConfirm .questionSubject {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.questionSubject svg {
+  vertical-align: middle;
+  color: var(--accent);
+  margin-right: 6px;
+}
+.studioConfirm .questionSubject div + div {
+  color: var(--accent);
+}
+.studioConfirm.imageDecision {
+  width: min(528px, 94vw);
+}
+.studioConfirm .questionButtons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+.studioConfirm .questionButtons button {
+  padding: 7px 13px;
+}
+.studioConfirm .questionCancel {
+  border: 1px solid var(--line);
+}
+.studioConfirm .questionRescue {
+  color: var(--accent);
+  background: var(--sel);
+}
+.studioConfirm .questionRescue:hover {
+  background: var(--line);
+}
+.studioConfirm .questionAccept,
+.studioConfirm .questionSave {
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+}
+.studioConfirm.isRisk .questionAccept {
+  background: var(--danger);
+}
+.studioConfirm .saveChoice .questionAccept {
+  margin-right: auto;
+  color: var(--danger);
+  background: transparent;
+  font-weight: normal;
+}
+.studioConfirm .saveChoice .questionAccept:hover {
+  background: var(--hover);
+}
+.studioConfirm .questionAccept:hover {
+  filter: brightness(1.08);
+}
+.studioConfirm .questionButtons button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studioConfirm[open] {
+    animation: decisionIn 0.14s ease-out;
+  }
+  @keyframes decisionIn {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+}
+
+body dialog.studioConfirm.reviewDialog {
+  width: min(1050px, 94vw);
+}
+.reviewDialog #decisionDetail .remoteReview {
+  white-space: normal;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.remoteSummary,
+.remoteLog > div {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.remoteSummary {
+  flex-wrap: wrap;
+}
+.remoteSummary code {
+  margin-left: auto;
+  color: var(--mut);
+}
+.remoteLog {
+  max-height: 16vh;
+  overflow: auto;
+}
+.remoteLog summary {
+  color: var(--accent);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.remoteLog > div {
+  padding: 5px 0;
+}
+.remoteFiles {
+  display: grid;
+  grid-template-columns: minmax(240px, 34%) minmax(0, 1fr);
+  height: clamp(210px, 43vh, 500px);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.remotePaths {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+}
+.remoteFilter {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.remoteFilter input {
+  min-width: 0;
+  flex: 1;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+.remoteFilter small {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.remoteFilter input::placeholder {
+  color: var(--mut);
+}
+.remoteFiles:has(.remoteFilter) .remotePreview > strong {
+  min-height: 49px;
+  align-content: center;
+}
+.remoteList {
+  overflow: auto;
+  padding: 4px;
+}
+.remoteList button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  width: 100%;
+  white-space: normal;
+  text-align: left;
+  padding: 9px 8px;
+  font-size: 13px;
+}
+.remoteList [aria-pressed='true'] {
+  background: var(--sel);
+  color: var(--accent);
+}
+.remoteName small {
+  display: block;
+  font-size: 11px;
+  color: var(--mut);
+}
+.remoteList [data-status],
+.remoteStats {
+  font-size: 12px;
+  color: var(--mut);
+}
+.remoteStats {
+  display: flex;
+  gap: 5px;
+}
+.remoteList [data-status='A'],
+.remoteStats span:first-child {
+  color: var(--green);
+}
+.remoteList [data-status='D'],
+.remoteStats span:last-child {
+  color: var(--danger);
+}
+.remotePreview,
+.remotePreview .patchBox {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.remotePreview > strong,
+.remotePreview > p {
+  font-size: 13px;
+  padding: 10px 12px;
+}
+.remotePreview > strong {
+  max-height: 25%;
+  overflow: auto;
+}
+.remotePreview .patchBox {
+  margin: 0;
+  border-radius: 0;
+  border: none;
+  border-top: 1px solid var(--line);
+  flex: 1;
+}
+.remotePreview pre.colorPatch {
+  flex: 1;
+  min-height: 0;
+}
+.reviewDialog .questionAccept:disabled {
+  opacity: 0.5;
+}

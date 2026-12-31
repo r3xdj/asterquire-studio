@@ -1,0 +1,56 @@
+.profileBadges {
+  display: grid;
+  gap: 10px;
+  padding-block: 14px;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.profileBadges :is(h3, p) {
+  margin: 0;
+}
+.profileBadges .badgeIcon {
+  width: 22px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  overflow: hidden;
+}
+.profileBadges .badgeIcon :is(img, svg) {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+.profileBadges .badgeItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  max-width: 100%;
+}
+.profileBadges .badgeItem button {
+  padding: 5px;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.profileBadges .badgeEditor {
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+}
+.profileBadges .badgeOptions {
+  max-height: 160px;
+  overflow: auto;
+  align-content: flex-start;
+  padding: 4px;
+}
+.profileBadges input[type='color'] {
+  width: 44px;
+  padding: 2px;
+}
+.profileBadges .badgeEditor select {
+  width: 100%;
+}

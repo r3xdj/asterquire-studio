@@ -1,0 +1,492 @@
+.docJump,
+.docJump > div,
+.diffJump {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.docJump {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  justify-content: space-between;
+  padding: 9px 0;
+  background: var(--side);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 12px;
+}
+.docJump button {
+  padding: 6px 9px;
+  font-size: 13px;
+}
+dialog .docJump .submit {
+  width: auto;
+  margin: 0;
+  padding: 8px 12px;
+}
+dialog:has(.documentSettings) {
+  width: min(620px, 93vw);
+  scroll-padding-top: 65px;
+}
+.documentSettings .docJump > div button {
+  color: var(--accent);
+}
+.documentSettings .docJump > div button:focus-visible {
+  background: var(--sel);
+}
+@media (max-height: 520px) {
+  .docJump {
+    position: static;
+  }
+  dialog:has(.documentSettings) {
+    scroll-padding-top: 0;
+  }
+}
+.patchCount {
+  align-items: center;
+}
+.diffJump {
+  margin-left: auto;
+  color: var(--mut);
+}
+.diffJump button {
+  padding: 3px 5px;
+  color: var(--text);
+}
+.colorPatch > span[aria-current='true'] {
+  box-shadow: inset 3px 0 var(--accent);
+}
+.recentMenu {
+  position: fixed;
+  z-index: 1000;
+  min-width: 178px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--side);
+  box-shadow: 0 12px 40px #08081d38;
+}
+.recentMenu button,
+.sitePart {
+  width: 100%;
+  justify-content: flex-start;
+}
+.siteGroups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
+  gap: 14px;
+  margin-top: 20px;
+}
+.siteGroups .box {
+  margin: 0;
+  padding: 16px;
+}
+.siteGroups h3 {
+  margin: 2px 8px 10px;
+}
+.sitePart {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 2px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.studio .siteGroups .box .sitePart small {
+  max-width: 100%;
+  text-align: left;
+}
+.sitePart small,
+.fragmentHint span,
+.workChoices small,
+.batchEdit .mut {
+  color: var(--mut);
+}
+.layoutTabs,
+.categoryTargets,
+.fragmentHint {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.documentSettings .fictionPrefs .scenePick {
+  display: grid;
+  grid-template-columns: 1fr 140px;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 0;
+}
+.fictionPrefs .scenePick span {
+  overflow-wrap: anywhere;
+}
+.documentSettings .pinChoice {
+  margin: 10px 0 14px;
+  cursor: pointer;
+}
+.layoutTabs {
+  padding: 4px;
+  background: var(--bg);
+  border-radius: 10px;
+  margin: 12px 0;
+}
+.layoutTabs button {
+  flex: 1;
+  justify-content: center;
+}
+:is(.layoutTabs, .workChoices, .categoryTargets, .versionRail) button[aria-pressed='true'],
+.tools .quickPic,
+.batchEdit .selectedDoc {
+  background: var(--sel);
+  color: var(--accent);
+}
+.tools .quickPic {
+  white-space: nowrap;
+  flex: none;
+}
+.fragmentHint,
+.workChoices {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 8px 0;
+}
+.fragmentHint {
+  font-size: 13px;
+  border-left: 3px solid var(--accent);
+}
+.reviewKinds {
+  margin-block: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(118px, 100%), 1fr));
+  gap: 6px;
+}
+.reviewKinds button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+}
+.reviewKinds [aria-pressed='true'] {
+  border-color: var(--accent);
+}
+.reviewSample {
+  display: grid;
+  grid-template-columns: clamp(54px, 14%, 84px) minmax(0, 1fr);
+  gap: 14px;
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 10px;
+  align-items: center;
+  overflow-wrap: anywhere;
+  background: linear-gradient(115deg, var(--sel), transparent 96%);
+}
+.reviewSample button {
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background: var(--side);
+}
+.reviewSample button img {
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+  min-height: 0;
+}
+.reviewSample strong {
+  display: block;
+  margin-block: 2px 5px;
+  font-size: 17px;
+}
+.reviewSample span {
+  color: var(--accent);
+  font-size: 13px;
+  margin-right: 12px;
+}
+.workChoices .workLink {
+  display: grid;
+  grid-template-columns: minmax(76px, 1fr) minmax(110px, 2fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+.workChoices .workLink input {
+  min-width: 0;
+}
+.workChoices > input {
+  margin-top: 6px;
+}
+.workChoices label {
+  margin: 0;
+  cursor: pointer;
+}
+.workChoices .row {
+  flex-wrap: wrap;
+}
+.categoryTargets {
+  padding: 10px;
+  background: var(--side);
+  margin-block: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  max-height: 12em;
+  overflow: auto;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.categoryTargets button,
+.seriesDrag,
+[draggable='true'].entry {
+  cursor: grab;
+}
+.categoryTargets button {
+  background: var(--hover);
+  font-size: 13px;
+}
+.dropHere {
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+}
+.cm-editor .findOnly :is(br, [name='replace'], [name='replaceAll']) {
+  display: none !important;
+}
+.cm-editor .cm-panel.cm-search {
+  background: var(--side);
+  color: var(--text);
+  padding: 8px;
+  line-height: 2.3;
+}
+.cm-editor .cm-search .cm-button {
+  background: var(--sel);
+  color: var(--accent);
+  border: none;
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+.cm-editor .cm-panel.cm-search input {
+  color: var(--text);
+  background: var(--bg);
+}
+.cm-editor .cm-panel.cm-search label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.timelineGrid {
+  display: grid;
+  grid-template-columns: minmax(180px, 26%) minmax(0, 1fr);
+  gap: 22px;
+}
+.timelineGrid > .versionRail {
+  overflow: auto;
+  max-height: 65vh;
+  border-left: 1px solid var(--line);
+  padding: 0 0 8px 12px;
+}
+.timelineGrid > .versionRail button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  padding: 12px 10px;
+  margin-bottom: 6px;
+}
+.timelineGrid > .versionRail button:before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 22px;
+  background: var(--mut);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.timelineGrid > .versionRail button[aria-pressed='true']:before {
+  background: var(--accent);
+}
+.versionTimeline .snapshotView pre {
+  max-height: 52vh;
+}
+.patchBox {
+  min-width: 0;
+  margin-block: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background: var(--bg);
+}
+.patchCount {
+  display: flex;
+  gap: 14px;
+  font-size: 12px;
+  padding: 6px 12px;
+  color: var(--green);
+  border-bottom: 1px solid var(--line);
+}
+.patchCount b + b,
+.deletedFile,
+.colorPatch .removed {
+  color: #ffaaa8;
+}
+.light :is(.deletedFile, .patchCount b + b, .colorPatch .removed) {
+  color: #ad2636;
+}
+pre.diff.colorPatch {
+  margin: 0;
+  max-height: 52vh;
+  overflow: auto;
+  padding: 4px 0;
+  background: var(--bg);
+  text-align: left;
+  white-space: pre-wrap;
+  border: 0;
+  border-radius: 0;
+  tab-size: 4;
+}
+.colorPatch > span {
+  display: grid;
+  grid-template-columns: 4.5ch 4.5ch minmax(0, 1fr);
+  padding: 0 10px 0 4px;
+}
+.colorPatch > span:before,
+.colorPatch > span:after {
+  grid-row: 1;
+  color: var(--mut);
+  text-align: right;
+  padding-right: 8px;
+  user-select: none;
+  font-size: 12px;
+}
+.colorPatch > span:before {
+  content: attr(data-old);
+  grid-column: 1;
+}
+.colorPatch > span:after {
+  content: attr(data-new);
+  grid-column: 2;
+}
+.colorPatch > span > span {
+  grid-column: 3;
+  overflow-wrap: anywhere;
+  grid-row: 1;
+}
+.colorPatch .hunk {
+  background: var(--side);
+  color: var(--accent);
+}
+.colorPatch .added {
+  background: #42b6871a;
+}
+.colorPatch .removed {
+  background: #d454641a;
+}
+.gitFlag {
+  min-width: 3ch;
+  font-weight: 700;
+}
+.newFile {
+  color: var(--green);
+}
+.editedFile {
+  color: var(--accent);
+}
+.gitChange .gitPath {
+  justify-content: flex-start;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.gitPath[aria-expanded='true'] {
+  color: var(--accent);
+}
+@media (max-width: 900px) {
+  .timelineGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .timelineGrid > .versionRail {
+    max-height: 145px;
+  }
+}
+.navPrefs {
+  display: grid;
+  gap: 6px;
+  padding: 10px 10px 0;
+  background: var(--bg);
+  border-radius: 10px;
+  margin: 8px 0;
+}
+.navPrefs fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 105px), 1fr));
+  gap: 4px 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.navPrefs legend {
+  padding: 6px 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.navPrefs small {
+  grid-column: 1 / -1;
+  font-size: 12px;
+}
+.navPrefs label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 24px;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--text);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.navPrefs input {
+  scroll-margin-block-end: 64px;
+  flex: none;
+  margin: 0;
+}
+.navPrefsActions {
+  display: flex;
+  justify-content: space-between;
+  position: sticky;
+  bottom: -14px; /* Extend through the workspace sidebar’s bottom padding. */
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+.docActions {
+  display: flex;
+  opacity: 0;
+}
+.entry:hover .docActions,
+.entry:focus-within .docActions {
+  opacity: 1;
+}
+.docActions button {
+  padding: 6px;
+  color: var(--mut);
+}
+.docActions button:hover {
+  color: var(--accent);
+}
+@media (max-width: 1000px) {
+  .docActions {
+    opacity: 1;
+  }
+}

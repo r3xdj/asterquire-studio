@@ -1,0 +1,197 @@
+.bindery {
+  container-type: inline-size;
+}
+.bindActions {
+  flex-wrap: wrap;
+  margin: 14px 0;
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 3;
+  padding: 6px 0;
+}
+.bindActions span {
+  font-size: 13px;
+  color: var(--green);
+  overflow-wrap: anywhere;
+}
+.bindGrid {
+  margin: 0;
+  border: none;
+  display: grid;
+  grid-template-columns: minmax(145px, 20%) minmax(320px, 1fr) minmax(228px, 30%);
+  gap: 14px;
+  min-width: 0;
+  padding: 0;
+  align-items: start;
+}
+.bindGrid > *,
+.nextPlans fieldset {
+  min-width: 0;
+  background: var(--side);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 15px;
+  overflow-wrap: anywhere;
+}
+.bindGrid .row,
+.nextPlans .row {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.bindGrid button {
+  padding: 6px 9px;
+  white-space: normal;
+  line-height: 1.45;
+}
+.bindGrid small,
+.nextPlans small {
+  display: block;
+  color: var(--mut);
+  font-size: 12px;
+  margin: 3px 0;
+}
+.bindGrid label {
+  display: grid;
+  gap: 5px;
+  margin: 14px 0;
+}
+.bindGrid input,
+.bindGrid select,
+.bindGrid textarea,
+.nextPlans textarea,
+.nextPlans input {
+  min-width: 0;
+  width: 100%;
+  margin: 4px 0;
+  padding: 7px 8px;
+  resize: vertical;
+}
+.bindGrid input[type='color'] {
+  height: 38px;
+  padding: 2px;
+}
+.bindGrid .row .grow,
+.nextPlans .row input {
+  flex: 1 1 80px;
+  min-width: 0;
+}
+.bindGrid .bindSide {
+  position: sticky;
+  top: 68px;
+  max-height: calc(100vh - 225px);
+  overflow: auto;
+  padding: 11px;
+}
+.bindGrid .bookChooser > button {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  text-align: left;
+  width: 100%;
+  padding: 12px 6px;
+  margin-top: 4px;
+}
+.bookChooser i {
+  flex: none;
+  width: 8px;
+  box-shadow: inset 2px 0 #fff3;
+  border-radius: 2px;
+}
+.part {
+  margin: 12px 0;
+  border-radius: 9px;
+  padding: 8px;
+  border: 1px solid var(--line);
+}
+.part.selected {
+  border-color: var(--accent);
+}
+.workRow,
+.pool {
+  border-top: 1px solid var(--line);
+  padding: 9px 0;
+  cursor: grab;
+}
+.pool button {
+  padding: 4px;
+  font-size: 13px;
+}
+.pool button.grow {
+  display: block;
+  text-align: left;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.miniBook {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 0.72;
+  width: 145px;
+  margin: 22px auto;
+  box-shadow:
+    inset 6px 0 #0003,
+    inset 8px 0 #ffffff22,
+    0 5px #d1c5b6,
+    0 10px 25px #09091b45;
+  color: white;
+  border-radius: 2px 7px 7px 2px;
+  padding: 14px;
+  overflow: hidden;
+}
+.miniBook strong {
+  writing-mode: vertical-rl;
+  letter-spacing: 0.18em;
+  font-size: 20px;
+  max-height: 135px;
+}
+.miniBook small {
+  color: inherit;
+}
+.nextPlans {
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 8px;
+}
+.nextPlans fieldset {
+  margin: 12px 0;
+}
+.nextPlans summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+@container (max-width:790px) {
+  .bindGrid {
+    grid-template-columns: minmax(0, 1fr) minmax(205px, 35%);
+  }
+  .bindGrid .bookChooser {
+    grid-column: 1/-1;
+    position: static;
+    display: flex;
+    overflow: auto;
+    align-items: center;
+  }
+  .bookChooser > * {
+    flex-shrink: 0;
+  }
+  .bindGrid .bookChooser > button {
+    width: 160px;
+    margin: 0;
+  }
+}
+@container (max-width:560px) {
+  .bindGrid {
+    display: flex;
+    flex-direction: column;
+  }
+  .bindGrid > * {
+    width: 100%;
+  }
+  .bindGrid .bindSide {
+    position: static;
+  }
+  .bindActions {
+    position: static;
+  }
+}

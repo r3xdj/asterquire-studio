@@ -1,0 +1,323 @@
+.catFilter {
+  position: relative;
+}
+.catFilter > button:first-child {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  padding-inline: 11px;
+}
+.catFilter > button:first-child:hover,
+.catFilter > button[aria-expanded='true'] {
+  border-color: color-mix(in srgb, var(--accent) 65%, var(--line));
+}
+.catFilter > button[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.catFilter > button:first-child span {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.catFilter svg {
+  color: var(--mut);
+  width: 15px;
+  height: 15px;
+}
+.catFilter[data-chosen='true'] > button:first-child {
+  padding-right: 34px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--sel) 65%, var(--bg));
+}
+.catFilter[data-chosen='true'] > button:first-child svg:last-child {
+  display: none;
+}
+.articleLibrary .catFilter > button:nth-child(2) {
+  position: absolute;
+  right: 6px;
+  top: 7px;
+  width: 25px;
+  height: 26px;
+  padding: 0;
+}
+.catPopover {
+  position: fixed;
+  z-index: 2300;
+  width: min(326px, calc(100vw - 20px));
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  background: var(--side);
+  box-shadow:
+    0 14px 44px rgba(0, 0, 0, 0.24),
+    0 2px 7px rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font-size: 14px;
+  overflow: hidden;
+}
+body.light .catPopover {
+  box-shadow:
+    0 12px 34px #2419391c,
+    0 2px 8px #2419390d;
+}
+.catSearch {
+  display: flex;
+  align-items: center;
+  padding: 0 5px 0 11px;
+  border-radius: 9px;
+  gap: 9px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--mut);
+}
+.catSearch:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 58%, var(--line));
+}
+.catSearch input {
+  padding: 8px 0;
+  background: transparent;
+  color: var(--text);
+  border: none;
+  outline: none;
+}
+.catSearch input::placeholder {
+  color: var(--mut);
+}
+.catSearch button {
+  padding: 5px;
+}
+.catOptions {
+  margin-top: 6px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.catOption {
+  display: flex;
+  align-items: center;
+  min-height: 37px;
+  border-radius: 8px;
+  gap: 8px;
+  padding: 5px 10px 5px 0;
+  cursor: pointer;
+  user-select: none;
+  margin: 2px 0;
+  position: relative;
+}
+.catOption > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--mut);
+}
+.catOption[aria-expanded='true'] > svg {
+  color: var(--accent);
+}
+.catOption[data-empty='true'] {
+  color: var(--mut);
+}
+.catOptions[data-keyboard='false'] .catOption:hover,
+.catOptions[data-keyboard='true'] .catOption[data-current='true'] {
+  background: var(--hover);
+}
+.catOption[aria-selected='true'] {
+  background: var(--sel);
+  color: var(--accent);
+  font-weight: 600;
+}
+.catFilter > button:first-child .catSelection {
+  display: grid;
+  line-height: 1.18;
+  gap: 1px;
+}
+.catSelection small {
+  font-size: 11px;
+  color: var(--mut);
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.catFilter > button:first-child .catSelection span {
+  font-weight: 600;
+}
+.catOption[aria-selected='true'] > svg {
+  color: var(--accent);
+}
+.catOption button,
+.catInset,
+.catTwig {
+  flex: 0 0 23px;
+  height: 24px;
+  margin-right: -5px;
+}
+.catOption button {
+  padding: 0;
+  color: var(--mut);
+}
+.catOption button:hover {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.catOption button svg {
+  width: 15px;
+  height: 15px;
+}
+.catOption[aria-expanded='true'] button svg {
+  transform: rotate(90deg);
+}
+.catTwig {
+  position: relative;
+}
+.catTwig:before {
+  content: '';
+  position: absolute;
+  left: 1px;
+  top: -9px;
+  width: 13px;
+  height: 21px;
+  border: solid var(--line);
+  border-width: 0 0 1px 1px;
+  border-radius: 0 0 0 6px;
+}
+.catName {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.45;
+}
+.catName,
+.catName small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.catName small {
+  display: block;
+  color: var(--mut);
+  font-weight: 400;
+}
+.catCount {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mut);
+  padding: 0 6px;
+  min-width: 25px;
+  border-radius: 8px;
+  text-align: center;
+  background: var(--hover);
+}
+.catOption[aria-selected='true'] .catCount {
+  color: inherit;
+}
+.catPopover p {
+  text-align: center;
+  color: var(--mut);
+  margin: 16px 0 20px;
+  font-size: 13px;
+}
+
+.catPopover[popover] {
+  inset: auto;
+  margin: 0;
+  color: var(--text);
+  height: auto;
+}
+.catFilter {
+  min-width: 0;
+}
+.catFilter > button:first-child {
+  min-height: 38px;
+}
+.catPopover .catSearch input,
+.catInline .catSearch input {
+  outline: none;
+  border: none;
+  box-shadow: none;
+  margin: 0;
+  padding: 8px 0;
+}
+.catPopover .catSearch button,
+.catInline .catSearch button {
+  padding: 4px;
+  margin: 0;
+  min-height: 0;
+}
+.catOption > svg:first-of-type {
+  color: var(--tone, var(--accent));
+}
+.catOption[aria-selected='true'] {
+  background: var(--sel) !important;
+  color: var(--accent);
+}
+.catOption[data-empty='true']:not(:hover) > svg {
+  opacity: 0.65;
+}
+.catInline {
+  display: flex;
+  flex-direction: column;
+  margin-top: 10px;
+  min-height: 0;
+}
+.vdWork > .vdLayers:has(.catInline) {
+  display: flex;
+  flex-direction: column;
+}
+.vdLayers .catInline .catOptions {
+  min-height: 90px;
+}
+.catInline .catOption {
+  font-size: 13px;
+  gap: 5px;
+  padding-right: 4px;
+}
+.catInline .catName {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.catInline .catCount {
+  background: none;
+  min-width: 17px;
+  padding: 0 2px;
+  font-size: 11px;
+}
+.catInline .catOption > button,
+.catPopover .catOption > button {
+  width: 23px;
+  min-height: 0;
+  padding: 0;
+  margin: 0 -5px 0 0;
+}
+.catInline .catSearch {
+  gap: 6px;
+  padding-left: 8px;
+}
+.catBadge {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: none;
+}
+.typeCategoryTarget {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px;
+  min-width: 0;
+}
+.typeCategoryTarget .catFilter > button:first-child,
+.fontTargetRow .catFilter > button:first-child {
+  padding: 6px 8px;
+}
+.fontTargetRow > select {
+  flex: 0 1 145px;
+}
+.fontTargetRow {
+  flex-wrap: wrap;
+}
+.fontTargetRow input.grow {
+  width: auto;
+  flex: 1 1 115px;
+}

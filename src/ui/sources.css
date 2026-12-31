@@ -1,0 +1,83 @@
+.srcGrid {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.86fr) minmax(345px, 1.3fr);
+  gap: 18px;
+  align-items: start;
+}
+.srcGrid .box {
+  display: block;
+  margin: 0 0 16px;
+  min-width: 0;
+}
+.srcGrid input {
+  margin: 12px 0;
+  width: 100%;
+}
+.srcTree .srcTree {
+  margin-left: 12px;
+  padding-left: 3px;
+  border-left: 1px solid var(--line);
+}
+.srcGrid .srcTree button,
+.srcGrid button.srcRecent,
+.srcGrid .srcResults button {
+  display: flex;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 7px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  width: 100%;
+  font-size: 13px;
+}
+.srcTree button[aria-expanded='true'] svg:first-child {
+  transform: rotate(90deg);
+}
+.srcTree svg,
+.srcResults small,
+.srcTree b {
+  color: var(--accent);
+}
+.srcTree svg {
+  flex-shrink: 0;
+}
+.srcTree small {
+  margin-left: auto;
+}
+.srcResults,
+.srcGrid .box > .srcTree {
+  max-height: 49vh;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.srcGrid .box > .srcTree {
+  max-height: calc(100vh - 267px);
+}
+.srcGrid .srcResults button {
+  align-items: flex-start;
+  flex-direction: column;
+  border-bottom: 1px solid var(--line);
+  padding: 11px 6px;
+  line-height: 1.6;
+}
+.srcResults code {
+  white-space: pre-wrap;
+}
+.srcResults b {
+  margin-right: 8px;
+}
+.srcResults b[data-level='1'] {
+  color: light-dark(#b6253f, #ffa3ab);
+}
+.srcResults b[data-level='2'] {
+  color: light-dark(#955d03, #ffcf74);
+}
+.srcGrid small {
+  color: var(--mut);
+}
+@media (max-width: 1100px) {
+  .srcGrid {
+    grid-template-columns: minmax(230px, 0.8fr) minmax(295px, 1fr);
+    gap: 10px;
+  }
+}

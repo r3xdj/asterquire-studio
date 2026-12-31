@@ -1,0 +1,71 @@
+.themeKit svg {
+  width: 16px;
+  height: 16px;
+}
+.themeKit .kitCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.themeKit .kitCards button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 6px 10px;
+  text-align: left;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.themeKit .kitCards button[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+.themeKit .kitSamples {
+  grid-column: 1/-1;
+  display: flex;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.themeKit .kitSamples span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 7px;
+  padding: 12px 0;
+}
+.themeKit .kitSamples i {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+}
+.themeKit .kitScope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  margin: 16px 0;
+}
+.themeKit .kitScope label {
+  font-size: 14px;
+}
+.themeKit .kitActions {
+  margin-top: 12px;
+}
+.themeKit .kitImport {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+.themeKit .kitImport textarea {
+  line-height: 1.5;
+  resize: vertical;
+}
+.themeKit .kitImport textarea[readonly] {
+  grid-column: 1/-1;
+}
+.themeKit [role='status'] {
+  display: block;
+  margin-top: 8px;
+}

@@ -1,0 +1,82 @@
+.categoryRoom {
+  display: grid;
+  grid-template-columns: minmax(235px, 2fr) minmax(305px, 3fr);
+  align-items: start;
+  gap: 18px;
+  margin-top: 16px;
+}
+.categoryRoom .box {
+  min-width: 0;
+  margin: 0;
+}
+.branchTree {
+  overflow: auto;
+  max-height: calc(100vh - 210px);
+  position: sticky;
+  top: 10px;
+}
+.categoryRoom .branchRow {
+  margin: 3px 0;
+  gap: 4px;
+}
+.categoryRoom .branchRow .grow {
+  justify-content: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.categoryRoom .branchRow > small {
+  margin-right: 8px;
+}
+.categoryRoom .branchRow > button:first-child {
+  width: 26px;
+  flex: none;
+}
+.branchRow.picked {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-radius: 7px;
+}
+.branchRow button {
+  background: none;
+  border: none;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.branchEdit > label {
+  display: grid;
+  gap: 5px;
+  margin: 14px 0;
+}
+.branchEdit .item {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+}
+@media (max-width: 980px) {
+  .categoryRoom {
+    grid-template-columns: 1fr;
+  }
+  .branchTree {
+    position: static;
+    max-height: 230px;
+  }
+}
+
+.branchRow[draggable='true'] {
+  cursor: grab;
+  border-radius: 8px;
+}
+.branchRow[draggable='true']:hover,
+.branchRow:focus-within {
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+}
+.branchRow[data-drop='inside'] {
+  outline: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.branchRow[data-drop='before'] {
+  box-shadow: 0 -3px var(--accent);
+}
+.branchRow[data-drop='after'] {
+  box-shadow: 0 3px var(--accent);
+}

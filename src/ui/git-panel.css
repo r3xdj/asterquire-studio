@@ -1,0 +1,92 @@
+.gitBar.box {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.gitBar .gitTarget {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gitAccess {
+  overflow-wrap: anywhere;
+  padding-block: 4px;
+}
+.gitAccess summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+.gitAccess dl > div {
+  display: grid;
+  grid-template-columns: 9em minmax(0, 1fr);
+  border-top: 1px solid var(--line);
+  padding-block: 5px;
+  user-select: text;
+}
+.gitAccess dd {
+  margin: 0;
+}
+.gitAccess dt {
+  color: var(--mut);
+}
+.gitBar .gitCounts {
+  align-self: center;
+  font-variant-numeric: tabular-nums;
+}
+.gitBar .gitOperations details {
+  max-width: 100%;
+}
+.gitBar .gitOperations summary {
+  width: fit-content;
+}
+.gitBar .gitOperations summary:hover {
+  color: var(--accent);
+}
+.gitScope .gitHidden {
+  margin-block: 8px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: var(--sel);
+  border-inline-start: 3px solid var(--accent);
+}
+.gitScope .gitHidden .grow {
+  flex: 1 1 16rem;
+}
+.gitCommitDock {
+  background: var(--bg);
+  padding-block: 10px;
+  border-top: 1px solid var(--line);
+}
+.gitCommitDock small {
+  display: block;
+  margin-top: 6px;
+}
+@media (min-height: 590px) {
+  .gitCommitDock {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+  }
+}
+.gitIssue {
+  background: var(--sel);
+  padding: 8px 12px;
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.gitOutgoing summary {
+  cursor: pointer;
+  color: var(--accent);
+  width: fit-content;
+}
+.gitOutgoing > div {
+  display: flex;
+  gap: 12px;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.gitOutgoing code {
+  color: var(--mut);
+}

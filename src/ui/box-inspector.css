@@ -1,0 +1,179 @@
+.bxPanel {
+  margin: 8px 0 14px;
+  border-block: 1px solid var(--vdLine);
+  padding: 6px 0 10px;
+  font-size: 13px;
+}
+.bxRow,
+.bxAlign,
+.bxHint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+}
+.bxRow {
+  min-height: 32px;
+  margin-bottom: 4px;
+}
+.bxGrid,
+.bxSplit {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.vdInspector .bxField {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1px;
+  border-radius: 7px;
+  padding: 4px;
+  background: var(--wash);
+  border: 1px solid var(--vdLine);
+  font-size: 12px;
+}
+.bxField:focus-within {
+  outline: 1px solid var(--accent);
+}
+.bxField small {
+  opacity: 0.72;
+}
+.vdInspector .bxField input[type='number'] {
+  margin: 0;
+  padding: 3px 1px;
+  min-width: 0;
+  width: 100%;
+  text-align: center;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 12px;
+  appearance: textfield;
+  box-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+.bxField input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.visualDesigner .bxAlign button {
+  flex: 1;
+  border: 1px solid var(--vdLine);
+  padding: 6px 3px;
+}
+.bxHint {
+  margin: 10px 0;
+  font-size: 12px;
+  opacity: 0.78;
+  gap: 7px;
+}
+.bxJoin {
+  width: 100%;
+  margin-top: 6px;
+  background: var(--wash);
+}
+.bxSplit {
+  gap: 4px;
+  text-align: center;
+}
+.bxSplit span {
+  border-radius: 5px;
+  background: var(--sel);
+  padding: 5px;
+  color: var(--accent);
+}
+.bxSplit input {
+  grid-column: 1/-1;
+}
+.bxNotice {
+  background: var(--wash);
+  border-radius: 8px;
+  padding: 8px 9px;
+  margin-top: 12px;
+  line-height: 1.6;
+  font-size: 12px;
+}
+.bxNotice button {
+  color: var(--accent);
+}
+.vdLayer .bxDot {
+  font-size: 10px;
+  color: var(--accent);
+  flex: none;
+}
+
+.bxMerge {
+  margin-top: 8px;
+  padding: 7px 2px;
+  color: var(--accent);
+}
+.bxMerge summary {
+  cursor: pointer;
+}
+.bxMerge p {
+  color: var(--ink);
+}
+
+.bxProportions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.visualDesigner .bxProportions button {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  padding: 6px 2px;
+  border: 1px solid var(--vdLine);
+  color: var(--mut);
+}
+.bxProportions i {
+  display: block;
+  border-radius: 2px;
+}
+.bxProportions button > i {
+  width: 36px;
+  height: 10px;
+  margin: auto;
+  background: var(--wash);
+  outline: 1px solid var(--vdLine);
+}
+.bxProportions i i {
+  height: 100%;
+  background: currentColor;
+  margin: auto;
+}
+.visualDesigner .bxProportions button:is(:hover, [aria-pressed='true']),
+.visualDesigner .bxAlign button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--sel);
+  border-color: color-mix(in srgb, var(--accent) 52%, transparent);
+}
+.bxPanel .bxWidth {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.bxWidth span {
+  min-width: 4ch;
+}
+.bxWidth input {
+  flex: 1;
+  min-width: 0;
+}
+.bxSizing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--mut);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  margin-top: 5px;
+}
+.visualDesigner .bxSizing button {
+  color: var(--accent);
+  font-size: 12px;
+  padding: 3px;
+}

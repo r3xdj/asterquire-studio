@@ -1,0 +1,256 @@
+footer [data-tour-launch] {
+  height: 24px;
+  padding: 1px 4px;
+  gap: 4px;
+}
+.tourPanel,
+.tourStartCard {
+  --tint: color-mix(in srgb, var(--accent) 11%, var(--side));
+  color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--accent) 44%, var(--line));
+  background: radial-gradient(ellipse at top left, var(--tint), transparent 70%), var(--side);
+  border-radius: 17px;
+  padding: 15px 17px;
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: left;
+}
+.tourPanel {
+  position: fixed;
+  inset: auto 18px 42px auto;
+  width: min(366px, 95vw);
+  max-height: calc(100dvh - 82px);
+  overflow: auto;
+  z-index: 90;
+  box-shadow: 0 16px 58px #0404154d;
+  margin: 0;
+  scrollbar-width: thin;
+  transition:
+    padding 0.23s ease,
+    border-radius 0.23s ease;
+}
+.tourPanel .tourSlide {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 0.25s cubic-bezier(0.22, 0.7, 0.25, 1),
+    opacity 0.2s;
+}
+.tourSlide .tourInner {
+  min-height: 0;
+  overflow: hidden;
+}
+.tourPanel.folded .tourSlide {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+.tourPanel.tourIndex {
+  width: min(413px, 95vw);
+}
+.tourPanel.port {
+  right: auto;
+  left: 18px;
+}
+.tourPanel.folded {
+  padding: 8px 10px;
+  border-radius: 14px;
+}
+.tourPanel .tourBottom {
+  transition:
+    margin-top 0.2s ease,
+    padding-top 0.2s ease,
+    border-color 0.2s ease;
+}
+.tourPanel.folded .tourBottom {
+  border-color: transparent;
+  padding-top: 0;
+  margin-top: 0;
+}
+.tourPanel .tourOpen {
+  min-width: 0;
+  display: inline-flex;
+  color: var(--accent);
+  padding-inline: 5px;
+  font-size: 13px;
+}
+.tourPanel .tourOpen span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tourPanel .tourBottom button:not(.tourOpen) {
+  flex: none;
+}
+.tourPanel .tourTop strong {
+  white-space: nowrap;
+}
+.tourPanel .tourTop button:focus-visible {
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tourPanel,
+  .tourPanel .tourSlide,
+  .tourPanel .tourBottom {
+    transition: none;
+  }
+}
+.tourPanel h3 {
+  font-size: 20px;
+  margin: 10px 0 4px;
+  color: var(--text);
+  letter-spacing: 0.025em;
+}
+.tourPanel p,
+.tourStartCard p {
+  margin: 5px 0 12px;
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.75;
+}
+.tourTop,
+.tourBottom,
+.tourActions,
+.tourTrack,
+.tourContinue {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.tourTop {
+  color: var(--accent);
+}
+.tourTop > strong,
+.tourTop > b {
+  flex: 1;
+  margin-left: 4px;
+}
+.tourTop button {
+  color: var(--mut);
+  padding: 6px;
+}
+.tourTop button:hover {
+  color: var(--text);
+}
+.tourPanel small,
+.tourPaths small {
+  color: var(--mut);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.tourPaths {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin: 10px 0;
+}
+.tourPaths button,
+.tourContinue,
+.tourActions button {
+  justify-content: flex-start;
+  padding: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 10px;
+  font-size: 14px;
+  gap: 6px;
+}
+.tourPaths button:hover,
+.tourActions button:hover,
+.tourContinue:hover {
+  background: var(--sel);
+  border-color: var(--accent);
+}
+.tourPaths button strong {
+  flex: 1;
+  text-align: left;
+  font-weight: 500;
+}
+.tourPaths svg,
+.tourActions svg {
+  color: var(--accent);
+}
+.tourPaths small svg {
+  color: var(--green);
+}
+.tourContinue {
+  width: 100%;
+  color: var(--accent);
+  background: var(--sel);
+  justify-content: space-between;
+}
+.tourBottom {
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  margin-top: 14px;
+}
+.tourTrack {
+  margin: 6px 0 8px;
+  gap: 3px;
+}
+.tourTrack button {
+  padding: 7px 0;
+  flex: 1;
+}
+.tourTrack button:before {
+  content: '';
+  width: 100%;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--line);
+}
+.tourTrack button.read:before {
+  background: var(--green);
+}
+.tourTrack button[aria-current]:before,
+.tourTrack button:hover:before {
+  background: var(--accent);
+}
+.tourStartCard {
+  margin: 16px 0 8px;
+}
+.tourStartCard button {
+  color: var(--accent);
+}
+[data-tour-active] {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 17%, transparent) !important;
+  scroll-margin: 12px;
+}
+@media (max-width: 860px) {
+  .guideHead > .mut {
+    display: none;
+  }
+  .guideHead {
+    gap: 4px;
+    padding-inline: 7px;
+  }
+}
+
+.tourPanel .tourFind {
+  width: 100%;
+  height: 35px;
+  box-sizing: border-box;
+  margin: 0 0 9px;
+  font-size: 13px;
+}
+.tourHits {
+  max-height: 290px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.tourHits button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.tourHits button small {
+  color: var(--mut);
+  flex: none;
+}

@@ -1,0 +1,348 @@
+.designRoom {
+  --wash: color-mix(in srgb, var(--accent) 8%, var(--side));
+  container-type: inline-size;
+}
+dialog[open]:has(.designRoom) {
+  width: min(94vw, 905px);
+}
+.designRoom h3 {
+  letter-spacing: 0.03em;
+}
+.designRoom p,
+.designRoom small {
+  color: var(--mut);
+  line-height: 1.65;
+}
+.designRoom .row {
+  flex-wrap: wrap;
+}
+.designRoom :is(input:not([type='checkbox']), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  margin: 5px 0;
+}
+.designRoom .row input,
+.designRoom .row select {
+  width: auto;
+  min-width: 100px;
+}
+.designRoom :is(button, select, input) {
+  font-size: 14px;
+}
+.designRoom label:has(input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  margin: 0;
+}
+.designRoom .siteApply {
+  z-index: 3;
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+}
+.designTabs,
+.menuSample {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 13px 0;
+  background: var(--bg);
+  padding: 5px;
+  border-radius: 10px;
+}
+.designTabs {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+.designTabs button {
+  flex: 1 1 auto;
+  justify-content: center;
+  padding: 9px 5px;
+}
+.designTabs button svg,
+.pageLine svg,
+.designPane button svg {
+  width: 16px;
+  height: 16px;
+}
+.designRoom button[aria-pressed='true'] {
+  background: var(--sel);
+  color: var(--accent);
+}
+.designRoom .paperChips {
+  margin: 9px 0;
+  gap: 5px;
+  display: flex;
+  flex-wrap: wrap;
+}
+.designRoom .paperChips button {
+  border: 1px solid var(--line);
+  padding: 5px 10px;
+}
+.designPane {
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: linear-gradient(145deg, var(--wash), transparent 50%);
+}
+.designDemo,
+.fontSample {
+  padding: 14px;
+  border-radius: 10px;
+  margin: 14px 0 8px;
+}
+.fontSample {
+  background: var(--bg);
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+  color: var(--accent);
+}
+.fontSample small {
+  display: block;
+  color: var(--text);
+}
+.fontSelect {
+  margin: 8px 0;
+}
+.fontSelect .family__control,
+.fontSelect .family__menu {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+  padding: 6px 10px;
+}
+.fontSelect .family__menu {
+  z-index: 5;
+  box-shadow: 0 12px 26px #0003;
+}
+.fontSelect .family__option {
+  padding: 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.fontSelect .family__option--is-focused {
+  background: var(--sel);
+}
+.fontSelect .family__option--is-selected {
+  color: var(--accent);
+}
+.fontSelect .family__control--is-focused {
+  border-color: var(--accent);
+}
+.fontSelect input {
+  box-shadow: none !important;
+  outline: none !important;
+}
+.menuSample {
+  padding: 13px 16px;
+  gap: 8px 18px;
+  color: var(--accent);
+}
+.pageLine {
+  display: grid;
+  grid-template-columns: 5em 1fr auto auto 32px 32px;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+.pageLine:hover {
+  background: var(--hover);
+}
+.pageLine[data-off='true'] span {
+  color: var(--mut);
+  text-decoration: line-through;
+}
+.pageLine button {
+  padding: 5px;
+}
+.designColor {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+.studioDots {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0;
+}
+.studioDots button {
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+}
+.studioDots button:hover {
+  outline: 2px solid var(--accent);
+}
+@container (min-width:730px) {
+  .tintPane {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 272px;
+    column-gap: 22px;
+    align-content: start;
+  }
+  .tintPane > .row {
+    grid-column: 1/-1;
+  }
+  .tintPane .designColor {
+    grid-column: 2;
+    grid-row: 2/4;
+    justify-content: center;
+    gap: 4px;
+    margin: 0;
+  }
+  .tintPane > .lookGrid {
+    grid-template-columns: 1fr 1fr;
+    align-self: start;
+  }
+  .tintPane .designDemo {
+    align-self: start;
+  }
+}
+@container (max-width:530px) {
+  .pageLine {
+    grid-template-columns: 1fr 1fr auto auto;
+  }
+  .pageLine span {
+    grid-column: span 1;
+  }
+  .pageLine input:not([type='checkbox']) {
+    grid-column: span 3;
+  }
+  .designRoom .siteApply .grow {
+    display: none;
+  }
+  .designRoom .siteApply {
+    justify-content: space-between;
+  }
+  .designTabs {
+    position: static;
+  }
+}
+
+.typeFilters,
+.typeInfo,
+.typeOption {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.typeFilters {
+  margin: 12px 0 8px;
+}
+.typeFilters button,
+.typeInfo button {
+  font-size: 12px;
+  line-height: 1.5;
+  min-height: 28px;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--mut);
+}
+.typeFilters button[aria-pressed='true'],
+.typeFilters button:hover,
+.typeInfo button:hover {
+  background: var(--sel);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.typeOption,
+.typeInfo {
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.typeOption small,
+.typeInfo small {
+  font:
+    12px/1.6 system-ui,
+    sans-serif;
+  color: var(--mut);
+}
+.typeInfo {
+  margin: 7px 0 4px;
+}
+.typeInfo button {
+  color: var(--accent);
+}
+.typeInfo small {
+  flex: 1 1 170px;
+}
+.fontSelect .family__menu {
+  padding: 4px;
+  box-shadow: 0 10px 22px #0003;
+}
+.fontSelect .family__option {
+  padding: 8px 10px;
+}
+.fontSelect .family__single-value {
+  overflow: visible;
+}
+.typeDelivery {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0 4px;
+}
+.typeDelivery label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.typeDelivery small {
+  flex: 1 1 240px;
+  color: var(--mut);
+}
+
+.typeRecipes .paperChips {
+  margin: 12px 0;
+}
+.typeCompare {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 4px 12px;
+}
+.typeCompare > div {
+  display: grid;
+  grid-template-columns: minmax(64px, 0.7fr) 1fr 20px 1.2fr;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.typeCompare > div + div {
+  border-top: 1px solid var(--line);
+}
+.typeCompare [data-change='true'] b {
+  color: var(--accent);
+}
+.typeCompare small {
+  color: var(--mut);
+  font-size: 13px;
+}
+
+/* Account for the sticky tab bar and the two-line action footer on narrow windows. */
+dialog[open]:has(.designRoom):not(:has(.visualDesigner)) {
+  scroll-padding-block: 74px 86px;
+}
+@media (max-width: 850px) {
+  dialog[open]:has(.designRoom) {
+    scroll-padding-block: 122px 110px;
+  }
+}
+.typeRecipes {
+  scroll-margin-block: 10px;
+}

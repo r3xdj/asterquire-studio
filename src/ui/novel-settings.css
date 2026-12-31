@@ -1,0 +1,95 @@
+.fictionPrefs .lightHead {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 14px 0 8px;
+}
+.lightHead strong {
+  margin-right: auto;
+}
+.fictionPrefs .lightHead button {
+  font-size: 12px;
+  padding: 5px 8px;
+}
+.fictionPrefs .skyProof {
+  position: relative;
+  isolation: isolate;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #111727;
+  color: #faf4eb;
+}
+.skyProof[data-theme-proof='light'] {
+  background: #f5f4fa;
+  color: #232639;
+}
+.skyProof .book-sky {
+  position: absolute;
+  inset: 0;
+  --story-font: 6px;
+  opacity: 0.92;
+}
+.skyProof .book-sky .haze {
+  --half: 17%;
+  opacity: 0.78;
+}
+.skyProof .book-sky .veil {
+  opacity: 0.32;
+}
+.skyProof .skyType {
+  position: relative;
+  padding: 20px 15%;
+  display: grid;
+  text-align: center;
+  min-height: 170px;
+  align-content: center;
+  gap: 10px;
+}
+.skyProof .skyType strong {
+  font:
+    600 22px/1.5 'Noto Serif TC',
+    PMingLiU,
+    serif;
+  letter-spacing: 0.1em;
+}
+.skyProof .skyType small {
+  font-size: 12px;
+  color: inherit;
+}
+.skyProof .skyType span {
+  font: 14px/1.8 serif;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.fictionPrefs .lightChapters {
+  max-height: 240px;
+  overflow: auto;
+}
+.documentSettings .fictionPrefs .scenePick {
+  padding: 6px 8px;
+  gap: 4px;
+  border-radius: 7px;
+  grid-template-columns: minmax(0, 1fr) 125px;
+}
+.fictionPrefs .scenePick[data-active='true'] {
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.fictionPrefs .scenePick button {
+  display: block;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.fictionPrefs .proofJump {
+  margin: 12px 0 4px;
+  width: 100%;
+  justify-content: center;
+}
+.previewState .chapterPicker {
+  min-width: 90px;
+  max-width: 156px;
+}

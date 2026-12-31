@@ -1,0 +1,110 @@
+.articleLibrary .libTop {
+  display: grid;
+  grid-template-columns: minmax(198px, 2.6fr) minmax(114px, 0.86fr) minmax(110px, 1.12fr) auto;
+  gap: 10px;
+  margin: 8px 0 14px;
+}
+.articleLibrary .libTop :is(select, input, button),
+.articleLibrary .libFilters label > :is(input, select) {
+  height: 40px;
+  margin: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.articleLibrary .libTop label,
+.articleLibrary .libFilters label {
+  margin: 0;
+}
+.libQuery {
+  position: relative;
+}
+.libQuery svg {
+  position: absolute;
+  top: 50%;
+  left: 13px;
+  transform: translateY(-50%);
+  color: var(--mut);
+}
+.articleLibrary .libTop #search {
+  width: 100%;
+  padding-left: 38px;
+}
+.libTop > *,
+.libFilters label,
+.libFilters select,
+.libFilters input {
+  min-width: 0;
+  max-width: 100%;
+}
+.libFilters.box {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 18px;
+  margin: 12px 0;
+}
+.libFilters label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--mut);
+}
+.libFilters label > * {
+  width: 100%;
+  color: var(--text);
+}
+.libGroups {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+  margin-bottom: 9px;
+}
+.libGroups small {
+  color: var(--mut);
+  margin-right: 10px;
+}
+.articleLibrary .entry {
+  flex-wrap: wrap;
+}
+.articleLibrary .entry .grow {
+  min-width: 0;
+  max-width: calc(100% - 56px);
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.articleLibrary .entry .libHit {
+  flex: 1 1 100%;
+  max-width: 100%;
+  justify-content: flex-start;
+  align-items: baseline;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 3px 10px 6px 34px;
+  font-size: 13px;
+  color: var(--mut);
+}
+.libHit b {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.libHit mark {
+  background: var(--sel);
+  color: var(--text);
+  border-radius: 3px;
+  padding: 1px;
+}
+.libHit span {
+  min-width: 0;
+}
+.articleLibrary .libProblem b {
+  color: light-dark(#8d5217, #f2c292);
+}
+@media (max-width: 1150px) {
+  .libFilters.box {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
