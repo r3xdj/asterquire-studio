@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { RefreshCw, FolderOpen, CheckCircle2, CircleAlert, WifiOff } from 'lucide-react'
 import { api, useStudio } from './studio'
-import { isEnglish, tr } from './i18n'
+import { isEnglish, schemaLabel, tr } from './i18n'
 import type { Results } from '../shared/api'
 type Report = Results['environment']
 const gitStatus: Record<string, string> = {
@@ -219,6 +219,7 @@ export function GitSetup() {
 
 export function Environment() {
   const s = useStudio()
+  const en = isEnglish()
   const current = s.project!
   const [p, show] = useState<Report>(current)
   const online = useOnline()
@@ -240,7 +241,7 @@ export function Environment() {
   const row = (label: string, detail: string, ok = true) => (
     <div className="envLine">
       {ok ? <CheckCircle2 /> : <CircleAlert className="attention" />}
-      <b>{label}</b>
+      <b>{tr(label)}</b>
       <span>{detail}</span>
     </div>
   )
@@ -264,65 +265,83 @@ export function Environment() {
           </button>
         </div>
         <small>{p.root}</small>
-        {row('內容定義', p.schema || '無法辨識 Blog 版本', p.compatible)}
+        {row('內容定義', schemaLabel(p.schema) || tr('無法辨識 Blog 版本'), p.compatible)}
         {row(
           '原稿',
-          reason ||
-            (!s.editable ? '唯讀 · 重新連接並確認信任後才能編輯' : '可編輯 · 儲存前會再檢查版本'),
+          tr(reason) ||
+            tr(!s.editable ? '唯讀 · 重新連接並確認信任後才能編輯' : '可編輯 · 儲存前會再檢查版本'),
           s.editable && !reason,
         )}
         {row(
           'Node.js',
-          p.node +
-            '　·　專案指定 ' +
+          tr(p.node) +
+            (en ? ' · Required ' : '　·　專案指定 ') +
             p.required +
             (p.nodeMatches
               ? ''
-              : '，請在 Studio 專案執行 npm install 後重啟，或使用符合專案的 Node.js'),
+              : en
+                ? '. Select a compatible Node.js version and restart Studio.'
+                : '，請使用符合專案的 Node.js 後重啟 Studio。'),
           p.nodeMatches,
         )}
         {row(
           'npm',
-          p.npm + (p.npm === '未找到' ? ' · 缺少套件管理與正式建置工具' : ''),
+          tr(p.npm) +
+            (p.npm === '未找到'
+              ? en
+                ? ' · Required for installation and builds'
+                : ' · 缺少套件管理與正式建置工具'
+              : ''),
           p.npm !== '未找到',
         )}
         {row(
           'Astro',
-          (p.astroVersion || '未安裝') + '　·　專案指定 ' + p.astro,
+          (p.astroVersion || tr('未安裝')) + (en ? ' · Required ' : '　·　專案指定 ') + p.astro,
           p.installed && !p.mismatch.length,
         )}
         {row(
           '相依套件',
           p.linked
-            ? 'node_modules 是連結，請在工作區內安裝'
+            ? tr('node_modules 是連結，請在工作區內安裝')
             : !p.installed || p.mismatch.length
               ? [
-                  p.missing.length ? '缺少 ' + p.missing.join('、') : '',
-                  p.mismatch.length ? '版本不符 ' + p.mismatch.join('、') : '',
-                  '請在 Blog 根目錄檢查 ' + (p.hasLock ? 'npm ci' : 'npm install'),
+                  p.missing.length
+                    ? (en ? 'Missing packages · ' : '缺少 ') + p.missing.join(en ? ', ' : '、')
+                    : '',
+                  p.mismatch.length
+                    ? (en ? 'Version mismatch · ' : '版本不符 ') + p.mismatch.join(en ? ', ' : '、')
+                    : '',
+                  (en ? 'Run in the site folder · ' : '請在網站根目錄執行 ') +
+                    (navigator.platform.startsWith('Win') ? 'npm.cmd' : 'npm') +
+                    (p.hasLock ? ' ci' : ' install') +
+                    ' --include=optional',
                 ]
                   .filter(Boolean)
-                  .join('。')
-              : '已核對直接依賴及 Astro 執行檔',
+                  .join(en ? '. ' : '。')
+              : tr('已核對直接依賴及 Astro 執行檔'),
           p.installed && !p.mismatch.length,
         )}
-        {row('Git', gitStatus[p.gitState] + (p.git ? ' · ' + p.gitVersion : ''), p.git)}
+        {row('Git', tr(gitStatus[p.gitState]) + (p.git ? ' · ' + p.gitVersion : ''), p.git)}
         {row(
           'GitHub CLI',
-          p.gh === '未找到' ? '未安裝 · 私人庫驗證與 GitHub 狀態暫不可用' : p.gh,
+          p.gh === '未找到' ? tr('未安裝 · 私人庫驗證與 GitHub 狀態暫不可用') : p.gh,
           p.gh !== '未找到',
         )}
         {row(
           '上鎖原稿',
-          '直接編輯 Markdown · 閱讀密碼僅用於網站與讀者測試' +
+          (en
+            ? 'Edit Markdown directly. Passwords apply to the site and reader preview.'
+            : '直接編輯 Markdown · 閱讀密碼僅用於網站與讀者測試') +
             (current.unavailableBackups.length
-              ? ' · ' + current.unavailableBackups.length + ' 份舊備份需回原裝置查看'
+              ? ' · ' +
+                current.unavailableBackups.length +
+                (en ? ' earlier backups require the original device.' : ' 份舊備份需回原裝置查看')
               : ''),
           !current.unavailableBackups.length,
         )}
         {row(
           '網路',
-          online ? '系統回報已連線 · 未測試遠端' : '離線 · 可編輯本機檔案，連線後再同步',
+          tr(online ? '系統回報已連線 · 未測試遠端' : '離線 · 可編輯本機檔案，連線後再同步'),
           online,
         )}
       </div>

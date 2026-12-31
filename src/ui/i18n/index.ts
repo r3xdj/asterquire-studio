@@ -45,6 +45,11 @@ export function tr(value: string): string {
   return value.replace(value.trim(), () => english[key])
 }
 
+// Capability IDs stay unchanged in the project contract and are translated only for display.
+export function schemaLabel(schema: string) {
+  return schema.split(' · ').map(tr).join(' · ')
+}
+
 // Only the JSX literal translation pass calls this function. User documents
 // and editable settings must never undergo platform-specific substitutions.
 export function interfaceLabel(value: string) {

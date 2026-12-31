@@ -243,7 +243,7 @@ export function Connect() {
         {result && (
           <div className="folderReport">
             <b>
-              {result.name}　{result.schema || '不相容 · 僅能唯讀'}
+              {result.name}　{schemaLabel(result.schema) || '不相容 · 僅能唯讀'}
             </b>
             {result.starterCheckout && (
               <small role="status">
@@ -319,7 +319,7 @@ export function Connect() {
     </div>
   )
 }
-import { isEnglish, setLanguage, tr } from './i18n'
+import { isEnglish, schemaLabel, setLanguage, tr } from './i18n'
 const rail: [View, string, LucideIcon][] = [
   ['home', '寫作台', LayoutDashboard],
   ['list', '文章庫', Files],
