@@ -1,0 +1,66 @@
+# Asterquire Studio · 星冊
+
+[English](README.md) · **繁體中文** · [操作指南](docs/README.zh-TW.md) · [發行版本](https://github.com/r3xdj/asterquire-studio/releases) · [線上示範](https://asterquire.pages.dev/)
+
+Asterquire Studio 是 [Asterquire Theme](https://github.com/r3xdj/astro-theme-asterquire) 的專屬桌面編輯器，只能連接使用這套主題的網站。寫到一半，可以把照片拖進段落，在右邊試讀 Astro 頁面。幾篇散文寫完，還能挑出來編成一本書。原稿和圖片都留在自己的網站目錄。
+
+![寫作台](docs/guide/desk.png)
+
+## 快速開始
+
+**v0.1.0-beta** 需要 Node.js 24（建議 24.24.0）、npm、Git 和 GitHub CLI。先設定 Git 提交姓名和信箱，再用 `gh auth login` 登入。第一次啟動需要網路，完成驗證後可以暫時離線寫作。
+
+[Windows x64 與 CachyOS Wayland 安裝](docs/README.zh-TW.md#安裝與首次啟動) · [macOS 開發模式](docs/MACOS.md)
+
+在新的工作目錄執行下列指令，建立示例站並啟動 Studio。PowerShell 可用 `npm.cmd`。想從**空白站**開始，在 `create.mjs` 那一行末尾加上 `--blank` 即可。
+
+```sh
+git clone https://github.com/r3xdj/astro-theme-asterquire.git
+cd astro-theme-asterquire
+git checkout --detach 3a5306064241deffa7544397d74311fa4b35abd1
+node scripts/create.mjs ../my-site
+cd ../my-site
+npm ci --include=optional
+cd ..
+git clone https://github.com/r3xdj/asterquire-studio.git
+cd asterquire-studio
+npm ci --include=optional
+node node_modules/electron/install.js
+npm start
+```
+
+在「連接 Blog 專案」選 `my-site`，按「檢查」。核對路徑和專案指令，確認可信任後勾選授權，按「進入工作室」。介面語言可在「設定」調整。
+
+已有網站可直接從下載 Studio 那一行開始。本版支援 Asterquire Theme 0.1.x，自 0.1.0-beta 起，主題與資料格式均為第 1 版。詳見[相容性表](docs/README.zh-TW.md#相容性更新與移除)。
+
+## 寫第一篇文章
+
+按 Ctrl+N 建立草稿，取個網址代稱，例如 `night-walk`。拖進一張照片，輸入 `/` 插入區塊，用 `@` 引用另一篇文章。按 Ctrl+S 儲存，在右欄勾「含草稿」並啟動即時預覽。想找其他操作可按 Ctrl+K。
+
+![一邊寫草稿，一邊試讀](docs/guide/write.png)
+
+到「文庫編輯室」挑幾篇文章編成文集，試著匯出 EPUB 或 PDF。示例站的「觀測站」則用虛構場景示範如何加入獨立 HTML 頁面。
+
+## 調整網站
+
+在「技能與領域」編輯自介，可選 58 款技能與工具圖示、34 款領域圖示，或換上自己的圖片。用視覺化網站設計器比較手機和桌面版。發布前記得在 `src/lib/services.json` 設定正式網址和子路徑。
+
+![編輯網站設定](docs/guide/settings.png)
+
+## 從草稿到上線
+
+「發布草稿」會把文章與單篇圖片移到本機文章區。先跑「發布前檢查」，再到 Git 同步中心核對差異，勾選要提交的檔案。推送可能觸發部署。正式站只發布 `dist/`。詳見 [Git 與部署指南](docs/README.zh-TW.md#git換機與發布)。
+
+![逐項勾選要提交的檔案](docs/guide/git.png)
+
+- **備份與復原**　新站預設忽略草稿、上鎖原稿與密碼檔，請另存備份。閱讀密碼無法保護原始檔或公開圖片。選用的 Asterquire Cloud 可同步指定偏好與計畫。想找回修改前的稿件，到「設定 → 版本紀錄」。[隱私與復原](docs/README.zh-TW.md#隱私與復原)
+- **更新**　按左上角星芒查看 Studio 新版，安裝前核對來源。網站主題另在「升級與回退」預覽差異，也能從這裡回退至上次備份。[升級、回退與移除](docs/README.zh-TW.md#相容性更新與移除)
+- **移除**　安裝版用系統解除安裝或原套件管理器。原始碼與 AppImage 版存檔退出後，只移除程式本身。請保留網站和工作室資料。
+
+[完整操作指南](docs/README.zh-TW.md) · [F1 操作手冊](HANDBOOK.md) · [疑難排解](docs/README.zh-TW.md#疑難排解)
+
+## 參與開發
+
+送出 PR 前請跑 `npm run check` 和 `npm test`，詳見[測試指南](docs/README.zh-TW.md#開發測試與貢獻)。到 [Issues](https://github.com/r3xdj/asterquire-studio/issues) 回報問題時，請附上系統、版本與重現步驟，略去私人檔案及憑證。
+
+由 [r3xdj](https://github.com/r3xdj) 與 OpenAI Codex 協作設計開發。[MIT 授權](LICENSE) · [製作與第三方授權](CREDITS.md)

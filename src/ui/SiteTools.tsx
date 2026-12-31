@@ -157,68 +157,120 @@ export function Face({ row }: { row: Fields }) {
   )
 }
 
-import { timeline } from '../shared/blog-v1'
-export const tagOptions = ['Cyber', 'OI', 'Dev', 'Math', 'Physics']
-const types = {
-  certificate: { label: '證書', options: [] as string[] },
-  competition: { label: '競賽', options: timeline.shape.competition.element.shape.category.options },
-  activity: { label: '活動', options: timeline.shape.activity.element.shape.category.options },
-}
-type Part = keyof typeof types
-const parts = Object.keys(types) as Part[]
+import { legacyTimeline } from '../shared/schema'
+import { timelineLists, addTimelineGroup, moveTimelineEntry } from '../shared/topics'
+const labels = { certificate: '證書', competition: '競賽', activity: '活動' }
 export function Timeline({
   doc,
+  custom,
   refresh,
   draw,
 }: {
   doc: SiteDoc
+  custom: boolean
   refresh: () => void
   draw: (row: Fields, path: (string | number)[]) => React.ReactNode
 }) {
-  const [part, switchTo] = useState<Part>('competition')
+  const [selected, select] = useState(0)
   const [month, filter] = useState(''),
     [category, choose] = useState(''),
     [query, search] = useState('')
   const [active, edit] = useState(0)
-  const { label, options } = types[part]
-  const seq = doc.get(part, true)
-  if (!isSeq(seq)) return <p>請先在原始碼修正清單</p>
-  const all = doc.toJS({ maxAliasCount: 24 }) as Record<Part, Fields[]>
-  const calendar = counts(parts.flatMap((k) => all[k]))
+  const lists = timelineLists(doc, custom)
+  if (!lists) return <p role="alert">請先在原始碼修正清單</p>
+  const tabs = lists.map((list) => ({
+    ...list,
+    key: itemKey(list.seq),
+    label: typeof list.source === 'number' ? list.title || tr('未命名') : tr(labels[list.source]),
+  }))
+  const tab = tabs.find((t) => t.key === selected) || tabs.find((t) => t.rows.length) || tabs[0]
+  const customTabs = tabs.filter((t) => typeof t.source === 'number')
+  const groups = doc.get('groups', true)
+  const rows = (tab?.rows || []).map((row, index) => ({
+    row,
+    index,
+    key: itemKey(tab.seq.items[index] as object),
+  }))
+  const all = tabs.flatMap((t) => t.rows)
+  const calendar = counts(all)
   const years = [...new Set([...calendar.keys()].filter(Boolean).map((k) => k.slice(0, 4)))]
     .sort()
     .reverse()
-  const rows = all[part].map((row, index) => ({ row, index, key: itemKey(seq.items[index] as object) }))
+  const uniqueCategories = (rows: Fields[]) => [
+    ...new Set(rows.map((row) => String(row.category || '').trim()).filter(Boolean)),
+  ]
+  const suggestions = uniqueCategories(all)
+  const fixed =
+    !custom && (tab?.source === 'competition' || tab?.source === 'activity')
+      ? legacyTimeline.shape[tab.source].element.shape.category.options
+      : []
+  const options = uniqueCategories(tab?.rows || [])
   const hits = (row: Fields) => !month || monthOf(row.date) === month
   const visible = rows.filter(
     ({ row }) =>
       hits(row) &&
-      (!category || row.category === category) &&
+      (!category || String(row.category || '').trim() === category) &&
       [row.date, row.title, row.category, ...((row.tags as string[]) || [])]
         .join(' ')
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   )
   const editing = rows.find(({ key }) => key === active)
+  const path = editing ? [...tab.path, editing.index] : []
   function reset() {
     edit(0)
   }
-  function changeTab(k: Part) {
+  function changeTab(key: number, clearMonth = false) {
     reset()
-    switchTo(k)
+    select(key)
     choose('')
     search('')
+    if (clearMonth) filter('')
   }
   function move(from: number, to: number) {
-    if (!isSeq(seq) || !visible[to]) return
+    if (!visible[to]) return
     reorder(
-      seq.items,
-      visible.map((v) => seq.items[v.index]),
+      tab.seq.items,
+      visible.map((v) => tab.seq.items[v.index]),
       from,
       to,
     )
     refresh()
   }
+  function moveGroup(from: number, to: number) {
+    if (!isSeq(groups) || !customTabs[to]) return
+    reorder(groups.items, groups.items, from, to)
+    refresh()
+  }
+  const addGroup = (
+    <button
+      type="button"
+      onClick={() => {
+        const base = tr('新群組')
+        let title = base,
+          i = 2
+        while (tabs.some((t) => t.label === title)) title = base + ' ' + i++
+        const next = addTimelineGroup(doc, title)
+        changeTab(itemKey(next), true)
+        refresh()
+        requestAnimationFrame(() => {
+          const input = document.querySelector<HTMLInputElement>('.events input[name="group-title"]')
+          input?.focus()
+          input?.select()
+        })
+      }}
+    >
+      <Plus />
+      新增群組
+    </button>
+  )
+  if (!tab)
+    return (
+      <div className="events">
+        <p>先建立一個群組，再加入經歷。群組、類別和標籤都可以自己命名。</p>
+        {addGroup}
+      </div>
+    )
   return (
     <div className="events">
       <div className="months">
@@ -261,8 +313,10 @@ export function Timeline({
                     filter(m === month ? '' : m)
                     search('')
                     choose('')
-                    if (m !== month && !all[part].some((row) => monthOf(row.date) === m))
-                      switchTo(parts.find((k) => all[k].some((row) => monthOf(row.date) === m))!)
+                    if (m !== month && !tab.rows.some((row) => monthOf(row.date) === m))
+                      select(
+                        tabs.find((t) => t.rows.some((row) => monthOf(row.date) === m))?.key || tab.key,
+                      )
                   }}
                 >
                   {n || ''}
@@ -273,18 +327,76 @@ export function Timeline({
         ))}
       </div>
       <div className="row eventTools">
-        {parts.map((k) => (
+        {tabs.map((t) => (
           <button
-            key={k}
             type="button"
-            aria-pressed={k === part}
-            className={k === part ? 'active' : ''}
-            onClick={() => changeTab(k)}
+            key={t.key}
+            {...(typeof t.source === 'number' ? sortProps('timeline-groups', t.source, moveGroup) : {})}
+            aria-pressed={t === tab}
+            className={t === tab ? 'active' : ''}
+            onClick={() => changeTab(t.key)}
           >
-            {tr(types[k].label)} · {all[k].filter(hits).length}
+            {typeof t.source === 'number' && <GripVertical />}
+            {t.label} · {t.rows.filter(hits).length}
           </button>
         ))}
-        {options.length > 0 && (
+        {custom && addGroup}
+      </div>
+      {!custom && (
+        <p className="mut">
+          這個主題版本使用固定群組與類別。標籤可以自訂，升級主題後可自訂群組與類別。
+        </p>
+      )}
+      {custom && typeof tab.source !== 'number' && (
+        <p className="mut">這個群組保留原本的欄位。新增群組後，可逐筆移入新群組。</p>
+      )}
+      {typeof tab.source === 'number' && (
+        <div className="row eventTools">
+          <label className="grow">
+            群組名稱
+            <input
+              name="group-title"
+              maxLength={40}
+              value={tab.title}
+              onChange={(e) => {
+                doc.setIn(['groups', tab.source, 'title'], e.target.value)
+                refresh()
+              }}
+            />
+          </label>
+          <button
+            type="button"
+            disabled={tab.source === 0}
+            onClick={() => moveGroup(Number(tab.source), Number(tab.source) - 1)}
+          >
+            上移
+          </button>
+          <button
+            type="button"
+            disabled={tab.source === customTabs.length - 1}
+            onClick={() => moveGroup(Number(tab.source), Number(tab.source) + 1)}
+          >
+            下移
+          </button>
+          <button
+            type="button"
+            disabled={!!rows.length}
+            title="只能移除空群組"
+            onClick={async () => {
+              if (!rows.length && (await askStudio(tr('移除空群組？'), 'remove', tab.label))) {
+                doc.deleteIn(['groups', tab.source])
+                changeTab(0, true)
+                refresh()
+              }
+            }}
+          >
+            <Trash2 />
+            移除群組
+          </button>
+        </div>
+      )}
+      <div className="row eventTools">
+        {!!options.length && (
           <select
             aria-label="篩選類別"
             value={category}
@@ -295,18 +407,20 @@ export function Timeline({
           >
             <option value="">所有類別</option>
             {options.map((o) => (
-              <option key={o}>{o}</option>
+              <option key={o} value={o}>
+                {o}
+              </option>
             ))}
           </select>
         )}
         <input
           type="search"
           aria-label="搜尋經歷"
+          placeholder="搜尋經歷、日期、標籤"
+          value={query}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !imeKey(e.nativeEvent)) e.preventDefault()
           }}
-          placeholder="搜尋經歷、日期、標籤"
-          value={query}
           onChange={(e) => {
             reset()
             search(e.target.value)
@@ -315,9 +429,6 @@ export function Timeline({
         <button
           type="button"
           onClick={() => {
-            reset()
-            choose('')
-            search('')
             const date = month
               ? month.replace('-', '/')
               : new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei' })
@@ -326,17 +437,18 @@ export function Timeline({
                   .replace('-', '/')
             const node = doc.createNode({
               date,
-              title: '新經歷',
-              ...(options.length ? { category: category || options[0] } : {}),
+              title: tr('新經歷'),
+              ...(category || fixed.length ? { category: category || fixed[0] } : {}),
             })
-            seq.items.unshift(node)
+            tab.seq.items.unshift(node)
             document.querySelector('.eventsScroll')?.scrollTo(0, 0)
+            changeTab(tab.key)
             edit(itemKey(node))
             refresh()
           }}
         >
           <Plus />
-          新增{tr(label)}
+          新增經歷
         </button>
       </div>
       <div className={'eventsList' + (editing ? ' withEditor' : '')}>
@@ -345,8 +457,11 @@ export function Timeline({
             <div className={'eventRow' + (key === active ? ' current' : '')} key={key}>
               <button
                 type="button"
-                {...sortProps(part, i, move)}
-                onClick={() => edit(active === key ? 0 : key)}
+                {...sortProps('timeline-' + tab.key, i, move)}
+                onClick={() => {
+                  select(tab.key)
+                  edit(active === key ? 0 : key)
+                }}
               >
                 <GripVertical />
                 <span>
@@ -357,8 +472,8 @@ export function Timeline({
                   {String(row.title)}
                 </span>
                 <span className="tags">
-                  {((row.tags || []) as string[]).map((t) => (
-                    <small data-tag={t} key={t}>
+                  {((row.tags || []) as string[]).map((t, i) => (
+                    <small data-tag={t} key={i}>
                       {t}
                     </small>
                   ))}
@@ -371,35 +486,89 @@ export function Timeline({
         {editing && (
           <div key={editing.key} className="eventEditor">
             <div className="row">
-              <strong className="grow">{tr(label)}</strong>
-              <button type="button" onClick={() => edit(0)}>
+              <strong className="grow">{tab.label}</strong>
+              <button type="button" onClick={reset}>
                 收合
               </button>
             </div>
-            {draw(editing.row, [part, editing.index])}
-            {options.length > 0 && (
+            {custom ? (
               <label>
                 類別
-                <select
+                <input
+                  list="timeline-categories"
+                  maxLength={40}
                   aria-label="單筆類別"
-                  value={String(editing.row.category)}
+                  placeholder="可自訂，留空則不分類"
+                  value={String(editing.row.category || '')}
                   onChange={(e) => {
-                    doc.setIn([part, editing.index, 'category'], e.target.value)
+                    const field = [...path, 'category']
+                    if (e.target.value) doc.setIn(field, e.target.value)
+                    else doc.deleteIn(field)
+                    choose('')
+                    refresh()
+                  }}
+                />
+                <datalist id="timeline-categories">
+                  {suggestions.map((o) => (
+                    <option key={o} value={o} />
+                  ))}
+                </datalist>
+              </label>
+            ) : (
+              fixed.length > 0 && (
+                <label>
+                  類別
+                  <select
+                    aria-label="單筆類別"
+                    value={String(editing.row.category)}
+                    onChange={(e) => {
+                      doc.setIn([...path, 'category'], e.target.value)
+                      choose('')
+                      refresh()
+                    }}
+                  >
+                    {fixed.map((o) => (
+                      <option key={o} value={o}>
+                        {o}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )
+            )}
+            {draw(editing.row, path)}
+            {customTabs.some((t) => t !== tab) && (
+              <label>
+                移至群組
+                <select
+                  value=""
+                  onChange={(e) => {
+                    const target = customTabs.find((t) => String(t.key) === e.target.value)
+                    if (!target) return
+                    moveTimelineEntry(tab.seq, editing.index, target.seq)
+                    changeTab(target.key, true)
+                    edit(editing.key)
                     refresh()
                   }}
                 >
-                  {options.map((o) => (
-                    <option key={o}>{o}</option>
-                  ))}
+                  <option value="">選擇群組</option>
+                  {customTabs
+                    .filter((t) => t !== tab)
+                    .map((t) => (
+                      <option key={t.key} value={t.key}>
+                        {t.label}
+                      </option>
+                    ))}
                 </select>
               </label>
             )}
             <button
               type="button"
               onClick={async () => {
-                if (await askStudio('確定移除此經歷？', 'remove')) {
-                  doc.deleteIn([part, editing.index])
+                if (await askStudio(tr('確定移除此經歷？'), 'remove', String(editing.row.title))) {
+                  doc.deleteIn(path)
                   reset()
+                  choose('')
                   refresh()
                 }
               }}

@@ -31,7 +31,9 @@ export const stickies = z
   })
   .strict()
 export const articleSchema = site.articleSchema.extend({
-  tags: z.union([z.array(z.string().trim().min(1).max(32)), z.string().trim().min(1).max(32)]).nullish(),
+  tags: z
+    .union([z.array(z.string().trim().min(1).max(32)), z.string().trim().min(1).max(32)])
+    .nullish(),
 })
 export const pages = site.pages
 const link = z.string().refine((s) => {
@@ -63,19 +65,32 @@ export const about = site.about.extend({
 })
 
 const tags = site.tags
-const entry = z.object({
+const entry = site.entry.extend({
   date: z
     .string()
     .refine((s) => /^\d{4}\/(?:0?[1-9]|1[0-2])(?!\d)/.test(s.trim()), '日期需以 YYYY/MM 開頭'),
   title: required,
-  tags,
 })
-export const timeline = z.object({
+const timelineGroup = site.timeline.shape.groups.unwrap().element.extend({ items: z.array(entry) })
+export const timeline = site.timeline
+  .extend({
+    groups: z.array(timelineGroup).optional(),
+    certificate: z.array(entry).optional(),
+    competition: z.array(entry).optional(),
+    activity: z.array(entry).optional(),
+  })
+  .refine((v) => v.groups || v.certificate || v.competition || v.activity, '缺少經歷清單')
+
+// The first beta checkout renders three fixed lists and restricts categories.
+const legacyCategories = {
+  competition: z.enum(['cyber', 'oi', 'math', 'physics', 'dev']),
+  activity: z.enum(['conference', 'camp', 'workshop', 'other']),
+}
+export const legacyTimeline = z.object({
+  groups: z.never().optional(),
   certificate: z.array(entry),
-  competition: z.array(
-    entry.extend({ category: site.timeline.shape.competition.element.shape.category }),
-  ),
-  activity: z.array(entry.extend({ category: site.timeline.shape.activity.element.shape.category })),
+  competition: z.array(entry.extend({ category: legacyCategories.competition })),
+  activity: z.array(entry.extend({ category: legacyCategories.activity })),
 })
 
 const groups = <T extends z.ZodType>(item: T) =>

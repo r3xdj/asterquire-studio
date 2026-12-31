@@ -339,7 +339,7 @@ function PagePreview({ doc, fiction }: { doc: Opened; fiction: boolean }) {
             <span className="grow" title={link}>
               {link.replace(p.author, '')}
             </span>
-            <small>{['1440 px', '768 px', '390 px', '自適應'][width]}</small>
+            <small>{['1440 px', '768 px', '390 px', tr('自適應')][width]}</small>
             <button title="重新建置" disabled={!s.editable || p.busy || s.building} onClick={retry}>
               <RefreshCw />
             </button>
@@ -421,8 +421,8 @@ function PagePreview({ doc, fiction }: { doc: Opened; fiction: boolean }) {
             </button>
           </>
         )}
-        <small role="status" className="grow" title={p.status}>
-          {p.failed ? '更新失敗' : p.status}
+        <small role="status" className="grow" title={p.failed ? p.status : tr(p.status)}>
+          {p.failed ? '更新失敗' : tr(p.status)}
         </small>
         {p.url && p.success && <small title="上次成功建置">{p.success}</small>}
       </div>

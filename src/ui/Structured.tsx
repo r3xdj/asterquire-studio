@@ -8,11 +8,11 @@ import { ChevronDown, ChevronUp, Plus, Trash2, GripVertical } from 'lucide-react
 import { ProfileBadges } from './ProfileBadges'
 import type { Badge } from '../shared/profile-icons'
 import { faYoutube, faGithub, faInstagram, faLinkedin } from '@fortawesome/free-brands-svg-icons'
-import { Timeline, Face, tagOptions, itemKey, sortProps } from './SiteTools'
+import { Timeline, Face, itemKey, sortProps } from './SiteTools'
 import { nextGroup } from '../shared/site-data'
+import { editTags } from '../shared/topics'
 import { isSeq } from 'yaml'
-import { app, api } from './studio'
-import { fixedTopics, flexibleTopics } from '../shared/topics'
+import { app } from './studio'
 import {
   topics,
   split,
@@ -78,8 +78,7 @@ export function Ordered({
   const append = () => {
     const n = custom.trim()
     if (!n) return
-    const tag = options.find((x) => x.toLowerCase() === n.toLowerCase()) || n
-    if (!values.includes(tag)) set([...values, tag])
+    if (!values.includes(n)) set([...values, n])
     nameTag('')
   }
   function move(index: number, dest: number) {
@@ -91,38 +90,36 @@ export function Ordered({
   return (
     <div className="ordering">
       <h3>{title}</h3>
-      {title === '標籤' && (
-        <div className="row tagCreate">
-          <input
-            className="grow"
-            placeholder="新增全站標籤"
-            aria-label="新增全站標籤"
-            maxLength={40}
-            value={custom}
-            onChange={(e) => nameTag(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !imeKey(e.nativeEvent)) {
-                e.preventDefault()
-                append()
-              }
-            }}
-          />
-          <button type="button" disabled={!custom.trim()} onClick={append}>
-            <Plus />
-            加入
-          </button>
-        </div>
-      )}
+      <div className="row tagCreate">
+        <input
+          className="grow"
+          placeholder="新增全站標籤"
+          aria-label="新增全站標籤"
+          maxLength={40}
+          value={custom}
+          onChange={(e) => nameTag(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !imeKey(e.nativeEvent)) {
+              e.preventDefault()
+              append()
+            }
+          }}
+        />
+        <button type="button" disabled={!custom.trim()} onClick={append}>
+          <Plus />
+          加入
+        </button>
+      </div>
       <div className="row wrap">
         {values.map((name, i) => (
           <button
-            key={name}
+            key={i}
             type="button"
             data-tag={name}
             className="active"
             draggable
             title="拖曳排序，點一下移除，Alt + 左右鍵移動"
-            onClick={() => set(values.filter((x) => x !== name))}
+            onClick={() => set(values.filter((_, index) => index !== i))}
             onDragStart={(e) => e.dataTransfer.setData('text/plain', name)}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
@@ -389,8 +386,7 @@ export function DataForm({ entry }: { entry: Opened }) {
   }
   const sharedTags = [
     ...new Set([
-      ...tagOptions,
-      ...app.entries.flatMap((e) => e.topicTags || []),
+      ...app.entries.flatMap((e) => (e.id === entry.id ? [] : e.topicTags || [])),
       ...app.tabs.flatMap((e) => {
         if (!e.topicTags || e.id === entry.id) return []
         try {
@@ -408,7 +404,11 @@ export function DataForm({ entry }: { entry: Opened }) {
         title="標籤"
         options={sharedTags}
         values={(row.tags || []) as string[]}
-        set={(v) => change([...key, 'tags'], v)}
+        set={(v) => {
+          if (search) filter('')
+          editTags(yaml, key, v)
+          render()
+        }}
       />
     )
   }
@@ -529,31 +529,6 @@ export function DataForm({ entry }: { entry: Opened }) {
             throw Error('原稿已變更，請關閉表單後重開')
           const next = rev ? siteText(base, yaml) : base
           validate(entry.path, entry.kind, next)
-          if (
-            ['timeline', 'goals'].includes(type) &&
-            topics(data).some((t) => !tagOptions.includes(t))
-          ) {
-            const path = 'src/content.config.ts'
-            const config = await api('read', path)
-            if (config.raw.includes(fixedTopics)) {
-              if (
-                !(await askStudio(
-                  '這份舊版 Blog 只接受五種標籤。要更新本機的驗證規則，讓 Astro 可以建置自訂標籤嗎？原檔會保留於版本紀錄。',
-                  'site',
-                  path,
-                ))
-              )
-                return
-              if (app.pending.some((e) => e.path === path)) throw Error('請先儲存內容定義的修改')
-              if (app.current !== entry || entry.raw !== base) throw Error('原稿已變更')
-              await api('save', [
-                { path, version: config.version, raw: config.raw.replace(fixedTopics, flexibleTopics) },
-              ])
-              await app.refresh()
-            }
-            if (app.current !== entry || entry.raw !== base || app.sheet !== 'fields')
-              throw Error('原稿已變更，請重開表單')
-          }
           app.formEdit(next)
           app.show('')
         } catch (err) {
@@ -599,6 +574,7 @@ export function DataForm({ entry }: { entry: Opened }) {
       ) : type === 'timeline' ? (
         <Timeline
           doc={yaml}
+          custom={!!app.project?.timelineGroups}
           refresh={render}
           draw={(row, k) => (
             <>

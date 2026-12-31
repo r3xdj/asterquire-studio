@@ -1237,27 +1237,10 @@ footer > span {
 .idle .cover {
   background-image: linear-gradient(90deg, #100e27cc, #100e2799), url('../assets/twilight.svg');
 }
-.ordering button[data-tag='Cyber'] {
-  color: #bd94ed;
-}
-.ordering button[data-tag='Math'] {
-  color: #52cfa3;
-}
-.ordering button[data-tag='OI'] {
-  color: #e7946b;
-}
-.ordering button[data-tag='Physics'] {
-  color: #e3bd54;
-}
-.ordering button[data-tag='Dev'] {
-  color: #84b7f5;
-}
-.light .ordering button[data-tag] {
-  filter: brightness(0.66);
-}
-.light .ordering button[data-tag].active {
-  filter: none;
-  color: var(--text);
+.ordering button[data-tag] {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .batchEdit > .row,
@@ -1951,47 +1934,28 @@ dialog:has(.siteApply) > section {
   height: 100%;
   object-fit: cover;
 }
-.events .tags [data-tag='Cyber'] {
-  color: #bd94ed;
+.events .eventTools button, .events .eventEditor strong {
+  white-space: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
-.light .ordering button[data-tag='Cyber'],
-.light .events .tags [data-tag='Cyber'] {
-  color: #7141a3;
-  filter: none;
+.events .eventTools label {
+  min-width: min(100%, 180px);
 }
-.events .tags [data-tag='Math'] {
-  color: #52cfa3;
+.events .eventTools select {
+  max-width: min(100%, 260px);
 }
-.light .ordering button[data-tag='Math'],
-.light .events .tags [data-tag='Math'] {
-  color: #126d50;
-  filter: none;
+.events .eventEditor input[list] {
+  width: 100%;
 }
-.events .tags [data-tag='OI'] {
-  color: #e7946b;
+.events .months {
+  overflow-x: auto;
 }
-.light .ordering button[data-tag='OI'],
-.light .events .tags [data-tag='OI'] {
-  color: #98411a;
-  filter: none;
+@media (max-width: 660px) {
+  .eventsList.withEditor {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
-.events .tags [data-tag='Physics'] {
-  color: #e3bd54;
-}
-.light .ordering button[data-tag='Physics'],
-.light .events .tags [data-tag='Physics'] {
-  color: #805407;
-  filter: none;
-}
-.events .tags [data-tag='Dev'] {
-  color: #84b7f5;
-}
-.light .ordering button[data-tag='Dev'],
-.light .events .tags [data-tag='Dev'] {
-  color: #225599;
-  filter: none;
-}
-
 .siteError {
   white-space: normal;
   text-align: left;

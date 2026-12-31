@@ -1,6 +1,7 @@
 import { localOrigin } from '../shared/site-origin'
 import { parser } from '@lezer/javascript'
 import modular from '../../contracts/blog-modular.txt'
+import grouped from '../../contracts/blog-fiction.txt'
 import { dateTemplate, configPath } from '../shared/site-dates'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -30,11 +31,18 @@ function syntax(text: string) {
   return error ? '' : JSON.stringify(symbols)
 }
 const versions = new Map<string, string>()
-versions.set(syntax(modular), 'Asterquire · 小說 · 作品心得 · 文章標籤')
-versions.set(
-  syntax(dateTemplate(configPath, modular)),
-  'Asterquire · 小說 · 作品心得 · 文章標籤 · 更新日期',
-)
+const customTimelines = new Set<string>()
+for (const source of [modular, grouped]) {
+  for (const dates of [false, true]) {
+    const name =
+      'Asterquire · 小說 · 作品心得 · 文章標籤' +
+      (source === grouped ? ' · 自訂經歷' : '') +
+      (dates ? ' · 更新日期' : '')
+    versions.set(syntax(dates ? dateTemplate(configPath, source) : source), name)
+    if (source === grouped) customTimelines.add(name)
+  }
+}
+export const supportsTimelineGroups = (schema: string) => customTimelines.has(schema)
 if (versions.has('')) throw Error('無法驗證主題格式')
 let cached: { text: string; version: string } | undefined
 export function schemaVersion(text: string) {
@@ -207,6 +215,7 @@ export function inspect(root: string) {
     astro,
     version: typeof manifest.version === 'string' ? manifest.version : '',
     schema,
+    timelineGroups: supportsTimelineGroups(schema),
     themeVersion: themeContract(manifest),
     required: fs.existsSync(nodeFile) ? read(nodeFile).trim().replace(/^v/, '') : '24',
     ...dependencies(root, manifest),

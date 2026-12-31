@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { FolderOpen, ArrowUpRight, Plus, Undo2 } from 'lucide-react'
 import { api } from './studio'
-import { isEnglish } from './i18n'
+import { isEnglish, tr } from './i18n'
 import type { Input, Results } from '../shared/api'
 import './starter.css'
 
@@ -214,7 +214,7 @@ export function Starter({ site, busy, ready, onBusy, onReady }: Props) {
           <code>npm ci --include=optional</code>
         </p>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{tr(error)}</p>}
     </details>
   )
 }

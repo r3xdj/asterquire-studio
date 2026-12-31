@@ -4,7 +4,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { z } from 'zod'
 import { gt } from 'semver'
-import { inside, real, hash } from './store'
+import { inside, real, hash, withThemeWriter } from './store'
 import { inspectTheme } from './contract'
 import type { Input } from '../shared/api'
 
@@ -85,7 +85,7 @@ export async function starter(
   if (create) {
     await invoke([target(root), ...(action === 'blank' ? ['--blank'] : [])])
   } else if (action === 'rollback') {
-    await invoke(['rollback'])
+    await withThemeWriter(root, () => invoke(['rollback']))
   } else {
     const plan = report.parse(await invoke(['plan', source!.root]))
     // The same paths may have different bytes in two local checkouts, especially without Git.
@@ -96,7 +96,7 @@ export async function starter(
     if (action === 'plan') return { root, version: current!.themeVersion, plan, token }
     if (input.token !== token || plan.conflicts.length)
       throw Error('檔案或版本已變動，請先處理衝突並重新預覽')
-    await invoke(['apply', source!.root])
+    await withThemeWriter(root, () => invoke(['apply', source!.root]))
   }
   return { root, version: inspectTheme(root).themeVersion }
 }

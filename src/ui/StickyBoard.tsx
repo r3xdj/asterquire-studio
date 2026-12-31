@@ -1,6 +1,5 @@
 import { tr } from './i18n'
 import { hasComposition, imeKey } from './composition'
-import { tagOptions } from './SiteTools'
 import { parser, GFM } from '@lezer/markdown'
 import { createPortal } from 'react-dom'
 import MarkdownIt from 'markdown-it'
@@ -683,7 +682,6 @@ export function StickyBoard({ entry }: { entry: Opened }) {
               <datalist id="stickyLabels">
                 {[
                   ...new Set([
-                    ...tagOptions,
                     ...app.entries.flatMap((e) => e.topicTags || []),
                     ...list.map((n) => n.label).filter(Boolean),
                   ]),

@@ -359,7 +359,7 @@ function Git() {
               : g
                 ? remote
                   ? g.remote
-                  : localText
+                  : tr(localText)
                 : reading
                   ? '正在讀取版本庫…'
                   : ''}

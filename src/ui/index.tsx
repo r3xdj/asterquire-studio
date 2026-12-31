@@ -260,7 +260,7 @@ export function Connect() {
             ? '試寫會保留在演練資料夾。推送與雲端同步已停用。想唯讀參觀可取消勾選。'
             : '完整預覽在本機副本執行 node scripts/dev.mjs。寫作預覽執行 node scripts/prepare.mjs 和 astro dev。檢查使用 npm run build。開啟後會比對一次遠端 main，經你確認才拉取。未勾選時只讀取檔案。'}
         </p>
-        {err && <p role="alert">{err}</p>}
+        {err && <p role="alert">{tr(err)}</p>}
         <button className="primary" disabled={!dir.trim() || busy}>
           {operation === 'open'
             ? '讀取中…'
@@ -735,11 +735,11 @@ export function Rows({
                           d.categories.join(' / '),
                           d.series,
                           d.unpublished && d.kind !== 'draft' && d.kind !== 'locked-draft'
-                            ? '隱藏'
-                            : labels[d.kind],
-                          d.ignoredDraft ? '草稿標記無效' : '',
+                            ? tr('隱藏')
+                            : tr(labels[d.kind]),
+                          d.ignoredDraft ? tr('草稿標記無效') : '',
                           d.date.slice(0, 10),
-                          s.pending.some((t) => t.id === d.id) ? '未儲存' : '',
+                          s.pending.some((t) => t.id === d.id) ? tr('未儲存') : '',
                           d.error,
                         ]
                           .filter(Boolean)
@@ -1198,7 +1198,7 @@ function App() {
           ))}
         <span className="row">
           <b className="dot" />
-          {s.preview.status}
+          {s.preview.failed ? s.preview.status : tr(s.preview.status)}
         </span>
       </footer>
       {s.sheet && <Sheets key={s.sheet} />}

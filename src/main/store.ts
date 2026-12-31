@@ -271,6 +271,38 @@ function workspaceLock(folder: string, onLoss: (error: Error) => void) {
   return { release, ensure }
 }
 
+function workspaceKey(root: string) {
+  const canonical = real(root)
+  return hash(process.platform === 'win32' ? canonical.toLowerCase() : canonical)
+}
+
+// Theme installers run before a profile is attached. They must contend for
+// the same local writer lock as an editor using any other profile.
+function writerLock(root: string, onLoss: (error: Error) => void) {
+  try {
+    return workspaceLock(
+      path.join(real(os.tmpdir()), 'asterquire-writer-' + workspaceKey(root)),
+      onLoss,
+    )
+  } catch (error) {
+    throw storageError(error)
+  }
+}
+
+export async function withThemeWriter<T>(root: string, run: () => Promise<T>) {
+  let lost = false
+  const lock = writerLock(root, () => { lost = true })
+  try {
+    lock.ensure()
+    const result = await run()
+    if (lost) throw Error('工作區鎖已失效或無法更新')
+    lock.ensure()
+    return result
+  } finally {
+    if (!lost) lock.release()
+  }
+}
+
 export class Store {
   readonly folder: string
   root: string
@@ -302,11 +334,7 @@ export class Store {
     allowRecovery = true,
   ) {
     this.root = real(root)
-    this.folder = path.join(
-      userDir,
-      'workspaces',
-      hash(process.platform === 'win32' ? this.root.toLowerCase() : this.root),
-    )
+    this.folder = path.join(userDir, 'workspaces', workspaceKey(this.root))
     mkdir(this.folder)
     const onLoss = (error: Error) => {
       this.lost = true
@@ -316,17 +344,17 @@ export class Store {
     }
     // The profile guard is kept for older Studios. A second guard is keyed
     // by the real repository path, independent of Electron's user-data-dir.
-    const profile = workspaceLock(this.folder, onLoss)
+    let profile: ReturnType<typeof workspaceLock>
+    try {
+      profile = workspaceLock(this.folder, onLoss)
+    } catch (error) {
+      throw storageError(error)
+    }
     let host: ReturnType<typeof workspaceLock>
     try {
-      host = workspaceLock(
-        path.join(real(os.tmpdir()), 'asterquire-writer-' + path.basename(this.folder)),
-        onLoss,
-      )
+      host = writerLock(this.root, onLoss)
     } catch (error) {
       profile.release()
-      if ((error as NodeJS.ErrnoException).code === 'ELOCKED')
-        throw Error('這份 Blog 已在另一個工作室開啟。若剛才意外退出，請等候約 15 秒再試。')
       throw error
     }
     this.ensure = () => {

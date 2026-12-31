@@ -684,6 +684,7 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
                 : '遠端版本不同會取消推送。'),
           })
           if (prompt.response !== 1) throw Error('已取消覆寫')
+          w.authorize()
           return await new BlogGit(w.root).overwrite(arg)
         }
         if (arg.operation === 'commit') {

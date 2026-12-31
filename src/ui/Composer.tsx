@@ -91,10 +91,10 @@ export function SiteFiles() {
               {tr('視覺化網站設計器')}
             </button>
           )}
-        <b>{tr('可調整欄位')}</b>
+        <b style={{ marginInlineStart: 10 }}>{tr('可調整欄位')}</b>
         <p>
           直接讀取目前檔案。先預覽差異，再套用到未存稿。Ctrl+Z 可復原。
-          {s.prefs.autosave.enabled && s.prefs.autosave.scope === 'all'
+          {' '}{s.prefs.autosave.enabled && s.prefs.autosave.scope === 'all'
             ? '已啟用程式碼自動儲存。'
             : '按 Ctrl+S 寫入 Blog。'}
         </p>

@@ -155,7 +155,7 @@ export function ClipStrip({ doc, body }: { doc: Entry; body: string }) {
   const [globalDir, enterGlobal] = useMemory('clip-dir:global', '')
   const sub = global ? globalDir : localDir
   const destination =
-    (global ? '全站公開 /img/' : '本篇 /') + (uploadDir(sub) ? uploadDir(sub) + '/' : '')
+    tr(global ? '全站公開 /img/' : '本篇 /') + (uploadDir(sub) ? uploadDir(sub) + '/' : '')
   const enter = global ? enterGlobal : enterLocal
   const [items, list] = useState<Asset[]>([])
   const [loading, load] = useState(true)

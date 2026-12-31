@@ -8,6 +8,9 @@ export const articleMetadata = z.object({
   categories: z.union([z.array(z.string()), z.string()]).nullish(),
 })
 export const articleSchema = articleMetadata.extend({
+  tags: z
+    .union([z.array(z.string().trim().min(1).max(32)), z.string().trim().min(1).max(32)])
+    .nullish(),
   pinned: z.boolean().optional(),
   novel: z
     .object({
@@ -106,12 +109,31 @@ export const about = z.object({
   }),
 })
 export const tags = z.array(z.string().trim().min(1).max(40)).default([])
-export const entry = z.object({ date: z.string(), title: z.string(), tags })
-export const timeline = z.object({
-  certificate: z.array(entry),
-  competition: z.array(entry.extend({ category: z.enum(['cyber', 'oi', 'math', 'physics', 'dev']) })),
-  activity: z.array(entry.extend({ category: z.enum(['conference', 'camp', 'workshop', 'other']) })),
-})
+export const entry = z
+  .object({
+    date: z.string(),
+    title: z.string(),
+    tags,
+    category: z.string().trim().min(1).max(40).optional(),
+  })
+  .passthrough()
+export const timeline = z
+  .object({
+    groups: z
+      .array(
+        z
+          .object({
+            title: z.string().trim().min(1).max(40),
+            items: z.array(entry),
+          })
+          .passthrough(),
+      )
+      .default([]),
+    certificate: z.array(entry).default([]),
+    competition: z.array(entry).default([]),
+    activity: z.array(entry).default([]),
+  })
+  .passthrough()
 export const groups = <T extends z.ZodType>(item: T) =>
   z.object({
     groups: z.array(

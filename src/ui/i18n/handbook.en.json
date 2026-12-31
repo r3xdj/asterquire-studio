@@ -273,7 +273,7 @@
   ],
   "維護 About、個人經歷和網站資料": [
     "About and site data",
-    "Open Site content. Review structured edits before writing Markdown or YAML."
+    "Open Site content → Experience. Add a group and an entry. Enter an optional category and press Enter after each tag. Apply, review the YAML and save. Older themes require an update to customize groups and categories."
   ],
   "頁面與全站選項": [
     "Pages and global options",

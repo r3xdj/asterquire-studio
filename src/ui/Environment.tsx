@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { RefreshCw, FolderOpen, CheckCircle2, CircleAlert, WifiOff } from 'lucide-react'
 import { api, useStudio } from './studio'
-import { isEnglish } from './i18n'
+import { isEnglish, tr } from './i18n'
 import type { Results } from '../shared/api'
 type Report = Results['environment']
 const gitStatus: Record<string, string> = {
@@ -28,7 +28,7 @@ function useOnline() {
 }
 function limitation(p: Report) {
   if (!p.compatible) return '內容定義不符合 Asterquire Theme 1 · 請核對 src/content.config.ts'
-  if (p.denied.length) return '沒有寫入權限 · ' + p.denied.join('、')
+  if (p.denied.length) return (isEnglish() ? 'Cannot write to ' : '沒有寫入權限 · ') + p.denied.join(isEnglish() ? ', ' : '、')
   return ''
 }
 export function ProjectHint() {
@@ -57,7 +57,7 @@ export function ProjectHint() {
       {online ? <CircleAlert /> : <WifiOff />}
       <span className="grow">
         {!s.editable ? '唯讀 · ' : ''}
-        {hint}
+        {tr(hint)}
       </span>
       本機環境 →
     </button>

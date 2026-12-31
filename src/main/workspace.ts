@@ -1,6 +1,6 @@
 import { relinkEdits, type Rename } from './link-edits'
 import { siteText } from '../shared/model'
-import { stickies } from '../shared/schema'
+import { legacyTimeline, stickies } from '../shared/schema'
 import { folderName } from './asset-folders'
 import { topics } from '../shared/model'
 import { autosaveConfig, inScope, type Skip } from '../shared/autosave'
@@ -47,7 +47,7 @@ import {
 } from './store'
 
 import { configPath } from '../shared/site-dates'
-import { inspect, checkSchema } from './contract'
+import { inspect, checkSchema, schemaVersion, supportsTimelineGroups } from './contract'
 export { inspect } from './contract'
 export function walk(root: string, dir: string): string[] {
   const folder = inside(root, dir)
@@ -456,6 +456,19 @@ export class Workspace {
   // Stamp only confirmed edits. Previews and historical restores must retain the original bytes.
   commitEdits(label: string, edits: Change[], ids?: Record<string, string>) {
     this.authorize()
+    const timeline = edits.find((e) => e.path === 'source/about/timeline.yml')
+    if (timeline?.bytes) {
+      // Recheck the actual contract on save, including a pending change to that file.
+      const schemaEdit = edits.find((e) => e.path === configPath)
+      const schema = schemaEdit
+        ? schemaVersion(schemaEdit.bytes?.toString('utf8') || '')
+        : checkSchema(this.root)
+      if (
+        !supportsTimelineGroups(schema) &&
+        !legacyTimeline.safeParse(parseYAML(timeline.bytes.toString('utf8')).fields).success
+      )
+        throw Error('目前主題不支援此經歷格式。請先升級主題，再重新連接網站。')
+    }
     const now = taipeiNow()
     this.store.commit(
       label,
