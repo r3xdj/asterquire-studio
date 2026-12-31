@@ -22,6 +22,7 @@ test('local settings exchange, diverging edits and explicit resolution', async (
     fs.writeFileSync(process.env.GIT_CONFIG_GLOBAL!, '')
     execFileSync('git', ['init', '--bare', '-q', '--initial-branch=main', '--template=', remote.url], {
       cwd: dir,
+      env: process.env,
     })
     const { withStateRepo } = await import('../src/main/state-repo')
     const workspace = randomUUID()

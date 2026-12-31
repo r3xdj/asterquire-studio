@@ -167,6 +167,7 @@ test(
       const git = (cwd: string, ...args: string[]) =>
         execFileSync('git', args, {
           cwd,
+          env: process.env,
           windowsHide: true,
           encoding: 'utf8',
           stdio: ['ignore', 'pipe', 'pipe'],
@@ -177,6 +178,7 @@ test(
       const second = path.join(root, randomUUID())
       git(root, 'init', '--bare', '-b', 'main', remote)
       git(root, 'init', '-b', 'main', first)
+      assert.equal(git(first, 'config', 'user.name'), process.env.LOCAL_CLI_USER)
       git(first, 'remote', 'add', 'origin', remote)
       const file = randomUUID()
       const other = randomUUID()
@@ -229,6 +231,7 @@ test(
       assert.equal((await client.act(request)).pushed, 'updated')
       assert.equal((await client.act(await approval())).pushed, 'unchanged')
       git(root, 'clone', '--no-local', remote, second)
+      assert.equal(git(second, 'config', 'user.name'), process.env.LOCAL_CLI_USER)
       assert.equal(git(second, 'rev-parse', 'HEAD'), request.expectedHead)
       assert.equal(fs.readFileSync(path.join(second, file), 'utf8'), initial)
       assert.equal(fs.existsSync(path.join(second, other)), false)
