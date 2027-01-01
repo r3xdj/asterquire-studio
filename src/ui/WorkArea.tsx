@@ -22,6 +22,7 @@ import './git-panel.css'
 import { Independent, gameRoute } from './Independent'
 import { Display } from './Display'
 import { Deployment } from './Deployment'
+import { PushedDeployment } from './PushedDeployment'
 import { ProfileBackup } from './ProfileBackup'
 import { useMemory } from './Desk'
 import { HistoryList } from './HistoryList'
@@ -516,6 +517,7 @@ function Git() {
           </small>
         )}
       </div>
+      {s.deployment && !window.studio.practice && <PushedDeployment report={s.deployment} />}
       {s.articles.some((e) => e.ignoredDraft) && (
         <div className="warnBox" role="alert">
           {ignoredDraftWarning} 本機工作樹含這類標記，請先核對待提交或推送的版本。

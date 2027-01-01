@@ -11,6 +11,7 @@ import { remoteImage } from './remote-image'
 import { DesktopScale } from './display'
 import { reportURL, type Monitor } from './deployment'
 import { clipboard, shell } from 'electron'
+import { PushMonitor, publicSite, pushURL, type PushTarget } from './push-monitor'
 import { Updates, type Install } from './updates'
 import { releaseLink } from '../shared/release-link'
 import { profileBackup, writeSettings } from './profile'
@@ -124,12 +125,41 @@ let plan: ImportPlan | undefined
 const games = new PackagePlayer()
 const monitors = new WeakMap<Workspace, Monitor>()
 const outgoing = new PushGate()
+const pushed = new PushMonitor(() => {
+  if (win && !win.isDestroyed() && !win.webContents.isDestroyed()) event('deployment')
+})
+function monitorPush(w: Workspace, target: PushTarget) {
+  if (practice || workspace !== w) return
+  const origin = w.info.siteOrigin
+  let site = publicSite(origin)
+  try {
+    const settings = JSON.parse(read(inside(w.root, 'src/lib/services.json')))
+    site = new URL(settings.siteUrl).origin === origin ? publicSite(origin, settings.base) : undefined
+  } catch {
+    // Older projects may only declare a literal site origin.
+  }
+  pushed.start(
+    target,
+    () => {
+      if (workspace !== w) return false
+      w.authorize()
+      return true
+    },
+    site,
+  )
+}
 const reviews = new WeakMap<Workspace, NonNullable<Results['remoteReview']>>()
 let reviewSequence = 0
 let ghHelper: GhHelper | undefined
 function blogGit(w: Workspace) {
   const helper = ghHelper?.active ? ghHelper : undefined
-  return new BlogGit(w.root, w.store, (root) => inspectAccess(root, undefined, helper), helper)
+  return new BlogGit(
+    w.root,
+    w.store,
+    (root) => inspectAccess(root, undefined, helper),
+    helper,
+    (target) => monitorPush(w, target),
+  )
 }
 let statusScan: ReturnType<BlogGit['status']> | undefined
 let syncingState = false
@@ -145,6 +175,7 @@ const event = (name: string) => {
   if (win && !win.isDestroyed()) win.webContents.send('studio:change', name)
 }
 function release() {
+  pushed.stop()
   if (ghHelper) ghHelper.active = false
   ghHelper = undefined
   diagnostics?.abort()
@@ -740,6 +771,9 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
     const update = await blogGit(w).incoming()
     return w === workspace ? update : null
   }
+  if (key === 'trackedDeployment') {
+    return !practice && w.root === arg.root ? pushed.report ?? null : null
+  }
   if (key === 'monitor') {
     if (!w.info.git) throw Error('尚未連接 Git')
     monitors.delete(w)
@@ -758,7 +792,9 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
     return
   }
   if (key === 'openReport') {
-    const url = reportURL(monitors.get(w), arg)
+    const url = arg.source === 'commit' || arg.source === 'site'
+      ? pushURL(pushed.report, arg)
+      : reportURL(monitors.get(w), arg)
     await shell.openExternal(url).catch(() => {
       throw Error('無法啟動系統瀏覽器')
     })

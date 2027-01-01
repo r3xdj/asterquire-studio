@@ -25,6 +25,7 @@ import {
 } from './git-access'
 import { commitIdentity, unavailable } from './startup'
 import { monitorMain } from './deployment'
+import type { PushTarget } from './push-monitor'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import path from 'node:path'
@@ -69,6 +70,7 @@ export class BlogGit {
     private readonly store?: Store,
     private readonly inspect = inspectAccess,
     private readonly helper?: GhHelper,
+    private readonly onPush?: (target: PushTarget) => void,
   ) {}
   private async run(
     args: string[],
@@ -534,7 +536,7 @@ export class BlogGit {
     const reference = 'refs/asterquire/recovery/' + Date.now() + '-' + plan.old.slice(0, 12)
     await this.run(['update-ref', reference, plan.old])
     const option = input.mode === 'force' ? '--force' : '--force-with-lease=refs/heads/main:' + plan.old
-    await this.run([
+    const output = await this.run([
       'push',
       '--porcelain',
       '--no-follow-tags',
@@ -543,6 +545,7 @@ export class BlogGit {
       'origin',
       plan.head + ':refs/heads/main',
     ])
+    if (/^[+ *]\t[^\t]*:refs\/heads\/main\t/m.test(output)) this.onPush?.(plan.access)
     return reference
   }
   async status(): Promise<GitInfo> {
@@ -746,6 +749,7 @@ export class BlogGit {
       )
         throw Error('本機提交或遠端已變更，請重新核對')
     }
+    let monitorTarget: PushTarget | undefined
     let args: string[]
     switch (operation) {
       case 'commit':
@@ -844,6 +848,7 @@ export class BlogGit {
         )
           throw Error('帳號、分支規則或遠端已變更。請重新檢查後確認推送。')
         await this.pushTarget(current.head, access)
+        monitorTarget = access
         // A push must send only the approved commit, even if main advances
         // during remote verification or the author enables push.followTags.
         args = [
@@ -892,6 +897,8 @@ export class BlogGit {
         const flag = /^([ *=])\t[^\t]*:refs\/heads\/main\t/m.exec(output)?.[1]
         if (!flag) throw Error('未收到推送結果，請重新檢查遠端 main。')
         pushed = flag === '=' ? 'unchanged' : 'updated'
+        // The status read below can already see a different local HEAD.
+        if (pushed === 'updated' && monitorTarget) this.onPush?.(monitorTarget)
       }
     } catch (error) {
       if (operation === 'pull' || operation === 'continue') {

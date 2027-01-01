@@ -24,6 +24,7 @@ const workflows = z.object({
   ),
 })
 const reports = z.object({
+  total_count: z.number().int().nonnegative().optional(),
   check_runs: z.array(
     check.extend({
       app: z.object({ slug: z.string().optional() }).nullish(),
@@ -40,14 +41,15 @@ export type Monitor = {
   actions: Run[] | null
   pages: Run[] | null
 }
-type Get = (endpoint: string) => Promise<unknown>
+export type Get = (endpoint: string, signal?: AbortSignal) => Promise<unknown>
 
-async function github(endpoint: string) {
+export async function github(endpoint: string, signal?: AbortSignal) {
   const reply = await execute('gh', ['api', '--method', 'GET', '--hostname', 'github.com', endpoint], {
+    signal,
     timeout: 12000,
     windowsHide: true,
     maxBuffer: 8e6,
-    env: { ...process.env, GH_PROMPT_DISABLED: '1' },
+    env: { ...process.env, GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1' },
   })
   return JSON.parse(reply.stdout) as unknown
 }
@@ -68,9 +70,18 @@ function pagesDetails(raw?: string | null) {
   }
 }
 
-export async function monitorMain(repo: string, request: Get = github): Promise<Monitor> {
-  if (!/^[\w-]+\/[\w-][\w.-]*$/.test(repo)) throw Error('請先確認 GitHub 遠端名稱')
+function pagesDeployment(name: string, details?: string | null) {
+  if (/^Cloudflare Pages$/i.test(name)) return true
+  const project = /^Cloudflare Pages\s*[:–—-]\s*([a-z0-9-]+)$/i.exec(name)?.[1]
+  return !!project && pagesDetails(details)?.split('/')[6] === project
+}
+
+export class MainChanged extends Error {}
+
+export async function monitorMain(repo: string, request: Get = github, expected?: string): Promise<Monitor> {
+  if (!/^[\w-]+\/[\w.-]+$/.test(repo) || /\/\.{1,2}$/.test(repo)) throw Error('請先確認 GitHub 遠端名稱')
   const app = activeApp()
+  if (expected && app) throw Error('GitHub 登入方式或帳號已變更，請重新核對。')
   // The minimal GitHub App can read refs but cannot read Actions or Checks.
   // "Unknown" and "no runs" are different states. Never switch accounts via gh.
   if (app) {
@@ -105,16 +116,21 @@ export async function monitorMain(repo: string, request: Get = github): Promise<
     return result.data.object.sha
   }
   const head = await current()
+  if (expected && head !== expected) throw new MainChanged()
   const [actions, checks] = await Promise.all([
     get('actions/runs?head_sha=' + head + '&branch=main&per_page=100'),
     get('commits/' + head + '/check-runs?filter=latest&per_page=100'),
   ])
-  if ((await current()) !== head) throw Error('查詢時遠端 main 已更新，請重新查詢')
+  if ((await current()) !== head) throw new MainChanged('查詢時遠端 main 已更新，請重新查詢')
   if (activeApp()) throw Error('GitHub 登入方式或帳號已變更，請重新核對。')
   const a = workflows.safeParse(actions),
     p = reports.safeParse(checks)
-  const status = (r: z.infer<typeof check>) =>
-    r.status === 'completed' ? r.conclusion || 'unknown' : r.status
+  const status = (r: z.infer<typeof check>) => {
+    if (r.status === 'completed') return r.conclusion || 'unknown'
+    return ['queued', 'in_progress', 'waiting', 'pending', 'requested'].includes(r.status)
+      ? r.status
+      : 'unknown'
+  }
   const latest = new Map<number, z.infer<typeof workflows>['workflow_runs'][number]>()
   if (a.success)
     for (const r of a.data.workflow_runs) {
@@ -134,13 +150,14 @@ export async function monitorMain(repo: string, request: Get = github): Promise<
           details: origin + '/actions/runs/' + r.id,
         }))
       : null,
-    pages: p.success
+    // A partial list cannot establish that all Pages projects finished.
+    pages: p.success && (!expected || (p.data.total_count ?? 0) <= p.data.check_runs.length)
       ? p.data.check_runs
           .filter(
             (r) =>
               r.head_sha === head &&
               r.app?.slug === 'cloudflare-workers-and-pages' &&
-              /pages/i.test(r.name),
+              (expected ? pagesDeployment(r.name, r.details_url) : /pages/i.test(r.name)),
           )
           .map((r) => ({
             id: r.id,

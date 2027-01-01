@@ -276,12 +276,20 @@ export const commands = {
   guidedReview: z.null(),
   remotePatch: z.object({ tip: text, path: text }),
   monitor: z.null(),
+  trackedDeployment: z.strictObject({ root: text.min(1).max(4000) }),
   browse: z.string().min(1).max(8192),
-  openReport: z.object({
-    sha: z.string().regex(/^[a-f0-9]{40}$/),
-    source: z.enum(['actions', 'pages']),
-    id: z.number().int().positive(),
-  }),
+  openReport: z.union([
+    z.object({
+      sha: text.regex(/^[a-f0-9]{40}$/),
+      source: z.enum(['actions', 'pages']),
+      id: z.number().int().positive(),
+    }),
+    z.strictObject({
+      sha: text.regex(/^[a-f0-9]{40}$/),
+      repo: text.min(1).max(256),
+      source: z.enum(['commit', 'site']),
+    }),
+  ]),
   groups: z.null(),
   pushReview: z.object({
     head: text.regex(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/),
@@ -501,6 +509,7 @@ export type Results = {
   documentGit: import('./document-status').DocumentGit
   useGhHelper: import('../main/git-access').Access
   monitor: import('../main/deployment').Monitor
+  trackedDeployment: import('../main/push-monitor').PushReport | null
   browse: void
   openReport: void
   groups: { id: string; label: string; paths: string[] }[]

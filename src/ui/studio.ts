@@ -646,6 +646,7 @@ export class Studio {
   }
   template = ''
   git?: GitInfo
+  deployment?: Results['trackedDeployment']
   access?: Results['gitAccess']
   accessAt=0
   private lastNotification=''
@@ -922,6 +923,7 @@ export class Studio {
     clearEditors()
     this.editorPlaces = new EditorPlaces()
     this.gitGuide = undefined
+    this.deployment = undefined
     this.git = undefined
     this.access = undefined
     this.gitOutput = ''
@@ -1966,7 +1968,19 @@ window.addEventListener('unhandledrejection', (e) => {
   app.notice(e.reason)
 })
 window.addEventListener('notice', (e) => app.notice((e as CustomEvent).detail))
+let deploymentRequest = 0
 window.studio.onChange(async (name) => {
+  if (name === 'deployment') {
+    const project = app.project
+    if (!project || window.studio.practice) return
+    const id = ++deploymentRequest
+    const report = await api('trackedDeployment', { root: project.root }).catch(() => null)
+    if (id === deploymentRequest && project === app.project) {
+      app.deployment = report
+      app.update()
+    }
+    return
+  }
   if (name === 'readerClosed') {
     app.detached = false
     app.update()
