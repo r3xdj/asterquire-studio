@@ -23,7 +23,7 @@
   flex-wrap: wrap;
   font-size: 13px;
 }
-.contextTools button,
+.contextTools button:not(.primary),
 .searchHit .contextToggle {
   font-size: 13px;
   color: var(--accent);
@@ -82,4 +82,27 @@
   text-decoration-color: var(--accent);
   text-underline-offset: 3px;
   border-radius: 3px;
+}
+.searchOptions {
+  justify-content: flex-start;
+  margin-top: 10px;
+}
+.searchOptions label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.searchReview .searchHit {
+  overflow-wrap: anywhere;
+}
+.searchReview .contextLine.added {
+  color: var(--text);
+  background: color-mix(in srgb, #35ae80 16%, transparent);
+}
+.searchReview .contextLine.removed {
+  color: var(--text);
+  background: color-mix(in srgb, #ed535d 14%, transparent);
+}
+.searchHit .matchLine .added {
+  display: block;
 }
