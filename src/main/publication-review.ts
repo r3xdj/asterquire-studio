@@ -1,3 +1,4 @@
+import { htmlReview } from './html-review'
 import { localOrigin } from '../shared/site-origin'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -8,7 +9,7 @@ import { locked, pageURL, type Entry } from '../shared/model'
 import { md } from './outline'
 
 type Token = ReturnType<typeof md.parse>[number]
-export type ReviewCategory = 'highlight' | 'syntax' | 'image' | 'external'
+export type ReviewCategory = 'html' | 'highlight' | 'syntax' | 'image' | 'external'
 type Report = (
   e: Entry,
   line: number,
@@ -116,8 +117,20 @@ export class PublicationReview {
     }
     if (!valid) this.note(e, line, 'syntax', 'KaTeX 無法解析公式，請核對指令與括號')
   }
+  html(e: Entry, line: number, raw: string, embed: boolean) {
+    for (const [n, kind] of htmlReview(raw, embed))
+      this.note(
+        e,
+        line + n - 1,
+        'html',
+        kind === 'tag'
+          ? '主題會將未支援的 HTML 標籤顯示為文字。'
+          : '主題會移除或調整這裡的 HTML 屬性或網址。',
+      )
+  }
   private inline(e: Entry, line: number, children: Token[]) {
     for (const c of children) {
+      if (c.type === 'html_inline') this.html(e, line, c.content, false)
       if (c.type === 'math_inline') this.formula(e, line, c.content, false)
       if (c.type === 'image' && !c.content.trim()) this.alt(e, line)
       if (c.type === 'link_open') this.link(e, line, String(c.attrGet('href') || ''))
@@ -132,6 +145,7 @@ export class PublicationReview {
       const [start, end] = t.map || [0, 0]
       const line = offset + start
       const syntax = (message: string) => this.note(e, line, 'syntax', message)
+      if (t.type === 'html_block') this.html(e, line, t.content, true)
       if (t.type === 'fence') {
         if (end <= start + 1 || !closed(t.markup, lines[end - 1] || ''))
           syntax('程式區塊沒有相符的結尾，後文可能一併顯示為程式碼')

@@ -3,7 +3,8 @@ import path from 'node:path'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { z } from 'zod'
-import { gt } from 'semver'
+import { gt, gte } from 'semver'
+import { reviewTheme } from './theme-review'
 import { inside, real, hash, withThemeWriter } from './store'
 import { inspectTheme } from './contract'
 import type { Input } from '../shared/api'
@@ -25,6 +26,7 @@ export type StarterResult = {
   root: string
   version: string
   plan?: Plan
+  compatibility?: ReturnType<typeof reviewTheme>['report']
   token?: string
 }
 function target(root: string) {
@@ -87,7 +89,11 @@ export async function starter(
       : inspectTheme(create ? starterSource(input.source) : input.source)
   const current = create ? undefined : inspectTheme(input.root)
   const root = current?.root ?? target(input.root)
-  const cwd = (create ? source : current)!.root
+  // A 0.1 site's bundled installer rejects 0.2. The trusted 0.2+ checkout can
+  // target that site explicitly. Rollback still belongs to the installed site.
+  const external = !create && source && gte(source.themeVersion, '0.2.0-beta')
+  const cwd = (create || external ? source : current)!.root
+  const siteArgs = external ? ['--site', root] : []
   const script = inside(cwd, create ? 'scripts/create.mjs' : 'scripts/theme.mjs')
   if (!fs.statSync(script, { throwIfNoEntry: false })?.isFile()) throw Error('缺少相容的主題工具')
   if (
@@ -128,16 +134,18 @@ export async function starter(
   } else if (action === 'rollback') {
     await withThemeWriter(root, () => invoke(['rollback']))
   } else {
-    const plan = report.parse(await invoke(['plan', source!.root]))
+    const plan = report.parse(await invoke(['plan', source!.root, ...siteArgs]))
+    const review = reviewTheme(current!, source!, plan)
     // The same paths may have different bytes in two local checkouts, especially without Git.
     const files = [...plan.added, ...plan.changed, ...plan.settings]
     const digests = files.map((name) => hash(fs.readFileSync(inside(source!.root, name))))
     const lock = hash(fs.readFileSync(inside(root, 'theme.lock.json')))
-    const token = hash(JSON.stringify([root, source!.root, plan, lock, digests]))
-    if (action === 'plan') return { root, version: current!.themeVersion, plan, token }
-    if (input.token !== token || plan.conflicts.length)
+    const token = hash(JSON.stringify([root, source!.root, plan, lock, digests, review.stamp]))
+    if (action === 'plan')
+      return { root, version: current!.themeVersion, plan, token, compatibility: review.report }
+    if (input.token !== token || plan.conflicts.length || review.report.blocked)
       throw Error('檔案或版本已變動，請先處理衝突並重新預覽')
-    await withThemeWriter(root, () => invoke(['apply', source!.root]))
+    await withThemeWriter(root, () => invoke(['apply', source!.root, ...siteArgs]))
   }
   return { root, version: inspectTheme(root).themeVersion }
 }

@@ -1,0 +1,29 @@
+.deviceWidths,
+.widthInput {
+  display: flex;
+  align-items: center;
+}
+#preview .deviceWidths {
+  gap: 2px;
+}
+#preview .widthInput {
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
+#preview .widthInput label {
+  margin: 0;
+}
+#preview .widthInput input {
+  width: 6em;
+  padding: 3px 5px;
+  font-variant-numeric: tabular-nums;
+}
+#preview .widthInput small {
+  color: var(--mut);
+}
+#preview .widthInput input[aria-invalid='true'] + small {
+  color: var(--accent);
+  font-weight: bold;
+}

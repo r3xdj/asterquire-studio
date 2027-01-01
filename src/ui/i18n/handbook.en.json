@@ -1,4 +1,7 @@
 {
+  "網站健康中心與發布預演": ["Site health and publication preview","Save your files and open Preflight. Review links, images and HTML. Compare local files and committed public URLs with the indicated baseline. Cached origin/main can be out of date. Check the local build before pushing."],
+  "安排寫作與複查": ["Your writing routine","Schedule a review in the editor and manage due dates from Article reviews. Copy an unlocked body into a template and preview it with Ctrl+N. Set a preview width of 240–3840 pixels. Open a shared idea from Home after full board sync with Android."],
+  "從主題 0.1 升級": ["Upgrading Theme 0.1","Back up your whole site including ignored files. Choose a trusted 0.2 checkout in a separate folder and compare settings, capabilities and formats. Resolve conflicts before applying. Use protected drafts for unpublished work."],
   "本機草稿": [
     "Local drafts",
     "Open Local drafts from Git. Studio stores plain text outside the site, separate from Git and Cloud. Back it up separately. Import copies a saved ordinary draft’s title and body. Export creates a new draft with a new slug and category. Neither action moves attachments."

@@ -39,7 +39,7 @@ In Terminal, run this in the folder containing the DMG. Replace the example vers
 在「終端機」切換至 DMG 所在資料夾，將範例版本換成實際版本。把完整結果與同版 `SHA256SUMS-macos-arm64.txt` 中 DMG 那一行逐字核對。
 
 ```sh
-shasum -a 256 Asterquire-Studio-0.1.0-beta-macos-arm64.dmg
+shasum -a 256 Asterquire-Studio-0.2.0-beta-macos-arm64.dmg
 ```
 
 ## Tools

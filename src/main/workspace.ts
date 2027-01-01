@@ -281,7 +281,8 @@ export class Workspace {
         fragment: String(data.fragment || ''),
         order: typeof data.order === 'number' ? data.order : undefined,
         words: article(kind) && !error ? words(split(raw).body) : undefined,
-        ...publicationFlags(kind, data),
+        respectsLockedDrafts: this.info.respectsLockedDrafts,
+        ...publicationFlags(kind, data, this.info.respectsLockedDrafts),
         error,
       })
     }

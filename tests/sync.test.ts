@@ -122,7 +122,12 @@ test('local settings exchange, diverging edits and explicit resolution', async (
         const paused = { ...scope, plans: false, board: false, pins: true }
         check(await sync.enable(paused))
         sync.close()
-        const edited = { ...idea, caption: word(), memo: word() }
+        const request = randomUUID()
+        const edited = {
+          ...idea,
+          caption: word(),
+          memo: word() + '  \n\n<!-- asterquire:continue:' + request + ' -->',
+        }
         const changed = await withStateRepo(dir, remote, (r) =>
           r.push(workspace, { ...r.data, plans: { ...plans, [id]: edited } }),
         )
@@ -134,6 +139,7 @@ test('local settings exchange, diverging edits and explicit resolution', async (
         assert.equal(tip(), changed)
         assert.equal(prefs().cards[0].title, edited.caption)
         assert.equal(prefs().cards[0].notes, edited.memo)
+        assert.equal(sync.status().requests?.[id], request)
         assert.deepEqual(card(sparseId), { ...sparse, revision: 1, deleted: false })
         assert.deepEqual(card(id), { ...edited, revision: 2, deleted: false })
 

@@ -56,6 +56,7 @@ import {
 import { ProjectAvatar } from './ProjectAvatar'
 import { api, app, useStudio, describe, labels, type View } from './studio'
 import { article, locked, type Entry } from '../shared/model'
+import { ContinueWriting } from './ContinueWriting'
 import { Reminders } from './Board'
 import { Writer, keyboard, OpenTabs, PageBack } from './Writer'
 import { Sheets } from './Sheets'
@@ -880,6 +881,7 @@ function Home() {
         </button>
       </div>
       <ProjectHint />
+      <ContinueWriting />
       <Reminders />
       <div className="welcome">
         <small>

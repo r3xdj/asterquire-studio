@@ -118,6 +118,7 @@ export function wantsPreferences(c: SyncConfig) {
 }
 export type Conflict = { key: string; local: string; remote: string }
 export type SyncStatus = {
+  requests?: Record<string, string>
   config?: SyncConfig
   last?: string
   verifiedAt?: number

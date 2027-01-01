@@ -141,9 +141,9 @@ function* scan(w: Workspace, detailed: boolean, checks?: LinkChecks) {
   for (const e of entries) {
     if (e.error) add(e, Number(/^第 (\d+) 行/.exec(e.error)?.[1] || 1), e.error, true)
     if (!article(e.kind)) {
-      if (checks && !e.error && (e.kind === 'data' || e.kind === 'page')) {
+      if ((checks || review) && !e.error && (e.kind === 'data' || e.kind === 'page')) {
         yield
-        pageLinks(checks, e, w.open(e.path).raw, md)
+        pageLinks(checks, e, w.open(e.path).raw, md, review)
       }
       continue
     }

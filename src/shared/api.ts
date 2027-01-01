@@ -195,6 +195,7 @@ export const commands = {
   linkTargets: z.boolean(),
   checkLink: z.string().regex(/^[a-f0-9]{64}$/),
   cancelLinks: z.null(),
+  publicationPlan: z.null(),
   audit: z.literal('publication').nullable(),
   headings: text.max(12_000_000),
   sections: text,
@@ -387,6 +388,7 @@ export type Results = {
   linkTargets: import('../main/link-checks').Target[]
   checkLink: import('../main/link-checks').Result
   cancelLinks: void
+  publicationPlan: Awaited<ReturnType<typeof import('../main/publication-plan').publicationPlan>>
   audit: import('../main/audit').Audit
   check: string
   exportTemplates: void

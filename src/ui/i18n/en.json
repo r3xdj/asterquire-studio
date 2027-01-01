@@ -1,4 +1,7 @@
 {
+  "HTML 相容性": "HTML compatibility",
+  "主題會將未支援的 HTML 標籤顯示為文字。": "The theme displays this unsupported HTML tag as text.",
+  "主題會移除或調整這裡的 HTML 屬性或網址。": "The theme removes or adjusts an HTML attribute or URL here.",
   "自訂經歷": "Custom timeline",
   "經歷篩選": "Timeline filters",
   "專案文章關聯": "Related articles for projects",
@@ -47,7 +50,7 @@
   "目前只有本機檔案，可編輯及預覽": "Local files only. Editing and preview are available.",
   "Git 根目錄在上層，已停用 Git 操作以免提交其他專案": "Git operations disabled because a parent folder owns this repository.",
   "內容定義不符合 Asterquire Theme 1 · 請核對 src/content.config.ts": "The content schema differs from Asterquire Theme format 1. Check src/content.config.ts.",
-  "需要 Asterquire Theme 0.1.x（格式 1）與完整文章、文庫、設計器、設定及升級功能。請核對 package.json 和 src/content.config.ts。": "Choose an Asterquire Theme 0.1.x site with format 1 and all required capabilities. Check package.json and src/content.config.ts.",
+  "需要 Asterquire Theme 0.1.x–0.2.x（格式 1）與完整文章、文庫、設計器、設定及升級功能。請核對 package.json 和 src/content.config.ts。": "Choose an Asterquire Theme 0.1.x–0.2.x site with format 1 and all required capabilities. Check package.json and src/content.config.ts.",
   "尚未啟動": "Not running",
   "本機預覽已停止": "Local preview stopped",
   "預覽已停止": "Preview stopped",

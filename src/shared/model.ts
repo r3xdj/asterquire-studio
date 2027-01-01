@@ -37,6 +37,7 @@ export type Entry = {
   planKey?: string
   localKey?: string
   unpublished?: boolean
+  respectsLockedDrafts?: boolean
   ignoredDraft?: boolean
   error?: string
 }
@@ -70,12 +71,11 @@ export const privateDiff = (file: string) =>
   /(^|\/)(?:_drafts\/|stickies\/stickies\.yml$|_protected\/|\.post-passwords\.json$|\.env(?:\.|$))/i.test(file)
 export const isDraft = (k?: Kind) => k === 'draft' || k === 'locked-draft'
 export const locked = (k: Kind) => k === 'locked-draft' || k === 'locked' || k === 'private-page'
-// seal-posts.mjs includes every protected entry, even ones marked as drafts.
-export function publicationFlags(kind: Kind, fields: Fields) {
+export function publicationFlags(kind: Kind, fields: Fields, respectsLockedDrafts = false) {
   const hidden = fields.draft === true || fields.published === false
   return {
-    unpublished: isDraft(kind) || (!locked(kind) && hidden),
-    ignoredDraft: !isDraft(kind) && locked(kind) && hidden,
+    unpublished: isDraft(kind) || ((!locked(kind) || respectsLockedDrafts) && hidden),
+    ignoredDraft: !isDraft(kind) && locked(kind) && !respectsLockedDrafts && hidden,
   }
 }
 export const ignoredDraftWarning = '上鎖內容的草稿標記無效。網站仍會產生加密頁面，標題等資訊可能公開。'

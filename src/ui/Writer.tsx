@@ -1,6 +1,9 @@
 import { tr } from './i18n'
 import { imeKey } from './composition'
 import { StickyBoard } from './StickyBoard'
+import { ArticleReviews } from './ArticleReviews'
+import { PreviewWidths, WidthInput, WidthLabel } from './PreviewWidth'
+import { frameSize } from '../shared/preview-width'
 import { blockSelection as pickedText } from './TextEditor'
 import { noteSlug } from '../shared/model'
 import { ClipStrip } from './MediaBin'
@@ -36,9 +39,6 @@ import {
   SunMoon,
   Maximize2,
   Minimize2,
-  Monitor,
-  Tablet,
-  Smartphone,
   Globe,
   RefreshCw,
   Play,
@@ -174,6 +174,7 @@ export function keyboard(e: KeyboardEvent) {
   }
 }
 function SiteFrame({ link, width, revision }: { link: string; width: number; revision: string }) {
+  const { customWidth } = useStudio().preview
   const wrap = useRef<HTMLDivElement>(null)
   const [bounds, measure] = useState({ w: 0, h: 0 })
   useLayoutEffect(() => {
@@ -204,8 +205,7 @@ function SiteFrame({ link, width, revision }: { link: string; width: number; rev
     window.addEventListener('message', handoff)
     return () => window.removeEventListener('message', handoff)
   }, [link])
-  const viewport = [1440, 768, 390, bounds.w][width]
-  const factor = Math.min(1, bounds.w / Math.max(1, viewport))
+  const { viewport, factor, height, left } = frameSize(width, customWidth, bounds)
   return (
     <div ref={wrap} className="siteViewport">
       {factor > 0 && (
@@ -219,9 +219,9 @@ function SiteFrame({ link, width, revision }: { link: string; width: number; rev
           onLoad={() => void api('siteAction', 'setup').catch(() => {})}
           style={{
             width: viewport,
-            height: Math.ceil(bounds.h / factor),
+            height,
             transform: 'scale(' + factor + ')',
-            left: Math.max(0, (bounds.w - viewport * factor) / 2),
+            left,
           }}
         />
       )}
@@ -287,20 +287,7 @@ function PagePreview({ doc, fiction }: { doc: Opened; fiction: boolean }) {
           ))}
         </select>
         <div className="grow" />
-        {([Monitor, Tablet, Smartphone, Maximize2] as LucideIcon[]).map((Icon, i) => (
-          <button
-            key={i}
-            className={width === i ? 'active' : ''}
-            title={tr(['桌面', '平板', '手機', '符合欄寬'][i])}
-            aria-pressed={width === i}
-            onClick={() => {
-              p.width = i
-              s.update()
-            }}
-          >
-            <Icon />
-          </button>
-        ))}
+        <PreviewWidths />
         {(s.detached || (p.url && !omitted)) && (
           <>
             {' '}
@@ -331,6 +318,7 @@ function PagePreview({ doc, fiction }: { doc: Opened; fiction: boolean }) {
           </>
         )}
       </div>
+      {width === 4 && <WidthInput />}
       {p.url && !omitted && (
         <>
           {' '}
@@ -339,7 +327,7 @@ function PagePreview({ doc, fiction }: { doc: Opened; fiction: boolean }) {
             <span className="grow" title={link}>
               {link.replace(p.author, '')}
             </span>
-            <small>{['1440 px', '768 px', '390 px', tr('自適應')][width]}</small>
+            <WidthLabel />
             <button title="重新建置" disabled={!s.editable || p.busy || s.building} onClick={retry}>
               <RefreshCw />
             </button>
@@ -783,6 +771,7 @@ export function Writer({ doc }: { doc: Opened }) {
                     <CopyPlus />
                   </button>
                 ))}
+              {isArticle && <ArticleReviews key={doc.id} doc={doc} />}
               {isArticle && !locked(doc.kind) && s.editable && (
                 <button title="另存文章範本" onClick={() => s.show('captureTemplate')}>
                   <BookCopy />
@@ -801,7 +790,7 @@ export function Writer({ doc }: { doc: Opened }) {
                   檔案已變動，點此比較
                 </button>
               )}
-              {publicationFlags(doc.kind, attr).ignoredDraft && (
+              {publicationFlags(doc.kind, attr, s.project?.respectsLockedDrafts).ignoredDraft && (
                 <p className="warnBox" role="alert">
                   {ignoredDraftWarning} 請核對原稿中的 draft、published 欄位。
                 </p>

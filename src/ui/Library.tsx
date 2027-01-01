@@ -4,6 +4,7 @@ import { Search, SlidersHorizontal, RotateCcw } from 'lucide-react'
 import { api, app, useStudio } from './studio'
 import { jump } from './TextEditor'
 import { BatchRows } from './BatchRows'
+import { ArticleReviews } from './ArticleReviews'
 import type { Results } from '../shared/api'
 import { article } from '../shared/model'
 import {
@@ -245,6 +246,7 @@ export function Library() {
         {f.group === 'recent' && s.prefs.recent.length > 0 && (
           <button onClick={() => s.forgetRecent()}>清空最近開啟</button>
         )}
+        {!s.batchMode && <ArticleReviews />}
         <div className="grow" />
         <small role="status">
           {error ? '' : pending ? '正在查找…' : items.length + ' / ' + articles.length + ' 篇'}

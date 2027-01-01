@@ -114,6 +114,25 @@ Use the reading password option when creating a locked draft. It lives under `so
 
 For a proof copy, open a Markdown document and choose **PDF** below its title. This captures the current editor contents, including unsaved edits. Choose A4, A5 or Letter and check equations and page breaks. The article file stays unchanged.
 
+## Review a site before publishing
+
+**Site health** is at the top of Preflight. Save your work first. Choose a count to open the first missing image, broken internal link or HTML finding. Use the filters below to see the rest. Expand the review queue and the list of public posts with no direct links from other public posts. An article can still be reachable from a project, menu or index.
+
+**HTML compatibility** compares saved markup with the bundled 0.2 Theme rules. For example, a disclosure built with `details` and `summary` works. An unsupported tag appears as text. An event handler on an image is removed. The checker skips code samples and leaves the manuscript untouched. It also reads page bodies and Markdown in project and resource descriptions. Use the site preview to confirm layout, particularly on older and customized sites. A clean report does not verify custom site code.
+
+**Publication preview** compares saved content and commits separately. Check the baseline beside each result. Cached `origin/main` can be stale. When a remote comparison is unavailable you may only see local differences from HEAD. A changed URL appears as a removal and an addition. Drafts and protected originals are excluded. A published protected page can still expose its title. Check images, styles and generated indexes in a local build. This preview makes no network requests, commits or deployments.
+
+### Set up a writing routine
+
+- Select **Schedule a review** in the editor. Pick a date for one reminder or repeat every six or twelve months. In the article library open **Article reviews** to finish or remove a reminder. The next interval starts on the day you finish. Reviews stay on this device.
+- Save a template from an unlocked article. **Copy current body** includes unsaved Markdown and omits the header and files. Review image paths and private details before saving. Press Ctrl+N to see the template before creating a post.
+- Try the desktop (1440), tablet (768) and phone (390) widths above the embedded Astro preview. **Custom preview width** accepts 240–3840 CSS pixels. This tests layout only.
+- With full board sync enabled on both devices, send a shared idea from [Studio for Android](https://github.com/r3xdj/asterquire-studio-android). After a successful sync, open the card from Home or dismiss the request on this device. Neither action publishes it. Older clients may show a trailing comment in the memo. Keep that line intact until you cancel the request on the phone.
+
+### Upgrade from Theme 0.1
+
+Back up your whole site including ignored files. Select a separate, trusted checkout of the new Theme under **Create a site or update a theme**. Check version, configuration keys, content format and capabilities. Resolve core conflicts before applying. Keep a copy of custom settings and compare the actual site after the upgrade. The 0.2 installer can update 0.1 sites. For the command line use [the new Theme checkout](https://github.com/r3xdj/astro-theme-asterquire/tree/v0.2.0-beta#readme). Original 0.1 and 0.2 sealing scripts exclude protected entries marked `draft: true` or `published: false`. If Studio cannot recognize those scripts, it warns and blocks the build check. Keep unfinished protected writing in the protected drafts folder.
+
 ## Explore the workspace
 
 ![Site and editor settings](guide/settings-en.png)
@@ -183,7 +202,7 @@ After a push, click **Check Actions and Pages** in the Git panel. Compare the re
 
 ### Source sync
 
-These controls and **Local drafts** describe the development build. Check which controls your installed version provides before switching devices.
+These controls and **Local drafts** are available in 0.2. Check which controls your installed version provides before switching devices.
 
 A public website can have a **private source repository**. Anyone who can read the repository can read committed drafts, protected originals, passwords and earlier versions. Reader locks only apply to the built site. Deleting a file or adding it to `.gitignore` leaves old commits intact.
 
@@ -244,9 +263,9 @@ Keep the current site and complete Studio data directory together. Reopen the sa
 
 ## Compatibility, updates and removal
 
-| Studio 0.1.0-beta | Project requirement |
+| Studio 0.2.0-beta | Project requirement |
 | --- | --- |
-| Theme version | `asterquire.version` in `package.json` from `0.1.0-beta` up to but excluding `0.2.0-0` |
+| Theme version | `asterquire.version` in `package.json` from `0.1.0-beta` up to but excluding `0.3.0-0` |
 | Protocol and content | `asterquire.theme` and `asterquire.format` both `1` with matching required files and `src/content.config.ts` |
 | Capabilities | `articles`, `library`, `designer`, `site`, `services`, `theme-updates`, `profile-icons` |
 

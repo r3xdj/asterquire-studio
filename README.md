@@ -8,7 +8,7 @@ Asterquire Studio is the dedicated desktop editor for [Asterquire Theme](https:/
 
 ## Quick start
 
-To run **v0.1.0-beta** from source, install Node.js 24.24.0 or a newer 24.x, npm, Git and GitHub CLI. Set your global Git name and email, then sign in with `gh auth login`. The first launch requires internet access. Keep the verified account signed in to write through a temporary outage.
+To run **v0.2.0-beta** from source, install Node.js 24.24.0 or a newer 24.x, npm, Git and GitHub CLI. Set your global Git name and email, then sign in with `gh auth login`. The first launch requires internet access. Keep the verified account signed in to write through a temporary outage.
 
 [Windows x64 and CachyOS Wayland setup](docs/README.md#install-and-start) · [Linux x64 packages](docs/README.md#linux-x64) · [Apple Silicon setup](docs/MACOS.md)
 
@@ -33,7 +33,7 @@ npm start
 
 On the connection screen, choose **English** if needed. Under **Connect a Blog**, browse to `my-site` and click **Inspect**. Check the path and scripts. For a trusted site, select the permission to edit files and run scripts, then click **Enter Studio**. Leave it unchecked for **Open read-only**.
 
-Already have a compatible site? Start at `git clone https://github.com/r3xdj/asterquire-studio.git`. Install the site dependencies separately in its own folder for preview. Studio accepts Asterquire Theme 0.1.x from 0.1.0-beta with protocol and content format 1. See the [compatibility table](docs/README.md#compatibility-updates-and-removal).
+Already have a compatible site? Start at `git clone https://github.com/r3xdj/asterquire-studio.git`. Install the site dependencies separately in its own folder for preview. Studio accepts Asterquire Theme 0.1.x and 0.2.x from 0.1.0-beta with protocol and content format 1. See the [compatibility table](docs/README.md#compatibility-updates-and-removal).
 
 ## Write a post
 
@@ -45,7 +45,7 @@ Drag in a photo, type `/` to insert a block or `@` to link another post. Save wi
 
 Try the library editor to collect posts into a book and export EPUB or PDF. The example site's Observatory (觀測站) is a standalone HTML page set in a fictional location.
 
-**Prefer to keep a draft off Git entirely?** In the development build, open [Git → Local drafts](docs/README.md#local-drafts). Save the title and Markdown in Studio’s local profile, outside the site. The text is unencrypted. Back it up separately.
+**Prefer to keep a draft off Git entirely?** Open [Git → Local drafts](docs/README.md#local-drafts). Save the title and Markdown in Studio’s local profile, outside the site. The text is unencrypted. Back it up separately.
 
 ## Make the site yours
 
@@ -55,9 +55,11 @@ Use **Skills & interests** to edit your profile. Pick from 58 skill and tool ico
 
 ## Publish when ready
 
+[Review the site](docs/README.md#review-a-site-before-publishing) for broken links, missing images and HTML changes. Preview which URLs a push could add or remove. Set a review date for a post you want to revisit.
+
 Choose **Publish draft**, check the URL and date, then choose **Confirm move** and **Confirm publication**. This moves the post and its images locally. Run **Preflight**. New sites start without Git. [Initialize Git in the site folder](docs/README.md#git-deployment-and-switching-devices), review the changes and commit the files you want. A push can trigger deployment. Publish only the site's `dist/` folder. [Git and deployment guide](docs/README.md#git-deployment-and-switching-devices)
 
-**Working on two computers?** In the development build, use [Git → Source sync → Review scope](docs/README.md#source-sync) on each one. Use a private source repository. Review the incoming changes before a fast-forward. Asterquire Cloud settings and board sharing use a separate private repository.
+**Working on two computers?** Use [Git → Source sync → Review scope](docs/README.md#source-sync) on each one. Use a private source repository. Review the incoming changes before a fast-forward. Asterquire Cloud settings and board sharing use a separate private repository.
 
 ![Selecting files for a commit](docs/guide/git-en.png)
 

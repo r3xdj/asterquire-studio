@@ -38,6 +38,13 @@ async function check() {
     const relations = JSON.parse(
       read(path.join(root, 'package.json')),
     ).asterquire.capabilities.includes('project-articles')
+    if (process.env.REQUIRE_THEME_02 === '1') {
+      assert.ok(relations, 'The paired theme must support project links')
+      assert.ok(
+        JSON.parse(read(path.join(root, 'package.json'))).asterquire.capabilities.includes('reading-position'),
+        'The paired theme must support opt-in reading positions',
+      )
+    }
     const slugs = Array.from({ length: 3 }, () => randomUUID())
     if (relations) {
       for (const slug of slugs)

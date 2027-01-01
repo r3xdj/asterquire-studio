@@ -8,7 +8,7 @@ Asterquire Studio 是 [Asterquire Theme](https://github.com/r3xdj/astro-theme-as
 
 ## 快速開始
 
-從原始碼啟動 **v0.1.0-beta** 需要 Node.js 24.24.0 或更新的 24.x、npm、Git 和 GitHub CLI。先設定 Git 全域提交姓名和信箱，再用 `gh auth login` 登入。第一次啟動需要網路，完成驗證後保持同一帳號登入，暫時斷線仍可寫作。
+從原始碼啟動 **v0.2.0-beta** 需要 Node.js 24.24.0 或更新的 24.x、npm、Git 和 GitHub CLI。先設定 Git 全域提交姓名和信箱，再用 `gh auth login` 登入。第一次啟動需要網路，完成驗證後保持同一帳號登入，暫時斷線仍可寫作。
 
 [Windows x64 與 CachyOS Wayland 安裝](docs/README.zh-TW.md#安裝與首次啟動) · [Linux x64 套件](docs/README.zh-TW.md#linux-x64) · [Apple Silicon 安裝](docs/MACOS.md#繁體中文)
 
@@ -33,7 +33,7 @@ npm start
 
 連接前可切換繁體中文或 English。在「連接 Blog 專案」選 `my-site`，按「檢查」。核對路徑和專案指令，確認可信任後勾選「我信任這份專案，允許編輯檔案與執行專案指令」，按「進入工作室」。不勾選時可按「唯讀開啟」。
 
-已有相容網站時，請從 `git clone https://github.com/r3xdj/asterquire-studio.git` 那一行開始。預覽用的網站相依套件另在網站目錄安裝。本版支援 Asterquire Theme 0.1.x，自 0.1.0-beta 起，主題與資料格式均為第 1 版。詳見[相容性表](docs/README.zh-TW.md#相容性更新與移除)。
+已有相容網站時，請從 `git clone https://github.com/r3xdj/asterquire-studio.git` 那一行開始。預覽用的網站相依套件另在網站目錄安裝。本版支援 Asterquire Theme 0.1.x 與 0.2.x，自 0.1.0-beta 起，主題與資料格式均為第 1 版。詳見[相容性表](docs/README.zh-TW.md#相容性更新與移除)。
 
 ## 寫第一篇文章
 
@@ -45,7 +45,7 @@ npm start
 
 到「文庫編輯室」挑幾篇文章編成文集，試著匯出 EPUB 或 PDF。示例站的「觀測站」則用虛構場景示範如何加入獨立 HTML 頁面。
 
-**不想讓草稿進入 Git？** 開發版可在[「Git 同步中心 → 本機草稿」](docs/README.zh-TW.md#本機草稿)寫下標題和 Markdown 正文，以明文存入網站目錄外的 Studio 本機資料夾。請另外備份。
+**不想讓草稿進入 Git？** 可在[「Git 同步中心 → 本機草稿」](docs/README.zh-TW.md#本機草稿)寫下標題和 Markdown 正文，以明文存入網站目錄外的 Studio 本機資料夾。請另外備份。
 
 ## 調整網站
 
@@ -55,9 +55,11 @@ npm start
 
 ## 從草稿到上線
 
+到[網站健康中心](docs/README.zh-TW.md#網站健康中心與發布預演)檢查失效連結、缺圖與 HTML 相容性。發布前可預演網址變動，也能替日後想再讀一次的文章設定複查日期。
+
 按「發布草稿」，核對網址與時間，依序按「確認移動」和「確認發布」。文章與單篇圖片會移到本機文章區。執行「發布前檢查」。新站請先[在網站目錄建立 Git 版本庫](docs/README.zh-TW.md#git換機與發布)，再到 Git 同步中心核對差異，勾選要提交的檔案。推送可能觸發部署。正式站只發布 `dist/`。詳見 [Git 與部署指南](docs/README.zh-TW.md#git換機與發布)。
 
-**需要在兩台電腦接續寫作？** 建議使用私人來源庫。在開發版的每台裝置分別開啟[「Git 同步中心 → 來源同步 → 檢查範圍」](docs/README.zh-TW.md#來源同步)，核對遠端差異後再快轉。Asterquire Cloud 的設定和看板另用獨立私人庫。
+**需要在兩台電腦接續寫作？** 建議使用私人來源庫。在每台裝置分別開啟[「Git 同步中心 → 來源同步 → 檢查範圍」](docs/README.zh-TW.md#來源同步)，核對遠端差異後再快轉。Asterquire Cloud 的設定和看板另用獨立私人庫。
 
 ![逐項勾選要提交的檔案](docs/guide/git.png)
 

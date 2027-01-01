@@ -5,8 +5,14 @@ import { split, type Entry } from '../shared/model'
 import type { LinkChecks } from './link-checks'
 
 // Parse website fields and only publicly visible board cards. Never evaluate HTML.
-export function pageLinks(checks: LinkChecks, e: Entry, raw: string, md = defaultParser) {
-  const add = (href: string, line: number, image = false) => checks.add(e, line, href, image)
+export function pageLinks(
+  checks: LinkChecks | undefined,
+  e: Entry,
+  raw: string,
+  md = defaultParser,
+  review?: import('./publication-review').PublicationReview,
+) {
+  const add = (href: string, line: number, image = false) => checks?.add(e, line, href, image)
   function markdown(source: string, start: number, html = true) {
     for (const t of md.parse(source, {})) {
       let line = start + (t.map?.[0] || 0)
@@ -14,7 +20,12 @@ export function pageLinks(checks: LinkChecks, e: Entry, raw: string, md = defaul
       for (const part of t.children || [t]) {
         if (part.type === 'image') add(String(part.attrGet('src') || ''), line, true)
         if (part.type === 'link_open') add(String(part.attrGet('href') || ''), line)
-        if (html && (part.type === 'html_inline' || part.type === 'html_block'))
+        if (html && (part.type === 'html_inline' || part.type === 'html_block')) {
+          if (
+            (page && start === bodyStart) ||
+            ['source/projects/projects.yml', 'source/resources/resources.yml'].includes(e.path)
+          )
+            review?.html(e, line, part.content, page && part.type === 'html_block')
           htmlURLs(
             part.content,
             0,
@@ -32,6 +43,7 @@ export function pageLinks(checks: LinkChecks, e: Entry, raw: string, md = defaul
                   )
             },
           )
+        }
         line +=
           part.type === 'softbreak' || part.type === 'hardbreak'
             ? 1
@@ -42,7 +54,8 @@ export function pageLinks(checks: LinkChecks, e: Entry, raw: string, md = defaul
   const page = e.kind === 'page'
   const { header, body, yaml } =
     page && /^\uFEFF?---\r?\n/.test(raw) ? split(raw) : { header: '', body: raw, yaml: '' }
-  if (page) markdown(body, header.split('\n').length)
+  const bodyStart = header.split('\n').length
+  if (page) markdown(body, bodyStart)
   const counter = new LineCounter()
   const doc = parseDocument(page ? yaml : raw, { lineCounter: counter, logLevel: 'silent' })
   if (doc.errors.length) return

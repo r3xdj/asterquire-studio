@@ -8,7 +8,7 @@ import linked from '../../contracts/blog-fiction.txt'
 import { dateTemplate, configPath } from '../shared/site-dates'
 import fs from 'node:fs'
 import path from 'node:path'
-import { inside, read, real } from './store'
+import { inside, read, real, hash } from './store'
 import satisfies from 'semver/functions/satisfies'
 import validRange from 'semver/ranges/valid'
 
@@ -73,6 +73,24 @@ export function checkSchema(root: string) {
   const file = inside(root, configPath)
   if (fs.statSync(file).size > 250000) return ''
   return schemaVersion(read(file))
+}
+// 0.1 and 0.2 use the same pair of files. Never trust a claimed version
+// or run site code to decide whether protected drafts stay off the public site.
+export function respectsLockedDrafts(root: string) {
+  try {
+    return [
+      ['scripts/seal-posts.mjs', 'cc72b5182fc83201f1239f537e7e1164becd7b2232aa13c9b848de72908ed734'],
+      [
+        'src/lib/article-source.mjs',
+        'a7c9fe066a5743e2acee8399e854de4aedb508216e0e878f0cfa153f53c2acb2',
+      ],
+    ].every(([file, expected]) => {
+      const p = inside(root, file)
+      return fs.statSync(p).size < 250000 && hash(read(p).replaceAll('\r\n', '\n')) === expected
+    })
+  } catch {
+    return false
+  }
 }
 function packageData(root: string) {
   try {
@@ -166,7 +184,7 @@ export function themeContract(manifest: unknown): string {
     api?.theme !== 1 ||
     api.format !== 1 ||
     typeof api.version !== 'string' ||
-    !satisfies(api.version, '>=0.1.0-beta <0.2.0-0', { includePrerelease: true }) ||
+    !satisfies(api.version, '>=0.1.0-beta <0.3.0-0', { includePrerelease: true }) ||
     !Array.isArray(api.capabilities) ||
     !capabilities.every((key) => api.capabilities.includes(key))
   )
@@ -182,7 +200,7 @@ export function inspectTheme(root: string) {
       ?.isFile()
   )
     throw Error(
-      '需要 Asterquire Theme 0.1.x（格式 1）與完整文章、文庫、設計器、設定及升級功能。請核對 package.json 和 src/content.config.ts。',
+      '需要 Asterquire Theme 0.1.x–0.2.x（格式 1）與完整文章、文庫、設計器、設定及升級功能。請核對 package.json 和 src/content.config.ts。',
     )
   return info
 }
@@ -239,6 +257,7 @@ export function inspect(root: string) {
     timelineFilters: supportsTimelineFilters(schema),
     projectIcons: supportsProjectIcons(schema),
     projectArticles: supportsProjectArticles(schema),
+    respectsLockedDrafts: respectsLockedDrafts(root),
     themeVersion: themeContract(manifest),
     required: fs.existsSync(nodeFile) ? read(nodeFile).trim().replace(/^v/, '') : '24',
     ...dependencies(root, manifest),

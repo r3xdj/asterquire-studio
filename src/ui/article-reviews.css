@@ -1,0 +1,48 @@
+button.reviewTrigger {
+  white-space: nowrap;
+  gap: 5px;
+}
+.reviewDue,
+button.reviewTrigger.reviewDue {
+  color: var(--accent);
+  font-weight: 600;
+}
+dialog.articleReviews {
+  width: min(94vw, 41rem);
+  overflow-wrap: anywhere;
+}
+.articleReviews fieldset {
+  min-width: 0;
+  padding: 0;
+  margin-bottom: 10px;
+  border: 0;
+}
+.articleReviews button[aria-pressed='true'] {
+  background: var(--sel);
+  color: var(--accent);
+}
+.articleReviews small {
+  display: block;
+  color: var(--mut);
+  font-size: 12px;
+}
+.articleReviews .reviewItem {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  gap: 12px;
+  padding: 9px 0;
+}
+.articleReviews .reviewLink {
+  flex: 1 1 13rem;
+  display: block;
+  height: auto;
+  text-align: left;
+  white-space: normal;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.articleReviews time {
+  font-variant-numeric: tabular-nums;
+}

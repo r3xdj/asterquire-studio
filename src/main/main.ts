@@ -13,6 +13,7 @@ import { indexedBody, workspaceModules } from './outline'
 import { moduleApply, moduleScan } from './module-migration'
 import { LinkChecks } from './link-checks'
 import { audit, publicationAudit } from './audit'
+import { publicationPlan } from './publication-plan'
 import { PackagePlayer } from './package-player'
 import { ImportPlan, newPage, zipFiles, folderFiles } from './package'
 import { app, BrowserWindow, ipcMain, dialog, safeStorage, session, nativeImage } from 'electron'
@@ -317,6 +318,13 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
   if (key === 'read') return w.open(arg)
   if (key === 'index') return w.scan()
   if (key === 'shelf') return shelf(w)
+  if (key === 'publicationPlan') {
+    w.authorize()
+    const local = !w.info.git || w.info.gitLinked
+    const result = await publicationPlan(w.root, local ? w.list().map(e=>e.path) : undefined)
+    if (w !== workspace) throw Error('工作區已切換')
+    return result
+  }
   if (key === 'audit') {
     if (arg !== 'publication') return audit(w)
     const id = ++currentReview

@@ -1,4 +1,5 @@
-import { tr } from './i18n'
+import { reviewQueue } from '../shared/article-reviews'
+import { tr, isEnglish } from './i18n'
 import { TreePicker, useMemory } from './Desk'
 import { useState, useEffect } from 'react'
 import type { Results } from '../shared/api'
@@ -11,6 +12,7 @@ type Report = Results['audit']
 const groups = {
   all: '全部',
   blocking: '需要修正',
+  html: 'HTML 相容性',
   syntax: '語法與公式',
   image: '圖片與配圖',
   highlight: '語法高亮',
@@ -24,6 +26,84 @@ function groupFor(issue: Report['issues'][number]): Group {
   if (issue.category === 'missing-image') return 'image'
   if (issue.category === 'broken-link') return 'links'
   return issue.category || 'other'
+}
+const t = (zh: string, en: string) => (isEnglish() ? en : zh)
+function Health({
+  report,
+  open,
+}: {
+  report: Report
+  open: (path: string, line: number) => Promise<void>
+}) {
+  const s = useStudio()
+  const posts = s.entries.filter((e) => e.kind === 'post' && !e.unpublished && !e.error)
+  const published = new Set(posts.map((e) => e.path))
+  const incoming = new Set(
+    report.edges.filter((e) => !e.invalid && e.from !== e.to && published.has(e.from)).map((e) => e.to),
+  )
+  const isolated = posts.filter((e) => !incoming.has(e.path))
+  const due = reviewQueue(s.entries, s.prefs.articleReviews).filter((item) => item.due)
+  const counts = [
+    ['broken-link', t('失效站內連結', 'Broken internal links')],
+    ['missing-image', t('缺少圖片', 'Missing images')],
+    ['html', t('HTML 相容性', 'HTML compatibility')],
+  ] as const
+  return (
+    <section className="box siteHealth">
+      <h3>{t('網站健康中心', 'Site health')}</h3>
+      <div className="row wrap">
+        {counts.map(([category, label]) => {
+          const items = report.issues.filter((i) => i.category === category)
+          return (
+            <button
+              key={category}
+              disabled={!items.length}
+              onClick={() => open(items[0].path, items[0].line)}
+            >
+              {label} · {items.length}
+              {items.length ? ' ↗' : ''}
+            </button>
+          )
+        })}
+      </div>
+      <p className="mut">
+        {t(
+          '點選數字前往第一處。下方可依類型逐項檢查。HTML 依主題 0.2 規則比對，舊版或自訂主題請另看預覽。',
+          'Open the first match above or filter all findings below. HTML checks use the 0.2 policy. Preview older or customized themes separately.',
+        )}
+      </p>
+      <details className="reviewExtra">
+        <summary>
+          {t('已到複查日', 'Due for review')} · {due.length}
+        </summary>
+        <div className="row wrap">
+          {due.map(({ entry, next }) => (
+            <button key={entry.path} onClick={() => s.open(entry.path)}>
+              {next} · {entry.title}
+            </button>
+          ))}
+        </div>
+      </details>
+      <details className="reviewExtra">
+        <summary>
+          {t('沒有其他公開文章引用', 'No links from other published posts')} · {isolated.length}
+        </summary>
+        <p className="mut">
+          {t(
+            '僅計文章之間的直接引用，未計入專案、目錄與導覽。可依需要補上延伸閱讀。',
+            'Only direct post links count here. Projects, indexes and navigation are excluded. Consider adding further reading where useful.',
+          )}
+        </p>
+        <div className="row wrap">
+          {isolated.map((e) => (
+            <button key={e.path} onClick={() => s.open(e.path)}>
+              {e.title}
+            </button>
+          ))}
+        </div>
+      </details>
+    </section>
+  )
 }
 function Findings({
   report,
@@ -41,7 +121,10 @@ function Findings({
   const term = query.trim().toLowerCase()
   const results = report.issues.filter(
     (i) =>
-      !term || [i.path, titles.get(i.path), i.message].some((t) => t?.toLowerCase().includes(term)),
+      !term ||
+      [i.path, titles.get(i.path), i.message, i.category === 'html' ? tr(i.message) : ''].some((t) =>
+        t?.toLowerCase().includes(term),
+      ),
   )
   const counts = Object.fromEntries(
     groupsList.map((k) => [
@@ -71,7 +154,7 @@ function Findings({
         >
           <span className={issue.blocking ? 'stopReview' : ''}>{tr(groups[groupFor(issue)])}</span>
           <span>
-            <strong>{issue.message}</strong>
+            <strong>{issue.category === 'html' ? tr(issue.message) : issue.message}</strong>
             <small>
               {titles.get(issue.path)} · {issue.path}
             </small>
@@ -315,6 +398,7 @@ export function Inspector({ relations = false }: { relations?: boolean }) {
   const hidden = posts.filter((e) => e.unpublished).length
   return (
     <>
+      <Health report={report} open={open} />
       <ReleaseTarget />
       <div className="box">
         <h3>

@@ -82,7 +82,7 @@ async function git(
   return code
 }
 
-async function scalar(root: string, args: string[], allowAbsent = false) {
+export async function scalar(root: string, args: string[], allowAbsent = false) {
   const chunks: Buffer[] = []
   let size = 0
   const code = await git(
@@ -100,11 +100,11 @@ async function scalar(root: string, args: string[], allowAbsent = false) {
   const output = text(Buffer.concat(chunks)).replace(/\r?\n$/, '')
   return output || stop()
 }
-async function repository(root: string) {
+export async function repository(root: string) {
   const top = await scalar(root, ['rev-parse', '--show-toplevel'])
   if (real(top) !== real(root)) stop('請在網站的 Git 根目錄核對。')
 }
-async function headOf(root: string) {
+export async function headOf(root: string) {
   const head = await scalar(root, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}'], true)
   if (head) return head
   // Only a genuinely unborn branch has no history.
@@ -118,7 +118,7 @@ async function headOf(root: string) {
 }
 
 // Stream NUL-delimited paths. A single log can be much larger than execFile's buffer.
-async function records(root: string, args: string[], take: (record: string) => void) {
+export async function records(root: string, args: string[], take: (record: string) => void) {
   let tail = Buffer.alloc(0)
   await git(root, args, (buf) => {
     const bytes = tail.length ? Buffer.concat([tail, buf]) : buf
@@ -135,7 +135,7 @@ async function records(root: string, args: string[], take: (record: string) => v
 }
 
 // Read selected sticky revisions in one process, retaining at most one document.
-async function blobs(root: string, ids: Set<string>, read: (body: string) => void) {
+export async function blobs(root: string, ids: Set<string>, read: (body: string) => void) {
   if (!ids.size) return
   const expected = ids.values()
   let pending = Buffer.alloc(0),

@@ -7,6 +7,7 @@ import { askStudio, askToClose, askPull } from './Confirm'
 import { hasComposition } from './composition'
 import { validateBatch } from './image-input'
 import { availableTemplates } from '../shared/templates'
+import { reviewQueue, type ReviewDates } from '../shared/article-reviews'
 import { retentionDays } from '../shared/retention'
 import { autosaveConfig, inScope, type Autosave, type Skip } from '../shared/autosave'
 import { categoryRoute } from '../shared/categories'
@@ -145,9 +146,11 @@ export type Prefs = {
   pins: string[]
   light: boolean
   previousTemplates?: import('../shared/templates').Template[]
+  articleReviews?: ReviewDates
   quickDrafts?: string[]
   templates: import('../shared/templates').Template[]
   dismissed: string[]
+  handledRequests?: string[]
   cards: Card[]
   font: number
   spacing: number
@@ -578,7 +581,7 @@ export class Studio {
     if (!['全文', '文章星圖'].includes(this.preview.mode)) return false
     const hidden =
       doc.kind === 'post' && doc === this.current && this.base.get(doc.id) !== doc.raw
-        ? publicationFlags(doc.kind, this.fields).unpublished
+        ? publicationFlags(doc.kind, this.fields, this.project?.respectsLockedDrafts).unpublished
         : doc.unpublished
     return !!hidden
   }
@@ -669,6 +672,7 @@ export class Studio {
     author: '',
     testReader: '',
     width: 3,
+    customWidth: 1024,
     mode: '全文',
     reader: 0,
     failed: false,
@@ -902,6 +906,7 @@ export class Studio {
     this.planHistory = new PlanHistory()
     this.planRequest = undefined
     this.boardFocus = ''
+    this.openRequestedCard = ''
     this.tabs = []
     this.focus = ''
     this.base.clear()
@@ -990,6 +995,11 @@ export class Studio {
     if (project.unavailableBackups.length)
       this.notice('有舊版備份無法讀取，已保留在版本紀錄。本機原稿仍可編輯。')
     else if (this.pending.length) this.notice('已找回 ' + this.pending.length + ' 篇未儲存內容')
+    else if (this.editable && !this.note && this.prefs.articleReviews) {
+      const due = reviewQueue(this.entries, this.prefs.articleReviews).filter((item) => item.due).length
+      if (due)
+        this.notice(isEnglish() ? 'Reviews due in the article library · ' + due : '文章庫有 ' + due + ' 篇文章到期，請開啟「文章複查」。')
+    }
     if (project.buffers.some((p) => !this.entries.some((e) => e.path === p.path)))
       this.notice('有原稿在磁碟上消失，可至版本紀錄找回未存稿')
     if (this.editable && project.sync.config && !project.sync.blocked)
@@ -1507,6 +1517,7 @@ export class Studio {
   planHistory = new PlanHistory()
   planRequest?: PlanRequest
   boardFocus = ''
+  openRequestedCard = ''
   addPlan(c: Card) {
     this.planHistory.change(this.prefs, c.id, () => this.prefs.cards.push(c))
     this.boardFocus = c.id

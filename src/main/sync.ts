@@ -1,3 +1,4 @@
+import { syncedRequests } from '../shared/continue-writing'
 import { standard } from '../shared/writing-layout'
 import { wantsPreferences } from '../shared/state'
 import { randomUUID } from 'node:crypto'
@@ -342,6 +343,7 @@ export class StateSync {
       verifiedAt: b.verifiedAt,
       pending: pending.length,
       changes,
+      ...(b.last && b.config.plans && b.config.board ? { requests: syncedRequests(b.base.plans) } : {}),
       pendingGroups: changes.map((c) => c.group),
       retry: !!b.issue && !this.conflicts.length && !paused,
       blocked: paused,

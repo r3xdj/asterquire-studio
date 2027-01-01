@@ -7,6 +7,8 @@ import { dragSource, importWebDrop } from './image-drop'
 import { ChapterIdeas } from './ChapterIdeas'
 import { NovelSettings, type Novel } from './NovelSettings'
 import { ArticleOutline } from './ArticleOutline'
+import { TemplatePreview, changedWarning } from './TemplatePreview'
+import { templateChanged, templateSelection } from '../shared/template-preview'
 import { CoverCrop } from './CoverCrop'
 import { ReviewCardFields, type Review } from './ReviewCardFields'
 import { MergePanel } from './MergePanel'
@@ -220,8 +222,12 @@ function ArticleForm({ fresh }: { fresh: boolean }) {
   const reservation = fresh ? s.reservation : undefined
   const selected = fresh ? s.planRequest?.pending : undefined
   const pre = fresh ? s.template : ''
-  const [snippet, useSnippet] = useState(pre.startsWith('template:') ? pre.slice(9) : '')
-  const preset = s.templates.find((t) => t.name === snippet)?.preset
+  const [selection, selectTemplate] = useState(() =>
+    templateSelection(s.templates, pre.startsWith('template:') ? pre.slice(9) : ''),
+  )
+  const snippet = selection.name
+  const preset = selection.template?.preset
+  const staleTemplate = fresh && templateChanged(selection, s.templates)
   const autoLayout = useRef(!!preset)
   const previous =
     fresh && s.continueSeries
@@ -555,11 +561,12 @@ function ArticleForm({ fresh }: { fresh: boolean }) {
               : ''
         const artwork = file ? await s.imageBytes(file) : undefined
         check()
+        if (templateChanged(selection, s.templates)) throw Error(changedWarning())
         await s.create({
           slug: slug.trim() || titleSlug(title),
           kind,
           fields,
-          body: s.templates.find((t) => t.name === snippet)?.body ?? body,
+          body: selection.template?.body ?? body,
           artwork,
           password: input.has('password') ? String(input.get('password')) : undefined,
         })
@@ -620,7 +627,7 @@ function ArticleForm({ fresh }: { fresh: boolean }) {
     <button
       type="submit"
       className="primary submit"
-      disabled={!s.editable || busy || decoding || framing}
+      disabled={!s.editable || busy || decoding || framing || staleTemplate}
     >
       {fresh ? createLabel : '套用至編輯器'}
     </button>
@@ -687,14 +694,16 @@ function ArticleForm({ fresh }: { fresh: boolean }) {
               篇建立草稿。發布同系列、同篇序後，目錄將自動改用正式文章標題與網址。
             </p>
           )}
-          {fresh && s.templates.length > 0 && (
+          {fresh && (snippet || s.templates.length > 0) && (
             <label>
               正文範本
               <select
+                disabled={busy}
                 value={snippet}
                 onChange={(e) => {
-                  const next = s.templates.find((t) => t.name === e.target.value)?.preset
-                  useSnippet(e.target.value)
+                  const picked = templateSelection(s.templates, e.target.value)
+                  const next = picked.template?.preset
+                  selectTemplate(picked)
                   const unchanged =
                     autoLayout.current && cat === preset?.category && mode === preset?.mode
                   autoLayout.current = false
@@ -706,13 +715,17 @@ function ArticleForm({ fresh }: { fresh: boolean }) {
                 }}
               >
                 <option value="">預設正文</option>
+                {staleTemplate && !s.templates.some(t => t.name === snippet) && (
+                  <option value={snippet} disabled>{snippet}</option>
+                )}
                 {s.templates.map((t) => (
-                  <option key={t.name}>{t.name}</option>
+                  <option key={t.name} value={t.name}>{t.name}</option>
                 ))}
               </select>
             </label>
           )}
-          {fresh && preset && kind !== 'private-page' && (
+          {fresh && snippet && <TemplatePreview key={snippet} template={selection.template} changed={staleTemplate} />}
+          {fresh && preset && !staleTemplate && kind !== 'private-page' && (
             <div className="row wrap">
               <small className="grow">
                 範本預設 · {preset.category} · {tr(modes[preset.mode] || '一般文章')}
@@ -1971,7 +1984,7 @@ export function Sheets() {
           {d?.kind === kind &&
             !isDraft(kind) &&
             (s.fields.draft === true || s.fields.published === false) &&
-            (locked(kind) ? <p role="alert">{ignoredDraftWarning}</p> : <p>原稿的隱藏標記會保留。</p>)}
+            (locked(kind) && !s.project?.respectsLockedDrafts ? <p role="alert">{ignoredDraftWarning}</p> : <p>原稿的隱藏標記會保留。</p>)}
           {locked(kind) && locked(d!.kind) && (
             <p>
               沿用原本的閱讀密碼。

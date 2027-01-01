@@ -1,14 +1,17 @@
-import { tr } from './i18n'
+import { isEnglish, tr } from './i18n'
 import { imeKey } from './composition'
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { locked, split, categories, type Opened } from '../shared/model'
-import { templateList } from '../shared/templates'
+import { templateList, templateProblem } from '../shared/templates'
+import { captureBody } from '../shared/template-preview'
 import type { Results } from '../shared/api'
 import { api, modes, useStudio } from './studio'
 import { jump } from './TextEditor'
 
 type Headings = Results['headings']
+const outlineText = (rows: Headings) =>
+  rows.map((row) => '#'.repeat(row.level) + ' ' + row.text.replace(/[\r\n]+/g, ' ')).join('\n\n')
 
 export function ArticleOutline({ doc, capture = false }: { doc: Opened; capture?: boolean }) {
   const s = useStudio()
@@ -18,6 +21,8 @@ export function ArticleOutline({ doc, capture = false }: { doc: Opened; capture?
   const [depth, limit] = useState(6)
   const [name, setName] = useState('')
   const [body, setBody] = useState('')
+  const [usingBody, setUsingBody] = useState(false)
+  const [edited, markEdited] = useState(false)
   const [include, setInclude] = useState(true)
   const [error, fail] = useState('')
   const [busy, wait] = useState(false)
@@ -32,11 +37,7 @@ export function ArticleOutline({ doc, capture = false }: { doc: Opened; capture?
       .then((rows) => {
         if (!active) return
         setHeadings(rows)
-        setBody(
-          rows
-            .map((row) => '#'.repeat(row.level) + ' ' + row.text.replace(/[\r\n]+/g, ' '))
-            .join('\n\n'),
-        )
+        setBody(outlineText(rows))
       })
       .catch(() => {
         if (active) fail(tr('無法解析大綱，請檢查 Markdown 原稿與 YAML 標頭。'))
@@ -99,7 +100,39 @@ export function ArticleOutline({ doc, capture = false }: { doc: Opened; capture?
     )
   }
   if (locked(doc.kind) || !s.editable) return <p>這份文件無法另存文章範本。</p>
+  const toggleSource = () => {
+    if (edited || busy) return
+    fail('')
+    if (usingBody) {
+      setBody(outlineText(headings))
+      setUsingBody(false)
+      return
+    }
+    const result = captureBody(doc)
+    if (!result.ok)
+      return fail(
+        result.reason === 'oversized'
+          ? isEnglish()
+            ? 'The body exceeds 50,000 characters. Use the outline or a shorter excerpt.'
+            : '正文超過 50,000 字元，請使用標題骨架或自行摘錄。'
+          : result.reason === 'sensitive'
+            ? isEnglish()
+              ? 'Possible credential or local path detected. Copy a safe excerpt instead.'
+              : '偵測到疑似憑證或本機路徑，請自行摘錄安全的段落。'
+            : isEnglish()
+              ? 'No eligible body. Check the document and its protection settings.'
+              : '沒有可用的正文，請核對原稿與保護設定。',
+      )
+    setBody(result.body)
+    setUsingBody(true)
+  }
   const save = async () => {
+    if (usingBody && templateProblem({ name, body }))
+      return fail(
+        isEnglish()
+          ? 'Remove sensitive settings and local paths before saving.'
+          : '請移除敏感設定與本機路徑後再儲存。',
+      )
     if (s.templates.some((t) => t.name === name.trim())) return fail('已有同名範本，請使用其他名稱。')
     const all = s.prefs.templates
     const next = templateList.safeParse([
@@ -129,8 +162,28 @@ export function ArticleOutline({ doc, capture = false }: { doc: Opened; capture?
       }}
     >
       <p className="mut">
-        只擷取標題文字。請核對下方骨架，略過個人資訊、網址與密碼。範本先保存在本機。
+        {isEnglish()
+          ? 'Start with headings or copy the current Markdown, including unsaved edits. Files and front matter stay out. Remove private details and check image links before saving locally.'
+          : '預設擷取標題，也能複製目前的 Markdown 正文，含未儲存修改。附件與檔頭不會複製。存入本機前請移除私人資訊並檢查圖片連結。'}
       </p>
+      <div className="row">
+        <button type="button" disabled={edited || busy} onClick={toggleSource}>
+          {usingBody
+            ? isEnglish()
+              ? 'Use headings only'
+              : '只用標題骨架'
+            : isEnglish()
+              ? 'Copy current body'
+              : '複製目前正文'}
+        </button>
+        {edited && (
+          <small>
+            {isEnglish()
+              ? 'Source locked to preserve your edits.'
+              : '已編輯內容，暫停切換來源以保留修改。'}
+          </small>
+        )}
+      </div>
       <label>
         範本名稱
         <input
@@ -142,13 +195,17 @@ export function ArticleOutline({ doc, capture = false }: { doc: Opened; capture?
         />
       </label>
       <label>
-        範本骨架
+        {usingBody ? (isEnglish() ? 'Template body' : '範本正文') : tr('範本骨架')}
         <textarea
           rows={9}
           required
           maxLength={50000}
           value={body}
-          onChange={(e) => setBody(e.target.value)}
+          onChange={(e) => {
+            setBody(e.target.value)
+            markEdited(true)
+            fail('')
+          }}
           placeholder="輸入可重用的 Markdown 或詩節格式"
         />
       </label>

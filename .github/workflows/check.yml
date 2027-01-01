@@ -20,6 +20,7 @@ jobs:
     env:
       ASTRO_TELEMETRY_DISABLED: '1'
       REQUIRE_PROJECT_ICONS: '1'
+      REQUIRE_THEME_02: '1'
       ASTERQUIRE_THEME: ${{ github.workspace }}/theme
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,7 +32,7 @@ jobs:
         with:
           path: theme
           repository: r3xdj/astro-theme-asterquire
-          ref: 7e02f2ee72a7dfc3c3ff3671584324df1b2ed884
+          ref: undefined
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

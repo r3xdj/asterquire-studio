@@ -1,3 +1,4 @@
+import { splitRequest, updatedMemo } from '../shared/continue-writing'
 import { tr } from './i18n'
 import { askStudio } from './Confirm'
 import { imeKey } from './composition'
@@ -240,6 +241,11 @@ export function Board() {
   }, [destination])
   useEffect(() => {
     if (reconcile(s.prefs, s.articles, () => crypto.randomUUID())) s.persist()
+    if (s.openRequestedCard) {
+      const card = cards.find((c) => c.id === s.openRequestedCard)
+      s.openRequestedCard = ''
+      if (card) choose(card)
+    }
     if (s.boardFocus) {
       const id = s.boardFocus
       s.boardFocus = ''
@@ -398,7 +404,7 @@ export function Board() {
         {s.stateLink.config?.board && !c.auto && (
           <small>{c.localOnly || (article && locked(article.kind)) ? '僅本機' : '完整看板'}</small>
         )}
-        {c.notes && <p>{c.notes}</p>}
+        {c.notes && <p>{splitRequest(c.notes).text}</p>}
         {c.target > 0 && (
           <>
             <progress value={Math.min(count, c.target)} max={c.target} />
@@ -575,7 +581,7 @@ function PlanEditor({ base: card, destination, close }: Editor & { close: () => 
               priority: +val('priority'),
               category: val('category'),
               localOnly: onlyLocal || undefined,
-              notes: val('notes'),
+              notes: updatedMemo(card.notes || '', String(data.get('notes') || '')),
               auto: false,
               shareRepo:
                 s.stateLink.config?.plans && canShare
@@ -724,7 +730,12 @@ function PlanEditor({ base: card, destination, close }: Editor & { close: () => 
           )}
           <label>
             私人備忘
-            <textarea name="notes" rows={3} defaultValue={card.notes} />
+            <textarea
+              name="notes"
+              rows={3}
+              defaultValue={splitRequest(card.notes || '').text}
+              maxLength={50000 - splitRequest(card.notes || '').suffix.length}
+            />
           </label>
           {(!s.stateLink.config || board || card.localOnly) && (
             <label className="row">
@@ -745,9 +756,7 @@ function PlanEditor({ base: card, destination, close }: Editor & { close: () => 
           </small>
           {board && onlyLocal && card.shared && !card.localOnly && (
             <small className="cloudNotice">
-              {tr(
-                '這台裝置會停止同步這張卡。遠端和其他裝置上的版本會保留。',
-              )}
+              {tr('這台裝置會停止同步這張卡。遠端和其他裝置上的版本會保留。')}
             </small>
           )}
           {error && <p role="alert">{error}</p>}

@@ -29,7 +29,7 @@ export function articleView(entry: Entry, tab?: Opened): Entry {
     const { fields } = parseYAML(split(tab.raw).yaml)
     return {
       ...entry,
-      ...publicationFlags(entry.kind, fields),
+      ...publicationFlags(entry.kind, fields, entry.respectsLockedDrafts),
       pinned: fields.pinned === true,
       title: String(fields.title || entry.title),
       categories: categories(fields.categories),

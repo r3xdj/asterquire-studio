@@ -4,6 +4,7 @@ import { api } from './studio'
 import { isEnglish, tr } from './i18n'
 import type { Input, Results } from '../shared/api'
 import './starter.css'
+import { ThemeReview } from './ThemeReview'
 
 type Props = {
   site: string
@@ -158,6 +159,9 @@ export function Starter({ site, busy, ready, onBusy, onReady }: Props) {
                 {plan.from} → {plan.to}
               </b>
               <code>{plan.commit || (en ? 'Unverified local revision' : '尚未核定的本機版本')}</code>
+              {result?.compatibility && (
+                <ThemeReview report={result.compatibility} conflict={!!plan.conflicts.length} />
+              )}
               {(['conflicts', 'settings', 'changed', 'added', 'removed'] as const).map((key, i) => (
                 <details key={key} open={key === 'conflicts' && !!plan.conflicts.length}>
                   <summary>
@@ -175,7 +179,7 @@ export function Starter({ site, busy, ready, onBusy, onReady }: Props) {
               ))}
               <button
                 type="button"
-                disabled={busy || !ready || !!plan.conflicts.length}
+                disabled={busy || !ready || !!plan.conflicts.length || result?.compatibility?.blocked}
                 onClick={() => run('apply')}
               >
                 <ArrowUpRight />
