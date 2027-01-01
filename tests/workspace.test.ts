@@ -74,6 +74,32 @@ test('draft, long form, monthly publication, image moves and password disclosure
     w.close()
   }
 })
+test('locked index articles never share the attachment root of sibling articles', (t) => {
+  const { root, profile, put } = project(t)
+  const cases = [
+    ['_drafts', 'locked-draft', '_drafts/index'],
+    ['_posts/2026-12', 'locked', '_posts/2026-12/index'],
+    ['stickies/note', 'private-page', 'stickies/note'],
+  ]
+  const base = 'source/_protected/'
+  for (const [folder, , assets] of cases) {
+    put(base + folder + '/index.md', '---\ntitle: ' + word() + '\n---\n')
+    put(base + assets + '/own.png')
+    if (assets !== folder) put(base + folder + '/sibling/other.png')
+  }
+  const w = new Workspace(root, profile, undefined, true)
+  try {
+    for (const [folder, kind, assets] of cases) {
+      const file = base + folder + '/index.md'
+      assert.equal(w.require(file).kind, kind)
+      assert.deepEqual(w.assets(file).map((a) => a.name), ['own.png'])
+      const name = w.importImage(file, fs.readFileSync('dist/asterquire.png'))
+      assert.ok(fs.existsSync(path.join(root, base, assets, name)))
+    }
+  } finally {
+    w.close()
+  }
+})
 test('manual edits, stale writes, backup recovery and history', (t) => {
   const { root, profile, put } = project(t)
   let w = new Workspace(root, profile, undefined, true)

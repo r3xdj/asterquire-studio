@@ -22,6 +22,7 @@ import {
   publicationFlags,
   words,
   assetDir,
+  isPrivatePagePath,
   categories,
   locked,
   validate,
@@ -78,7 +79,7 @@ export function walk(root: string, dir: string): string[] {
 import { isDraft } from '../shared/model'
 export function kindOf(file: string): Kind | undefined {
   if (Object.hasOwn(fixedFiles, file)) return file.endsWith('.md') ? 'page' : 'data'
-  if (/^source\/_protected\/(?!_)(?:[^/.][^/]*\/)+index\.md$/.test(file)) return 'private-page'
+  if (isPrivatePagePath(file)) return 'private-page'
   const m =
     /^source\/(_protected\/_posts|_protected\/_drafts|_drafts|_posts)\/(?:[^._/][^/]*\/)*[^._/][^/]*\.md$/.exec(
       file,

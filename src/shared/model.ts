@@ -81,10 +81,11 @@ export function publicationFlags(kind: Kind, fields: Fields, respectsLockedDraft
 export const ignoredDraftWarning = '上鎖內容的草稿標記無效。網站仍會產生加密頁面，標題等資訊可能公開。'
 export const categories = (x: unknown) =>
   Array.isArray(x) ? x.map(String) : typeof x === 'string' && x ? [x] : []
+export const isPrivatePagePath = (file: string) =>
+  /^source\/_protected\/(?!_)(?:[^/.][^/]*\/)+index\.md$/.test(file)
+// A post or draft named index.md owns index/, never its month or the entire draft folder.
 export const assetDir = (path: string) =>
-  path.endsWith('/index.md') && path.startsWith('source/_protected/')
-    ? path.slice(0, -9)
-    : path.slice(0, -3)
+  isPrivatePagePath(path) ? path.slice(0, -9) : path.slice(0, -3)
 export const noteSlug = (e: Entry) => e.slug
 export function pageURL(e: Entry) {
   let name = e.slug
