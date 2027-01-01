@@ -1,39 +1,92 @@
 # Asterquire Studio · 星冊
 
-**English** · [繁體中文](README.zh-TW.md) · [User guide](docs/README.md) · [Releases](https://github.com/r3xdj/asterquire-studio/releases) · [Live demo](https://asterquire.pages.dev/)
+**English** · [繁體中文](README.zh-TW.md) · [Download and install](#download-and-install) · [User guide](docs/README.md) · [Releases](https://github.com/r3xdj/asterquire-studio/releases) · [Live demo](https://asterquire.pages.dev/)
 
 Asterquire Studio is the dedicated desktop editor for [Asterquire Theme](https://github.com/r3xdj/astro-theme-asterquire). It opens sites built with this theme only. Write a post beside its Astro preview, drag photos into the text and arrange the same stories into several books. Site articles and media stay in your site folder.
 
 ![Writing desk](docs/guide/desk-en.png)
 
-## Quick start
+## Download and install
 
-To run **v0.2.0-beta** from source, install Node.js 24.24.0 or a newer 24.x, npm, Git and GitHub CLI. Set your global Git name and email, then sign in with `gh auth login`. The first launch requires internet access. Keep the verified account signed in to write through a temporary outage.
+**[v0.2.0-beta](https://github.com/r3xdj/asterquire-studio/releases/tag/v0.2.0-beta)** · Choose one installer. [Verify the file](#verify-the-file) before running the steps below in your download folder. Already installed? Go to [first launch](#first-launch) or [create or connect a site](#create-or-connect-a-site).
 
-[Windows x64 and CachyOS Wayland setup](docs/README.md#install-and-start) · [Linux x64 packages](docs/README.md#linux-x64) · [Apple Silicon setup](docs/MACOS.md)
+| Platform | Download | Install and launch |
+| --- | --- | --- |
+| Windows x64 | [Setup.exe](https://github.com/r3xdj/asterquire-studio/releases/download/v0.2.0-beta/Asterquire-Studio-0.2.0-beta-windows-x64-setup.exe) | Run the installer, then open Studio from the Start menu. |
+| macOS · Apple Silicon | [DMG](https://github.com/r3xdj/asterquire-studio/releases/download/v0.2.0-beta/Asterquire-Studio-0.2.0-beta-macos-arm64.dmg) | Open the DMG, drag Studio to Applications, eject the image and launch Studio from Applications. |
+| Arch / CachyOS | [pkg.tar.zst](https://github.com/r3xdj/asterquire-studio/releases/download/v0.2.0-beta/Asterquire-Studio-0.2.0-beta-linux-x64.pkg.tar.zst) | `sudo pacman -U ./Asterquire-Studio-0.2.0-beta-linux-x64.pkg.tar.zst` |
+| Debian / Ubuntu | [DEB](https://github.com/r3xdj/asterquire-studio/releases/download/v0.2.0-beta/Asterquire-Studio-0.2.0-beta-linux-x64.deb) | `sudo apt install ./Asterquire-Studio-0.2.0-beta-linux-x64.deb` |
+| Fedora | [RPM](https://github.com/r3xdj/asterquire-studio/releases/download/v0.2.0-beta/Asterquire-Studio-0.2.0-beta-linux-x64.rpm) | `sudo dnf install ./Asterquire-Studio-0.2.0-beta-linux-x64.rpm` |
+| Other Linux x64 | [AppImage](https://github.com/r3xdj/asterquire-studio/releases/download/v0.2.0-beta/Asterquire-Studio-0.2.0-beta-linux-x64.AppImage) | `chmod +x ./Asterquire-Studio-0.2.0-beta-linux-x64.AppImage` then `./Asterquire-Studio-0.2.0-beta-linux-x64.AppImage` |
 
-**Mac first launch** · Check [Releases](https://github.com/r3xdj/asterquire-studio/releases) for the arm64 DMG. After [verifying the disk image](docs/MACOS.md#install-and-open-a-dmg), drag Studio into Applications, eject the DMG and open Studio there. The app is ad hoc signed and has no Apple notarization. If macOS cannot verify the developer, confirm the source and checksum before using **System Settings → Privacy & Security → Open Anyway**. Stop if the app is damaged or flagged as malware.
+### Verify the file
 
-From a new working directory, run these commands to open Studio with a sample site ready to connect. In PowerShell you can use `npm.cmd`. For a **blank site**, add `--blank` to the `create.mjs` line.
+Get the checksum list for your platform ([Windows](https://github.com/r3xdj/asterquire-studio/releases/download/v0.2.0-beta/SHA256SUMS-windows-x64.txt) · [macOS](https://github.com/r3xdj/asterquire-studio/releases/download/v0.2.0-beta/SHA256SUMS-macos-arm64.txt) · [Linux](https://github.com/r3xdj/asterquire-studio/releases/download/v0.2.0-beta/SHA256SUMS-linux-x64.txt)). In your download folder, run the command below and compare its full hash with the line for the **same filename**. You only need one installer. Skip the update JSON files.
+
+| Platform | Checksum command |
+| --- | --- |
+| Windows PowerShell | `(Get-FileHash .\Asterquire-Studio-0.2.0-beta-windows-x64-setup.exe -Algorithm SHA256).Hash` |
+| macOS | `shasum -a 256 Asterquire-Studio-0.2.0-beta-macos-arm64.dmg` |
+| Linux x64 | `sha256sum Asterquire-Studio-0.2.0-beta-linux-x64.*` |
+
+The Windows installer is unsigned. The Mac app is ad hoc signed and has no Apple notarization. If macOS cannot verify the developer, confirm the source and checksum before following the [Mac first-launch guide](docs/MACOS.md#install-and-open-a-dmg). Stop if the checksum differs, the source is unknown or your OS reports damage or malware.
+
+## First launch
+
+You need an internet connection and a GitHub account for the first launch, even for a local site. Stay signed in with that account to write through a temporary outage. Asterquire Cloud sync is optional.
+
+**Check your tools.** Run `node -v` to confirm Node.js 24.24.0 or a newer 24.x. Check that `npm -v`, `git --version` and `gh --version` work. Install only missing tools, then restart your terminal and Studio.
+
+- **Windows** — Install [Node.js 24 with npm](https://nodejs.org/en/download/archive/v24.24.0). Run `winget install --exact --id Git.Git` and `winget install --exact --id GitHub.cli` in PowerShell. If PowerShell blocks `npm`, use `npm.cmd`.
+- **Mac** — With Homebrew, run `brew install node@24 git gh`, then `export PATH="$(brew --prefix node@24)/bin:$PATH"`. [Mac tool setup](docs/MACOS.md#tools)
+- **Linux** — Run the install command in your download folder. Native packages require Git, GitHub CLI and npm. On Arch or CachyOS, use `sudo pacman -S --needed git github-cli nodejs-lts-krypton npm`. On other distributions, check [Node.js 24](https://nodejs.org/en/download/archive/v24.24.0) and [GitHub CLI](https://github.com/cli/cli/blob/trunk/docs/install_linux.md). Open native packages from the application menu. Direct AppImage mounting requires FUSE.
+
+**Check your Git identity and GitHub sign-in.**
 
 ```sh
-git clone https://github.com/r3xdj/astro-theme-asterquire.git
+git config --global --get user.name
+git config --global --get user.email
+gh auth status --hostname github.com
+```
+
+If everything is set, skip the next commands. Run only the ones you need, replacing the example name and email with your own. Global Git settings affect other repositories under your account. Follow the sign-in prompts, then select **Check again** in Studio.
+
+```sh
+git config --global user.name "Your name"
+git config --global user.email "you@example.com"
+gh auth login --hostname github.com
+```
+
+## Create or connect a site
+
+**Already have an Asterquire site?** Run `npm ci --include=optional` in the site root for previews, then open that folder. Studio supports Theme 0.1.x and 0.2.x starting with 0.1.0-beta. [Compatibility table](docs/README.md#compatibility-updates-and-removal)
+
+**New site?** Run these commands in a writable parent folder for an English example site. For a blank site, append `--blank` to the `create.mjs` command. Both options create a new `my-site` folder.
+
+```sh
+git clone --depth 1 --branch v0.2.0-beta https://github.com/r3xdj/astro-theme-asterquire.git
 cd astro-theme-asterquire
-git checkout --detach d55eea8641ed0afa6f9b122e641380ac1007674c
 node scripts/create.mjs ../my-site --lang en
 cd ../my-site
 npm ci --include=optional
-cd ..
-git clone https://github.com/r3xdj/asterquire-studio.git
+```
+
+In Studio, choose **English** if needed. Under **Connect a Blog**, select **`my-site`** and click **Inspect**. Review the path and scripts. For a trusted site, allow editing and running scripts, then click **Enter Studio**. Leave trust unchecked for **Open read-only**. Back up `my-site` to keep your articles and media.
+
+<details>
+<summary>For developers · Run Studio from source</summary>
+
+Skip this if you installed the desktop app. Run these commands outside your site folder. On subsequent launches, run `npm start` in `asterquire-studio`.
+
+```sh
+git clone --branch v0.2.0-beta https://github.com/r3xdj/asterquire-studio.git
 cd asterquire-studio
 npm ci --include=optional
 node node_modules/electron/install.js
 npm start
 ```
 
-On the connection screen, choose **English** if needed. Under **Connect a Blog**, browse to `my-site` and click **Inspect**. Check the path and scripts. For a trusted site, select the permission to edit files and run scripts, then click **Enter Studio**. Leave it unchecked for **Open read-only**.
-
-Already have a compatible site? Start at `git clone https://github.com/r3xdj/asterquire-studio.git`. Install the site dependencies separately in its own folder for preview. Studio accepts Asterquire Theme 0.1.x and 0.2.x from 0.1.0-beta with protocol and content format 1. See the [compatibility table](docs/README.md#compatibility-updates-and-removal).
+</details>
 
 ## Write a post
 

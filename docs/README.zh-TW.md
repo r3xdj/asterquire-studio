@@ -10,7 +10,7 @@ Studio 是 [Asterquire Theme](https://github.com/r3xdj/astro-theme-asterquire) �
 
 ## 安裝與首次啟動
 
-本頁以原始碼啟動為準。安裝包依平台分批提供，請以 [Studio 預發行版](https://github.com/r3xdj/asterquire-studio/releases) 實際列出的檔案為準。兩者都需安裝 Git、GitHub CLI（`gh`）與 npm。從原始碼啟動請使用 **Node.js 24.24.0 或更新的 24.x**。Windows 與 Linux x64 封裝版優先使用內附的 Node 24，另檢查系統版本。在終端機操作網站仍需系統 Node。
+桌面版請先看[下載與安裝](../README.zh-TW.md#下載與安裝)。本節也提供原始碼啟動方式。安裝包依平台分批提供，請以 [Studio 預發行版](https://github.com/r3xdj/asterquire-studio/releases) 實際列出的檔案為準。兩者都需安裝 Git、GitHub CLI（`gh`）與 npm。從原始碼啟動請使用 **Node.js 24.24.0 或更新的 24.x**。Windows 與 Linux x64 封裝版優先使用內附的 Node 24，另檢查系統版本。在終端機操作網站仍需系統 Node。
 
 | 平台 | 準備方式 |
 | --- | --- |
@@ -46,7 +46,7 @@ gh auth login --hostname github.com
 git clone https://github.com/r3xdj/asterquire-studio.git
 git clone https://github.com/r3xdj/astro-theme-asterquire.git
 cd astro-theme-asterquire
-git checkout --detach d55eea8641ed0afa6f9b122e641380ac1007674c
+git checkout --detach f7d3a2b8d3baa4d435152e7722bdea93867dd979
 cd ../asterquire-studio
 git rev-parse HEAD
 npm ci --include=optional

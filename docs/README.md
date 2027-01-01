@@ -12,7 +12,7 @@ Asterquire Studio works exclusively with [Asterquire Theme](https://github.com/r
 
 ## Install and start
 
-These steps run Studio from source. Check [Releases](https://github.com/r3xdj/asterquire-studio/releases) for available packages. Platforms may ship at different times. All installations need Git, GitHub CLI (`gh`) and npm. For source builds use **Node.js 24.24.0 or a newer 24.x**. Windows and Linux x64 packages prefer the bundled Node 24 runtime and check the system version separately. Site commands in a terminal still rely on system Node.
+For the desktop app, follow [Download and install](../README.md#download-and-install). These steps also cover running Studio from source. Platforms may ship at different times. All installations need Git, GitHub CLI (`gh`) and npm. For source builds use **Node.js 24.24.0 or a newer 24.x**. Windows and Linux x64 packages prefer the bundled Node 24 runtime and check the system version separately. Site commands in a terminal still rely on system Node.
 
 | Platform | Setup |
 | --- | --- |
@@ -48,7 +48,7 @@ Choose a writable parent folder. Clone Studio and the matching Theme separately.
 git clone https://github.com/r3xdj/asterquire-studio.git
 git clone https://github.com/r3xdj/astro-theme-asterquire.git
 cd astro-theme-asterquire
-git checkout --detach d55eea8641ed0afa6f9b122e641380ac1007674c
+git checkout --detach f7d3a2b8d3baa4d435152e7722bdea93867dd979
 cd ../asterquire-studio
 git rev-parse HEAD
 npm ci --include=optional
