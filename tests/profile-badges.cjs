@@ -35,6 +35,17 @@ async function check() {
     )
     if (process.env.REQUIRE_PROJECT_ICONS === '1')
       assert.ok(icons, 'The paired theme must support project icons')
+    const relations = JSON.parse(
+      read(path.join(root, 'package.json')),
+    ).asterquire.capabilities.includes('project-articles')
+    const slugs = Array.from({ length: 3 }, () => randomUUID())
+    if (relations) {
+      for (const slug of slugs)
+        execFileSync(process.execPath, [path.join(theme, 'scripts/post.mjs'), 'post', slug, slug], {
+          cwd: root,
+          env,
+        })
+    }
     const projectFile = path.join(root, 'source/projects/projects.yml')
     const image = '圖示 ' + randomUUID() + '.png'
     if (icons) {
@@ -111,6 +122,20 @@ async function check() {
       await picker.getByTitle(image, { exact: true }).click()
       await picker.locator('.badgeIcon img').waitFor()
       assert.equal(await picker.locator('.siteImageField input').inputValue(), '/img/' + image)
+      const related = page.locator('.projectArticles').first()
+      if (relations) {
+        await related.locator('button[aria-expanded]').click()
+        for (const slug of slugs) {
+          await related.locator('input[type=search]').fill(slug)
+          await related.locator('input[type=checkbox]').check()
+        }
+        await related.locator('li').nth(1).locator('button').first().click()
+        assert.deepEqual(await related.locator('li small').allTextContents(), [
+          slugs[1],
+          slugs[0],
+          slugs[2],
+        ])
+      }
       await apply()
       for (let i = 0; i < 100 && !read(projectFile).includes(image); i++) await delay(100)
       const saved = fs.readFileSync(projectFile)
@@ -118,6 +143,15 @@ async function check() {
       assert.match(read(path.join(root, 'source/projects/index.md')), /^updated: "\d{4}-[^"]+"/m)
       await openProjects()
       assert.equal(await mode.inputValue(), 'image')
+      if (relations) {
+        assert.deepEqual(await related.locator('li small').allTextContents(), [
+          slugs[1],
+          slugs[0],
+          slugs[2],
+        ])
+        for (let i = 0; i < slugs.length; i++)
+          await related.locator('li').first().locator('button').last().click()
+      }
       await mode.selectOption('symbol')
       await page.locator('.siteApply button.submit').click()
       await page.locator('.siteApply [role=alert]').waitFor()
@@ -126,6 +160,7 @@ async function check() {
       await apply()
       for (let i = 0; i < 100 && read(projectFile).includes(image); i++) await delay(100)
       assert.ok(!read(projectFile).includes('icon:'))
+      if (relations) assert.ok(!read(projectFile).includes('relatedArticles:'))
       // Build the exact YAML Studio saved, after checking that clearing it left the image intact.
       assert.ok(fs.existsSync(path.join(root, 'source/img', image)))
       fs.writeFileSync(projectFile, saved)
@@ -144,6 +179,13 @@ async function check() {
     assert.ok(html.includes(id) && html.includes('/img/jetty.svg') && html.includes('Rust'))
     if (icons) {
       const projects = read(path.join(root, 'dist/projects/index.html'))
+      if (relations) {
+        for (const slug of slugs) {
+          assert.ok(projects.includes('/' + slug + '/'))
+          assert.ok(read(path.join(root, 'dist', slug, 'index.html')).includes('/projects/#project-'))
+        }
+        console.log('Related articles, reorder, unlink and reverse project links passed.')
+      }
       const src = projects.match(/class="project-icon"[^>]*>\s*<img[^>]*src="([^"]+)"/)?.[1]
       assert.equal(decodeURI(src || ''), '/img/' + image)
       assert.ok(fs.statSync(path.join(root, 'dist/img', image)).size > 0)

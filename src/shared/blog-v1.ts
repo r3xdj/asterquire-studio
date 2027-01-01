@@ -168,6 +168,17 @@ export const projects = groups(
     kind: z.string(),
     description: z.string(),
     details: z.string().optional(),
+    relatedArticles: z
+      .array(
+        z
+          .string()
+          .trim()
+          .min(1)
+          .max(255)
+          .regex(/^[^/\\?#\u0000-\u001f]+$/u),
+      )
+      .refine((items) => new Set(items).size === items.length, 'Duplicate article slug')
+      .optional(),
     icon: z
       .string()
       .trim()

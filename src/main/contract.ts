@@ -3,7 +3,8 @@ import { parser } from '@lezer/javascript'
 import modular from '../../contracts/blog-modular.txt'
 import grouped from '../../contracts/blog-grouped.txt'
 import filtered from '../../contracts/blog-filtered.txt'
-import icons from '../../contracts/blog-fiction.txt'
+import icons from '../../contracts/blog-icons.txt'
+import linked from '../../contracts/blog-fiction.txt'
 import { dateTemplate, configPath } from '../shared/site-dates'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -33,10 +34,14 @@ function syntax(text: string) {
   return error ? '' : JSON.stringify(symbols)
 }
 const versions = new Map<string, string>()
-const features = new Map<string, { groups: boolean; filters: boolean; projectIcons: boolean }>()
-for (const source of [modular, grouped, filtered, icons]) {
+const features = new Map<
+  string,
+  { groups: boolean; filters: boolean; projectIcons: boolean; projectArticles: boolean }
+>()
+for (const source of [modular, grouped, filtered, icons, linked]) {
   const groups = source !== modular
-  const projectIcons = source === icons
+  const projectArticles = source === linked
+  const projectIcons = source === icons || projectArticles
   const filters = source === filtered || projectIcons
   for (const dates of [false, true]) {
     const name =
@@ -44,13 +49,15 @@ for (const source of [modular, grouped, filtered, icons]) {
       (groups ? ' · 自訂經歷' : '') +
       (filters ? ' · 經歷篩選' : '') +
       (projectIcons ? ' · 專案圖示' : '') +
+      (projectArticles ? ' · 專案文章關聯' : '') +
       (dates ? ' · 更新日期' : '')
     versions.set(syntax(dates ? dateTemplate(configPath, source) : source), name)
-    features.set(name, { groups, filters, projectIcons })
+    features.set(name, { groups, filters, projectIcons, projectArticles })
   }
 }
 export const supportsTimelineGroups = (schema: string) => !!features.get(schema)?.groups
 export const supportsTimelineFilters = (schema: string) => !!features.get(schema)?.filters
+export const supportsProjectArticles = (schema: string) => !!features.get(schema)?.projectArticles
 export const supportsProjectIcons = (schema: string) => !!features.get(schema)?.projectIcons
 if (versions.has('')) throw Error('無法驗證主題格式')
 let cached: { text: string; version: string } | undefined
@@ -231,6 +238,7 @@ export function inspect(root: string) {
     timelineGroups: supportsTimelineGroups(schema),
     timelineFilters: supportsTimelineFilters(schema),
     projectIcons: supportsProjectIcons(schema),
+    projectArticles: supportsProjectArticles(schema),
     themeVersion: themeContract(manifest),
     required: fs.existsSync(nodeFile) ? read(nodeFile).trim().replace(/^v/, '') : '24',
     ...dependencies(root, manifest),

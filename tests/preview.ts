@@ -94,8 +94,12 @@ test(
         body: word(),
         password: randomUUID(),
       })
+      const hasPolicy = fs.existsSync(path.join(root, 'src/lib/content-html.mjs'))
+      const example = hasPolicy
+        ? '<kbd>' + marker + '</kbd>\n\n<script>' + marker + '</script>'
+        : marker
       const writing = await preview.open(
-        [{ ...article, raw: article.raw + '\n\n' + marker }],
+        [{ ...article, raw: article.raw + '\n\n' + example }],
         true,
         true,
       )
@@ -103,6 +107,11 @@ test(
       assert.equal(response.status, 200)
       const html = await response.text()
       assert.ok(html.includes(marker), 'Unsaved input was not rendered in the writer preview')
+      if (hasPolicy) {
+        assert.ok(html.includes('<kbd>' + marker + '</kbd>'))
+        assert.ok(!html.includes('<script>' + marker + '</script>'))
+        assert.ok(html.includes('&lt;script&gt;' + marker + '&lt;/script&gt;'))
+      }
       const live = await preview.open([], false)
       assert.equal((await fetch(live + '/')).status, 200)
       const gate = await fetch(live + '/' + encodeURIComponent(sealed.slug) + '/')

@@ -76,12 +76,25 @@ test('all earlier contracts preserve ordinary projects and reject unsupported ic
   const group1 = group()
   const raw = stringify({ groups: [group1] })
   put(file, raw)
-  for (const name of ['modular', 'grouped', 'filtered', 'fiction']) {
+  for (const name of ['modular', 'grouped', 'filtered', 'icons', 'fiction']) {
     for (const dates of [false, true]) {
       put(configPath, dates ? dateTemplate(configPath, schema(name)) : schema(name))
       const info = inspectTheme(root)
-      assert.equal(info.projectIcons, name === 'fiction')
-      assert.equal(info.timelineFilters, ['filtered', 'fiction'].includes(name))
+      assert.equal(info.projectArticles, name === 'fiction')
+      assert.equal(info.projectIcons, ['icons', 'fiction'].includes(name))
+      assert.equal(info.timelineFilters, ['filtered', 'icons', 'fiction'].includes(name))
+      if (info.projectIcons && !info.projectArticles) {
+        const w = new Workspace(root, profile, undefined, true)
+        try {
+          const next = stringify({
+            groups: [{ ...group1, items: [{ ...group1.items[0], relatedArticles: [word()] }] }],
+          })
+          assert.throws(() => w.save([{ ...w.open(file), raw: next }]), /專案文章關聯/)
+          assert.equal(w.open(file).raw, raw)
+        } finally {
+          w.close()
+        }
+      }
       if (info.projectIcons) continue
       const w = new Workspace(root, profile, undefined, true)
       try {
@@ -94,5 +107,37 @@ test('all earlier contracts preserve ordinary projects and reject unsupported ic
         w.close()
       }
     }
+  }
+})
+test('a public slug rename updates only project references and never writes a private slug', (t) => {
+  const { root, profile, put } = project(t)
+  put(configPath, schema('fiction'))
+  const slug = word(),
+    next = word(),
+    hidden = word(),
+    other = word()
+  const data = group()
+  const contents = (chosen: string[]) =>
+    stringify({
+      groups: [
+        { ...data, items: [{ ...data.items[0], note: slug, icon: 'Astro', relatedArticles: chosen }] },
+      ],
+    })
+  for (const invalid of [[slug, slug], ['https://example.org/'], ['../draft'], ['']])
+    assert.throws(() => validate(file, 'data', contents(invalid)))
+  put(file, '# ' + other + '\n' + contents([other, slug]))
+  const w = new Workspace(root, profile, undefined, true)
+  try {
+    const date = new Date().toISOString().slice(0, 10)
+    const draft = w.create({ kind: 'draft', slug, fields: { title: word() }, body: word() })
+    const published = w.move(draft, 'post', slug, date)
+    const renamed = w.move(published, 'post', next, date)
+    const result = w.open(file).raw
+    assert.ok(result.includes('# ' + other))
+    assert.deepEqual(parseYAML(result).fields, parseYAML(contents([other, next])).fields)
+    w.move(renamed, 'draft', hidden)
+    assert.equal(w.open(file).raw, result)
+  } finally {
+    w.close()
   }
 })

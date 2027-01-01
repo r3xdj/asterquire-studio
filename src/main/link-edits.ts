@@ -1,4 +1,13 @@
-import { article, noteSlug, stamped, taipeiNow, validate, type Entry } from '../shared/model'
+import {
+  article,
+  noteSlug,
+  parseYAML,
+  siteText,
+  stamped,
+  taipeiNow,
+  validate,
+  type Entry,
+} from '../shared/model'
 import { appearanceSchema } from '../shared/appearance-schema'
 import { navigationFile, parseNavigation, changeNavigation } from '../shared/composer'
 import type { Workspace } from './workspace'
@@ -23,8 +32,42 @@ export function relinkEdits(w: Workspace, edits: Change[], changes: Rename[], mo
   const check = (e: Entry, version: string) => {
     if (e.version !== version) throw Error('引用文件已在其他地方變更，請重新整理 · ' + e.path)
   }
+  const projectRenames = new Map(
+    changes.flatMap(({ before, after }) =>
+      before.kind === 'post' &&
+      after.kind === 'post' &&
+      !before.unpublished &&
+      !after.unpublished &&
+      before.slug !== after.slug
+        ? [[before.slug, after.slug] as const]
+        : [],
+    ),
+  )
+  function rewriteProjects(raw: string) {
+    const { doc, fields } = parseYAML(raw)
+    const groups = fields.groups as { items?: { relatedArticles?: unknown }[] }[]
+    if (!Array.isArray(groups)) return raw
+    let changed = false
+    groups.forEach((group, i) => {
+      if (!Array.isArray(group?.items)) return
+      group.items.forEach((item, j) => {
+        if (!Array.isArray(item?.relatedArticles)) return
+        item.relatedArticles.forEach((slug, k) => {
+          const next = projectRenames.get(slug)
+          if (next) {
+            doc.setIn(['groups', i, 'items', j, 'relatedArticles', k], next)
+            changed = true
+          }
+        })
+      })
+    })
+    return changed ? siteText(raw, doc) : raw
+  }
   for (const from of entries) {
-    if ((!article(from.kind) && from.kind !== 'page') || from.kind === 'private-page') continue
+    const projectList =
+      from.path === 'source/projects/projects.yml' && projectRenames.size > 0 && w.info.projectArticles
+    if ((!projectList && !article(from.kind) && from.kind !== 'page') || from.kind === 'private-page')
+      continue
     const target = renamed.get(from.path) || from
     const patch = direct.get(target.path)
     if (from.error && !patch) continue
@@ -32,7 +75,9 @@ export function relinkEdits(w: Workspace, edits: Change[], changes: Rename[], mo
     const raw = patch?.bytes?.toString('utf8') ?? disk?.raw
     if (raw === undefined) continue
     const rewrite = (text: string) =>
-      rewriteArticleLinks(text, from, changes, entries, w.info.siteOrigin)
+      projectList
+        ? rewriteProjects(text)
+        : rewriteArticleLinks(text, from, changes, entries, w.info.siteOrigin)
     const draft = pending.get(from.path)
     if (!patch && draft !== undefined && draft !== raw && rewrite(draft) !== draft) busy(from.path)
     const result = rewrite(raw)
@@ -42,7 +87,7 @@ export function relinkEdits(w: Workspace, edits: Change[], changes: Rename[], mo
       if (draft !== undefined && draft !== raw) busy(from.path)
     }
     validate(target.path, target.kind, result)
-    const bytes = Buffer.from(moving ? stamped(result, now) : result)
+    const bytes = Buffer.from(moving && !projectList ? stamped(result, now) : result)
     if (bytes.length > 8 * 1024 * 1024) throw Error('更新引用後文件過大 · ' + target.path)
     if (patch) patch.bytes = bytes
     else edits.push({ path: target.path, before: from.version, bytes })

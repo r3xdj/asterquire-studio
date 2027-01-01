@@ -117,6 +117,7 @@ const groups = <T extends z.ZodType>(item: T) =>
 export const projects = groups(
   z.object({
     title: z.string(),
+    relatedArticles: site.projects.shape.groups.element.shape.items.element.shape.relatedArticles,
     icon: site.projects.shape.groups.element.shape.items.element.shape.icon,
     kind: z.string(),
     description: z.string(),

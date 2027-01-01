@@ -5,6 +5,7 @@ import { WebImage } from './WebImage'
 import { imageReference } from '../shared/image-reference'
 import { useState, useMemo } from 'react'
 import { ChevronDown, ChevronUp, Plus, Trash2, GripVertical } from 'lucide-react'
+import { ProjectArticles } from './ProjectArticles'
 import { ProjectIcon } from './ProjectIcon'
 import { ProfileBadges } from './ProfileBadges'
 import type { Badge } from '../shared/profile-icons'
@@ -518,6 +519,19 @@ export function DataForm({ entry }: { entry: Opened }) {
                       />
                     )}
                     {text(row, p, ['description', 'details', 'note'])}
+                    {app.project?.projectArticles && (
+                      <ProjectArticles
+                        entries={app.articles}
+                        selected={
+                          Array.isArray(row.relatedArticles) ? row.relatedArticles.map(String) : []
+                        }
+                        update={(values) =>
+                          values.length
+                            ? change([...p, 'relatedArticles'], values)
+                            : remove([...p, 'relatedArticles'])
+                        }
+                      />
+                    )}
                     {list([...p, 'links'], '連結', { label: '', url: '' }, (link, q) =>
                       text(link, q, ['label', 'url']),
                     )}

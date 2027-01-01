@@ -54,6 +54,7 @@ import {
   supportsTimelineGroups,
   supportsTimelineFilters,
   supportsProjectIcons,
+  supportsProjectArticles,
 } from './contract'
 import { hasTimelineFilters } from '../shared/topics'
 export { inspect } from './contract'
@@ -472,9 +473,12 @@ export class Workspace {
       const schema = schemaEdit
         ? schemaVersion(schemaEdit.bytes?.toString('utf8') || '')
         : checkSchema(this.root)
-      if (projectList?.bytes && !supportsProjectIcons(schema)) {
+      if (projectList?.bytes && !supportsProjectArticles(schema)) {
         const { fields } = parseYAML(projectList.bytes.toString('utf8'))
-        if (projects.parse(fields).groups.some(g => g.items.some(item => item.icon !== undefined)))
+        const items = projects.parse(fields).groups.flatMap(g => g.items)
+        if (items.some(item => item.relatedArticles !== undefined))
+          throw Error('目前主題不支援專案文章關聯。請先升級主題，再重新連接網站。')
+        if (!supportsProjectIcons(schema) && items.some(item => item.icon !== undefined))
           throw Error('目前主題不支援專案圖示。請先升級主題，再重新連接網站。')
       }
       if (timeline?.bytes) {

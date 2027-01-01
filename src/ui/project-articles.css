@@ -1,0 +1,45 @@
+.projectArticles {
+  display: grid;
+  gap: 8px;
+  margin-block: 12px;
+  min-width: 0;
+}
+.projectArticles > button {
+  justify-self: start;
+}
+.projectArticles ol {
+  margin: 0;
+  padding: 0;
+}
+.projectArticles li,
+.projectArticles .projectChoices label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+}
+.projectArticles li span,
+.projectArticles .projectChoices span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.projectArticles li button {
+  padding: 5px;
+}
+.projectArticles small {
+  display: block;
+  font-weight: normal;
+  opacity: 0.8;
+}
+.projectChoices {
+  max-height: 16rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.projectArticles .projectChoices input[type='checkbox'] {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
