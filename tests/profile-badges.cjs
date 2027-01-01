@@ -33,6 +33,8 @@ async function check() {
     const icons = JSON.parse(read(path.join(root, 'package.json'))).asterquire.capabilities.includes(
       'project-icons',
     )
+    if (process.env.REQUIRE_PROJECT_ICONS === '1')
+      assert.ok(icons, 'The paired theme must support project icons')
     const projectFile = path.join(root, 'source/projects/projects.yml')
     const image = '圖示 ' + randomUUID() + '.png'
     if (icons) {
@@ -111,7 +113,8 @@ async function check() {
       assert.equal(await picker.locator('.siteImageField input').inputValue(), '/img/' + image)
       await apply()
       for (let i = 0; i < 100 && !read(projectFile).includes(image); i++) await delay(100)
-      assert.ok(read(projectFile).includes(image))
+      const saved = fs.readFileSync(projectFile)
+      assert.ok(saved.includes(image))
       assert.match(read(path.join(root, 'source/projects/index.md')), /^updated: "\d{4}-[^"]+"/m)
       await openProjects()
       assert.equal(await mode.inputValue(), 'image')
@@ -123,6 +126,9 @@ async function check() {
       await apply()
       for (let i = 0; i < 100 && read(projectFile).includes(image); i++) await delay(100)
       assert.ok(!read(projectFile).includes('icon:'))
+      // Build the exact YAML Studio saved, after checking that clearing it left the image intact.
+      assert.ok(fs.existsSync(path.join(root, 'source/img', image)))
+      fs.writeFileSync(projectFile, saved)
       console.log('Project icon picker, local media, reopen and removal passed.')
     }
     await app.close()
@@ -136,6 +142,13 @@ async function check() {
     execFileSync(process.execPath, ['node_modules/astro/bin/astro.mjs', 'build'], cwd)
     const html = read(path.join(root, 'dist/about/index.html'))
     assert.ok(html.includes(id) && html.includes('/img/jetty.svg') && html.includes('Rust'))
+    if (icons) {
+      const projects = read(path.join(root, 'dist/projects/index.html'))
+      const src = projects.match(/class="project-icon"[^>]*>\s*<img[^>]*src="([^"]+)"/)?.[1]
+      assert.equal(decodeURI(src || ''), '/img/' + image)
+      assert.ok(fs.statSync(path.join(root, 'dist/img', image)).size > 0)
+      console.log('Studio project icon rendered with its original Unicode filename.')
+    }
     console.log('Custom field image and built-in skill rendered on the About page.')
   } finally {
     if (app) await app.close().catch(() => app.process().kill())
