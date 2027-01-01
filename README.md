@@ -61,12 +61,12 @@ gh auth login --hostname github.com
 
 ## Create or connect a site
 
-**Already have an Asterquire site?** Open the site folder or download your private site from GitHub. Click **Inspect** and then **Install preview dependencies**. Confirm only for a trusted site. Studio runs `npm ci --include=optional` and checks the result. Studio supports Theme 0.1.x through 0.3.x starting with 0.1.0-beta. [Compatibility table](docs/README.md#compatibility-updates-and-removal)
+**Already have an Asterquire site?** Open the site folder or download your private site from GitHub. Click **Inspect** and then **Install preview dependencies**. Confirm only for a trusted site. Studio runs `npm ci --include=optional` and checks the result. Studio supports Theme 0.1.x and 0.2.x starting with 0.1.0-beta. [Compatibility table](docs/README.md#compatibility-updates-and-removal)
 
 **New site?** Run these commands in a writable parent folder for an English example site. For a blank site, append `--blank` to the `create.mjs` command. Both options create a new `my-site` folder.
 
 ```sh
-git clone --depth 1 --branch v0.3.0-beta https://github.com/r3xdj/astro-theme-asterquire.git
+git clone --depth 1 --branch v0.2.1-beta https://github.com/r3xdj/astro-theme-asterquire.git
 cd astro-theme-asterquire
 node scripts/create.mjs ../my-site --lang en
 cd ../my-site

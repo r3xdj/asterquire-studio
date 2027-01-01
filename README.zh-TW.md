@@ -61,12 +61,12 @@ gh auth login --hostname github.com
 
 ## 建立或連接網站
 
-**已有 Asterquire 網站**　選取網站資料夾或從 GitHub 下載私人網站，按「檢查」後選「安裝預覽套件」。確認網站可信任後，Studio 會執行 `npm ci --include=optional` 並自動複查。支援自 0.1.0-beta 起的 Theme 0.1.x 至 0.3.x。[相容性表](docs/README.zh-TW.md#相容性更新與移除)
+**已有 Asterquire 網站**　選取網站資料夾或從 GitHub 下載私人網站，按「檢查」後選「安裝預覽套件」。確認網站可信任後，Studio 會執行 `npm ci --include=optional` 並自動複查。支援自 0.1.0-beta 起的 Theme 0.1.x 至 0.2.x。[相容性表](docs/README.zh-TW.md#相容性更新與移除)
 
 **第一次建站**　在可寫入的工作目錄中執行下列指令。預設建立繁中示例站。想從空白站開始，請在 `create.mjs` 那一行末尾加上 `--blank`。兩種方式都需要尚未存在的 `my-site` 目錄。
 
 ```sh
-git clone --depth 1 --branch v0.3.0-beta https://github.com/r3xdj/astro-theme-asterquire.git
+git clone --depth 1 --branch v0.2.1-beta https://github.com/r3xdj/astro-theme-asterquire.git
 cd astro-theme-asterquire
 node scripts/create.mjs ../my-site --lang zh-TW
 cd ../my-site

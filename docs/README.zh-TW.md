@@ -58,7 +58,7 @@ gh auth login --hostname github.com
 git clone https://github.com/r3xdj/asterquire-studio.git
 git clone https://github.com/r3xdj/astro-theme-asterquire.git
 cd astro-theme-asterquire
-git checkout --detach f7d3a2b8d3baa4d435152e7722bdea93867dd979
+git checkout --detach 1a2d22618e10564245e26bccf3e1ae2515b991be
 cd ../asterquire-studio
 git rev-parse HEAD
 npm ci --include=optional
@@ -203,7 +203,7 @@ npm run preview
 
 儲存後到「發布前檢查」。在「網站健康中心」點選缺圖、失效站內連結或 HTML 提醒的數字，可開啟第一處原稿。下方可依類型篩選全部結果。展開清單還能查看到期提醒、沒有其他公開文章引用的文章。後者仍可能從專案、選單或目錄找到。
 
-**HTML 相容性**會依內建的 0.3 主題規則比對已存的標記。例如 `details` 與 `summary` 可以做展開區塊，不支援的標籤會顯示成文字，圖片的事件屬性會被移除。檢查會略過程式碼範例，也會讀取獨立頁面正文、專案與資源描述中的 Markdown。原稿保持不變。舊版或自己修改過的網站請另看預覽。這項檢查無法驗證自訂網站程式碼。
+**HTML 相容性**會依內建的 0.2 主題規則比對已存的標記。例如 `details` 與 `summary` 可以做展開區塊，不支援的標籤會顯示成文字，圖片的事件屬性會被移除。檢查會略過程式碼範例，也會讀取獨立頁面正文、專案與資源描述中的 Markdown。原稿保持不變。舊版或自己修改過的網站請另看預覽。這項檢查無法驗證自訂網站程式碼。
 
 **發布預演**會分開顯示已儲存內容和已提交內容。先看比較基準。本機的 `origin/main` 可能過期，沒有可比較的遠端記錄時可能只列出相對 HEAD 的本機變化。更換網址會列成一筆移除與一筆新增。草稿與上鎖原稿不列入，正式上鎖頁仍可能公開標題。圖片、樣式及生成的目錄請再以本機建置核對。預演不連線、不提交也不部署。
 
@@ -216,7 +216,7 @@ npm run preview
 
 ### 從主題 0.1 升級
 
-先備份完整網站，包含 Git 忽略的檔案。從「建立網站或更新主題」選擇另一個目錄中可信任的新版主題。比對版本、設定鍵、內容格式和支援功能，解決核心衝突後再套用。保留自訂設定副本，升級後查看實際網頁。0.3 安裝器可升級 0.1、0.2 網站，命令列請使用[新版主題的指令](https://github.com/r3xdj/astro-theme-asterquire/blob/v0.3.0-beta/README.zh-TW.md)。原版 0.1、0.2 和 0.3 封裝腳本會排除標記 `draft: true` 或 `published: false` 的上鎖文件。無法辨識腳本時，Studio 會警告並阻擋建置檢查。未完成的上鎖文章建議保留在上鎖草稿目錄。
+先備份完整網站，包含 Git 忽略的檔案。從「建立網站或更新主題」選擇另一個目錄中可信任的新版主題。比對版本、設定鍵、內容格式和支援功能，解決核心衝突後再套用。保留自訂設定副本，升級後查看實際網頁。0.2.1 安裝器可升級 0.1、0.2.0 網站，命令列請使用[新版主題的指令](https://github.com/r3xdj/astro-theme-asterquire/blob/v0.2.1-beta/README.zh-TW.md)。原版 0.1 和 0.2 封裝腳本會排除標記 `draft: true` 或 `published: false` 的上鎖文件。無法辨識腳本時，Studio 會警告並阻擋建置檢查。未完成的上鎖文章建議保留在上鎖草稿目錄。
 
 ## 來源同步
 
@@ -287,7 +287,7 @@ npm run preview
 
 | Studio 0.3.0-beta | 相容條件 |
 | --- | --- |
-| 主題版本 | `package.json` 的 `asterquire.version` 自 `0.1.0-beta` 起，低於 `0.4.0-0` |
+| 主題版本 | `package.json` 的 `asterquire.version` 自 `0.1.0-beta` 起，低於 `0.3.0-0` |
 | 主題與資料格式 | `asterquire.theme` 和 `asterquire.format` 均為 `1`，且必要檔案及 `src/content.config.ts` 相符 |
 | 能力宣告 | `articles`、`library`、`designer`、`site`、`services`、`theme-updates`、`profile-icons` |
 

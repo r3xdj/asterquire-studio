@@ -13,12 +13,12 @@ import { project, word } from './temporary'
 
 test('format 1 accepts the supported Theme releases and stops at the next minor', (t) => {
   const { root, put, manifest } = project(t)
-  for (const version of ['0.1.0-beta', '0.2.0-beta', '0.3.0-beta', '0.3.1']) {
+  for (const version of ['0.1.0-beta', '0.2.0-beta', '0.2.1-beta', '0.2.1']) {
     manifest.asterquire.version = version
     put('package.json', manifest)
     assert.equal(inspectTheme(root).themeVersion, version)
   }
-  for (const version of ['0.4.0-alpha', '0.4.0', '1.0.0']) {
+  for (const version of ['0.3.0-alpha', '0.3.0-beta', '0.3.0', '1.0.0']) {
     manifest.asterquire.version = version
     put('package.json', manifest)
     assert.throws(() => inspectTheme(root))

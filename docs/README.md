@@ -60,7 +60,7 @@ Choose a writable parent folder. Clone Studio and the matching Theme separately.
 git clone https://github.com/r3xdj/asterquire-studio.git
 git clone https://github.com/r3xdj/astro-theme-asterquire.git
 cd astro-theme-asterquire
-git checkout --detach f7d3a2b8d3baa4d435152e7722bdea93867dd979
+git checkout --detach 1a2d22618e10564245e26bccf3e1ae2515b991be
 cd ../asterquire-studio
 git rev-parse HEAD
 npm ci --include=optional
@@ -142,7 +142,7 @@ For a proof copy, open a Markdown document and choose **PDF** below its title. T
 
 **Site health** is at the top of Preflight. Save your work first. Choose a count to open the first missing image, broken internal link or HTML finding. Use the filters below to see the rest. Expand the review queue and the list of public posts with no direct links from other public posts. An article can still be reachable from a project, menu or index.
 
-**HTML compatibility** compares saved markup with the bundled 0.3 Theme rules. For example, a disclosure built with `details` and `summary` works. An unsupported tag appears as text. An event handler on an image is removed. The checker skips code samples and leaves the manuscript untouched. It also reads page bodies and Markdown in project and resource descriptions. Use the site preview to confirm layout, particularly on older and customized sites. A clean report does not verify custom site code.
+**HTML compatibility** compares saved markup with the bundled 0.2 Theme rules. For example, a disclosure built with `details` and `summary` works. An unsupported tag appears as text. An event handler on an image is removed. The checker skips code samples and leaves the manuscript untouched. It also reads page bodies and Markdown in project and resource descriptions. Use the site preview to confirm layout, particularly on older and customized sites. A clean report does not verify custom site code.
 
 **Publication preview** compares saved content and commits separately. Check the baseline beside each result. Cached `origin/main` can be stale. When a remote comparison is unavailable you may only see local differences from HEAD. A changed URL appears as a removal and an addition. Drafts and protected originals are excluded. A published protected page can still expose its title. Check images, styles and generated indexes in a local build. This preview makes no network requests, commits or deployments.
 
@@ -155,7 +155,7 @@ For a proof copy, open a Markdown document and choose **PDF** below its title. T
 
 ### Upgrade from Theme 0.1
 
-Back up your whole site including ignored files. Select a separate, trusted checkout of the new Theme under **Create a site or update a theme**. Check version, configuration keys, content format and capabilities. Resolve core conflicts before applying. Keep a copy of custom settings and compare the actual site after the upgrade. The 0.3 installer can update 0.1 and 0.2 sites. For the command line use [the new Theme checkout](https://github.com/r3xdj/astro-theme-asterquire/tree/v0.3.0-beta#readme). Original 0.1, 0.2 and 0.3 sealing scripts exclude protected entries marked `draft: true` or `published: false`. If Studio cannot recognize those scripts, it warns and blocks the build check. Keep unfinished protected writing in the protected drafts folder.
+Back up your whole site including ignored files. Select a separate, trusted checkout of the new Theme under **Create a site or update a theme**. Check version, configuration keys, content format and capabilities. Resolve core conflicts before applying. Keep a copy of custom settings and compare the actual site after the upgrade. The 0.2.1 installer can update 0.1 and 0.2.0 sites. For the command line use [the new Theme checkout](https://github.com/r3xdj/astro-theme-asterquire/tree/v0.2.1-beta#readme). Original 0.1 and 0.2 sealing scripts exclude protected entries marked `draft: true` or `published: false`. If Studio cannot recognize those scripts, it warns and blocks the build check. Keep unfinished protected writing in the protected drafts folder.
 
 ## Explore the workspace
 
@@ -293,7 +293,7 @@ Keep the current site and complete Studio data directory together. Reopen the sa
 
 | Studio 0.3.0-beta | Project requirement |
 | --- | --- |
-| Theme version | `asterquire.version` in `package.json` from `0.1.0-beta` up to but excluding `0.4.0-0` |
+| Theme version | `asterquire.version` in `package.json` from `0.1.0-beta` up to but excluding `0.3.0-0` |
 | Protocol and content | `asterquire.theme` and `asterquire.format` both `1` with matching required files and `src/content.config.ts` |
 | Capabilities | `articles`, `library`, `designer`, `site`, `services`, `theme-updates`, `profile-icons` |
 

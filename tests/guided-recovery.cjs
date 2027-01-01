@@ -133,7 +133,12 @@ async function verify(t) {
     const remote = () => app.evaluate(() => globalThis.reviewRemote)
     // The preview link may reveal installation, never begin it.
     await page.locator('.setupHint').click()
-    await focused('.environment .installSite button')
+    // With only loopback available, the offline banner leads to the environment check.
+    await focused(
+      (await page.evaluate(() => navigator.onLine))
+        ? '.environment .installSite button'
+        : '[data-repair="environment"]',
+    )
     assert.equal(fs.existsSync(path.join(root, 'node_modules')), false)
     await page.locator('.templateEditor summary').click()
     await click(page.locator('.templateEditor'), '前往私人設定庫')
