@@ -82,7 +82,7 @@ export async function appTransport(cwd: string, args: string[]) {
   const [url, push, options] = await Promise.all([
     git('remote', 'get-url', '--all', 'origin'),
     git('remote', 'get-url', '--push', '--all', 'origin'),
-    git('config', '--name-only', '--list', '--null', '--no-includes'),
+    git('config', '--local', '--name-only', '--list', '--null', '--no-includes'),
   ]).catch(() => {
     throw Error(invalidOrigin)
   })
