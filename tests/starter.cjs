@@ -147,6 +147,7 @@ async function check() {
     assert.equal(await report.locator('small').first().innerText(), root)
     const rows = (await report.locator('.envLine').allInnerTexts()).join('\n')
     assert.match(rows, /Fiction.*Timeline filters/)
+    if (process.env.REQUIRE_PROJECT_ICONS === '1') assert.match(rows, /Project icons/)
     assert.doesNotMatch(rows, /\p{Script=Han}/u)
     assert.match(rows, /[Rr]ead.only/)
     console.log(
