@@ -50,6 +50,9 @@ async function desktop() {
       const page = await app.firstWindow()
       page.setDefaultTimeout(12000)
       if (!legacy) {
+        // Reloading before Electron's first loadFile completes can cancel win.show().
+        // A hidden Wayland window never produces the frames needed for click checks.
+        await page.waitForLoadState('load')
         await page.evaluate(() => localStorage.setItem('asterquire.interfaceLanguage', 'en'))
         await page.reload()
       }
