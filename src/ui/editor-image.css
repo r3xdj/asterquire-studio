@@ -1,0 +1,29 @@
+dialog.editorImage {
+  width: min(92vw, 72rem);
+  max-width: 92vw;
+  max-height: 90vh;
+  padding: 1rem;
+}
+.editorImage strong {
+  overflow-wrap: anywhere;
+}
+.editorImagePane {
+  overflow: auto;
+  display: flex;
+  margin-top: 0.8rem;
+  min-height: 8rem;
+  max-height: 71vh;
+}
+.editorImagePane > * {
+  margin: auto;
+}
+.editorImagePane img {
+  max-height: 70vh;
+  max-width: 100%;
+  object-fit: contain;
+}
+.editorImagePane img.actual {
+  max-height: none;
+  max-width: none;
+  flex-shrink: 0;
+}

@@ -1,0 +1,31 @@
+footer > .documentState {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 5px;
+  color: var(--text);
+}
+footer .documentState[data-document-state='synced'],
+footer .documentState[data-document-state='sameAhead'] {
+  color: var(--green);
+}
+footer .documentState[data-document-state='unsaved'],
+footer .documentState[data-document-state='conflict'] {
+  color: var(--accent);
+}
+footer .documentState[data-document-state='unsaved'] svg {
+  fill: currentColor;
+  width: 8px;
+}
+@media (max-width: 1060px) {
+  footer:has(> .documentState) {
+    gap: 8px;
+  }
+  footer:has(> .documentState) > span:nth-child(2) {
+    display: none;
+  }
+  footer:has(> .documentState) > .writingStatus,
+  footer:has(> .documentState) > span.row:last-child {
+    flex-shrink: 1;
+  }
+}

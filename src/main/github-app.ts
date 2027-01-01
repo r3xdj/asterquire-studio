@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
 import { atomic } from './store'
+import { secureLinuxBackend } from './linux-keyring'
 
 const clientId = 'Iv23li2LPM8jaVfJlCuu'
 export const installationUrl = 'https://github.com/apps/asterquire-studio/installations/new'
@@ -118,6 +119,7 @@ export class GithubApp {
   #checking?: Promise<void>
   #limitedUntil = 0
   #available = true
+  #checkedStorage = false
 
   constructor(
     profile: string,
@@ -170,13 +172,20 @@ export class GithubApp {
       interval: flow?.interval ?? 0,
     }
   }
+  get storageAvailability() {
+    return this.#checkedStorage ? this.#available : null
+  }
+  checkStorage() {
+    return this.#canRemember()
+  }
   #canRemember() {
+    this.#checkedStorage = true
     try {
       const backend = this.vault.getSelectedStorageBackend?.()
       this.#available =
         backend !== 'basic_text' &&
         backend !== 'unknown' &&
-        (process.platform !== 'linux' || !!backend) &&
+        (process.platform !== 'linux' || secureLinuxBackend(backend)) &&
         this.vault.isEncryptionAvailable()
     } catch {
       this.#available = false

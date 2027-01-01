@@ -929,6 +929,7 @@ export function Writer({ doc }: { doc: Opened }) {
               </div>
               <div className="rule" />
               <TextEditor
+                studio={s}
                 site={s.project!.siteOrigin}
                 doc={doc}
                 value={value}

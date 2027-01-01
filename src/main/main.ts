@@ -1,6 +1,8 @@
+import { PushGate } from './push-gate'
 import { installSite } from './install-site'
 import { setupTool } from './setup-tools'
 import { GithubApp, installationUrl } from './github-app'
+import { linuxBackend, linuxKeyring, secureLinuxBackend } from './linux-keyring'
 import { activeApp, setApp, appDenied } from './app-session'
 import { repositories, connectRepository } from './app-repository'
 import { cancelText, findText, previewText, applyText, undoText } from './site-search'
@@ -8,7 +10,7 @@ import { writeWebFont } from './web-font'
 import { remoteImage } from './remote-image'
 import { DesktopScale } from './display'
 import { reportURL, type Monitor } from './deployment'
-import { shell } from 'electron'
+import { clipboard, shell } from 'electron'
 import { Updates, type Install } from './updates'
 import { releaseLink } from '../shared/release-link'
 import { profileBackup, writeSettings } from './profile'
@@ -89,6 +91,7 @@ import { environment, initializeGit } from './environment'
 import { starter } from './starter'
 import { inspectTheme } from './contract'
 import { BlogGit } from './git'
+import { documentGit } from './document-status'
 import { inspectAccess, useGhHelper, type GhHelper } from './git-access'
 import { scopeChanged } from './source-sync'
 import { catalogue, saveCatalogue, ideas } from './collections'
@@ -104,6 +107,10 @@ const practice = process.argv.includes('--asterquire-practice')
   ? practiceRoot(app.getPath('userData'))
   : ''
 const index = path.join(__dirname, 'index.html')
+const keyring =
+  process.platform === 'linux' && !practice
+    ? linuxKeyring(app.getPath('userData'), app.commandLine)
+    : undefined
 const startTour = process.argv.includes('--asterquire-tour')
 const publicURL = pathToFileURL(index).href + (startTour ? '?tour=1' : '')
 let designPreview: Preview | undefined
@@ -116,6 +123,7 @@ let stateLink: StateSync | undefined
 let plan: ImportPlan | undefined
 const games = new PackagePlayer()
 const monitors = new WeakMap<Workspace, Monitor>()
+const outgoing = new PushGate()
 const reviews = new WeakMap<Workspace, NonNullable<Results['remoteReview']>>()
 let reviewSequence = 0
 let ghHelper: GhHelper | undefined
@@ -164,8 +172,8 @@ function legacyVault(): Vault | undefined {
   return {
     open(blob) {
       if (
-        !safeStorage.isEncryptionAvailable() ||
-        (process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text')
+        (process.platform === 'linux' && !secureLinuxBackend(linuxBackend(safeStorage))) ||
+        !safeStorage.isEncryptionAvailable()
       )
         throw Error('無法讀取舊版備份')
       return safeStorage.decryptString(Buffer.from(blob, 'base64'))
@@ -259,9 +267,30 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
       busy = installing = false
     }
   }
+  if (key === 'linuxKeyring') {
+    if (!keyring) return null
+    if (arg.action !== 'status' && (busy || installing || github.status().code))
+      throw Error('目前有其他作業進行中')
+    if (arg.action === 'choose') {
+      try {
+        keyring.choose(arg.provider)
+      } catch {
+        throw Error('無法更新 GitHub 登入設定，請檢查本機儲存空間。')
+      }
+    }
+    if (arg.action === 'check') github.checkStorage()
+    return keyring.report(safeStorage, github.storageAvailability)
+  }
   if (key === 'githubApp') {
     if (practice) throw Error('本機演練不使用 GitHub App')
     if (arg.action === 'status') return github.status()
+    if (arg.action === 'copy') {
+      const status = github.status()
+      if (!status.code) throw Error(appDenied)
+      // Write only the current, unexpired user code. No general clipboard IPC.
+      clipboard.writeText(status.code)
+      return status
+    }
     if (arg.action === 'install' || arg.action === 'open') {
       if (arg.action === 'open' && !github.status().code) throw Error(appDenied)
       await shell.openExternal(
@@ -487,6 +516,8 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
     links = targets
     return report
   }
+  if (key === 'editorSections')
+    return indexedBody(arg.raw, arg.series, workspaceModules(w)).sections
   if (key === 'headings')
     return indexedBody(arg, '', workspaceModules(w))
       .sections.filter((row) => row.type === 'heading')
@@ -658,10 +689,23 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
     if (w !== workspace) throw Error('工作區已切換')
     return result
   }
+  if (key === 'documentGit') {
+    if (busy) return 'busy'
+    if (
+      !w.info.git ||
+      w.info.gitLinked ||
+      w.root !== arg.root ||
+      w.require(arg.path).version !== arg.version
+    )
+      return 'unknown'
+    const result = await documentGit(arg)
+    return w === workspace && !busy ? result : 'unknown'
+  }
   if (key === 'gitAccess') {
     if (practice || !w.info.git) throw Error('尚未連接 Git')
     const result = await inspectAccess(w.root, undefined, ghHelper)
     if (w !== workspace) throw Error('工作區已切換')
+    outgoing.observe(w, result)
     return result
   }
   if (key === 'useGhHelper') {
@@ -897,6 +941,7 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
     case 'commitScope':
     case 'sourceScope':
     case 'stickyResolution':
+    case 'pushReview':
     case 'rewritePlan':
     case 'rewrite':
     case 'check':
@@ -943,7 +988,22 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
           reviews.delete(w)
           w.authorize()
         }
-        if (key === 'rewritePlan') return await source.rewritePlan()
+        if (key === 'pushReview') {
+          w.store.assertSettled()
+          return await outgoing.review(w, arg, () => workspace === w)
+        }
+        if (key === 'rewritePlan') {
+          const plan = await source.rewritePlan()
+          outgoing.observe(w, plan.access)
+          return plan
+        }
+        if (key === 'rewrite' || (key === 'git' && arg.operation === 'push'))
+          outgoing.consume(
+            w,
+            key === 'rewrite' ? arg.head : arg.expectedHead,
+            arg.expectedAccess,
+            arg.expectedReview,
+          )
         if (key === 'rewrite') {
           const prompt = await dialog.showMessageBox(win, {
             icon: path.join(__dirname, 'asterquire.png'),

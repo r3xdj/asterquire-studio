@@ -119,7 +119,7 @@ async function verify(t) {
     await click(page.locator('.connect form'), '檢查')
     await page.locator('#trust').check()
     await page.locator('.connect form button.primary').click()
-    await page.locator('.studio').waitFor()
+    await page.locator('[title="檢視 Git 變更與提交"]').waitFor()
     return page
   }
   const click = (area, name) => area.getByRole('button', { name, exact: true }).click()
@@ -234,6 +234,44 @@ async function verify(t) {
     assert.equal(git('rev-parse', 'HEAD'), env.REVIEW_HEAD)
     assert.equal(git('status', '--porcelain'), '')
     assert.equal(fs.existsSync(path.join(root, '.git', 'FETCH_HEAD')), false)
+
+    // A clean commit still requires the ordinary confirmation.
+    await click(panel, '推送 main')
+    await dialog.locator('.questionCancel').click()
+    const file = 'source/_posts/from.md'
+    const original = '---\r\ntitle: Start\r\n---\r\n🌕 [[targe]]'
+    await page.locator('[title="設定"]').first().click()
+    put(file, original)
+    put('source/_posts/target.md', '---\ntitle: End\n---\nOK')
+    git('add', 'source/_posts')
+    git('commit', '-m', word())
+    await page.waitForFunction(
+      async (file) => (await window.studio.invoke('index', null)).some((e) => e.path === file),
+      file,
+    )
+    await goGit(page)
+    await click(panel, '推送 main')
+    const review = page.locator('dialog.pushReview[open]')
+    await review.locator('.reviewJump').waitFor()
+    assert.match(await review.locator('.reviewJump').innerText(), /Start · 第 4 行/)
+    assert.equal(await review.locator('.primary').count(), 0)
+    await review.locator('.reviewJump').click()
+    await page.waitForFunction(() => getSelection()?.toString() === 'targe')
+    await goGit(page)
+    await click(panel, '推送 main')
+    await review.locator('select').selectOption('target')
+    assert.equal(await review.locator('del').innerText(), 'targe')
+    assert.equal(await review.locator('ins').innerText(), 'target')
+    await click(review, '套用到編輯器')
+    await page.waitForFunction(() =>
+      document.querySelector('.cm-content')?.innerText.includes('[[target]]'),
+    )
+    assert.equal(fs.readFileSync(path.join(root, file), 'utf8'), original)
+    assert.equal((await remote()).transfers, 0)
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z')
+    await page.waitForFunction(() =>
+      document.querySelector('.cm-content')?.innerText.includes('[[targe]]'),
+    )
   } finally {
     await app.close().catch(() => app.process().kill())
   }

@@ -1,7 +1,15 @@
 import { tr, isEnglish } from './i18n'
 import { hoverTooltip } from '@codemirror/view'
 import { webLinkAt } from '../shared/web-link'
-import { localOrigin } from '../shared/site-origin'
+import {
+  linkTarget,
+  linkedSection,
+  wikiAt,
+  type ImageTarget,
+  type LinkTarget,
+} from '../shared/editor-links'
+import type { Studio } from './studio'
+import { EditorImage } from './EditorImage'
 import { clipType, installDropMarker } from './drop-marker'
 import { imeKey } from './composition'
 import type { Layout } from '../shared/writing-layout'
@@ -63,7 +71,7 @@ import { css } from '@codemirror/lang-css'
 import { html } from '@codemirror/lang-html'
 import { json } from '@codemirror/lang-json'
 import { canLink, citation, wikiAllowed } from '../shared/notes'
-import { noteSlug, pageURL, split, type Opened, type Entry } from '../shared/model'
+import { noteSlug, split, type Opened, type Entry } from '../shared/model'
 
 const metadata = StateEffect.define<{ before: string; after: string }>()
 const normalized = (text: string) => text.replace(/\r\n/g, '\n')
@@ -89,7 +97,15 @@ export function applyFormEdit(before: string, after: string, raw: boolean) {
 }
 const cache = new Map<
   string,
-  { state: EditorState; scroll: number; page: number; width: number; height: number; raw: string }
+  {
+    state: EditorState
+    scroll: number
+    left: number
+    page: number
+    width: number
+    height: number
+    raw: string
+  }
 >()
 const caretObservers = new Set<() => void>()
 let caret = { line: 1, column: 1, selected: 0 }
@@ -115,6 +131,7 @@ export function goToLine() {
 export const focusEditor = () => active?.focus()
 export const clearEditors = () => cache.clear()
 let active: EditorView | undefined
+let cancelRestore: (() => void) | undefined
 let compositionView: EditorView | undefined
 export const isComposing = () => !!active && (active === compositionView || active.composing)
 export function editAction(key: string) {
@@ -249,6 +266,7 @@ export function format(title: string) {
 }
 export function jump(n: number, column = 1, lastLine = n, lastColumn = column) {
   if (!active) return
+  cancelRestore?.()
   const doc = active.state.doc
   const at = (n: number, c: number) => {
     const line = doc.line(Math.max(1, Math.min(n, doc.lines)))
@@ -279,6 +297,7 @@ function options(p: Layout): Extension[] {
   ]
 }
 type Props = {
+  studio: Studio
   site: string
   layout: Layout
   modules: BlockModule[]
@@ -311,13 +330,16 @@ function mode(p: Props): Extension {
     jsx: ext === 'jsx' || ext === 'tsx',
   })
 }
+
 function editorLink(v: EditorView, pos: number, p: Props) {
   const line = v.state.doc.lineAt(pos)
   if (p.doc.path.endsWith('.md')) {
     const tree = syntaxTree(v.state)
+    let literal = false
     for (const bias of [-1, 1] as const) {
       let node: import('@lezer/common').SyntaxNode | null = tree.resolveInner(pos, bias)
       while (node) {
+        if (['InlineCode', 'FencedCode', 'CodeBlock'].includes(node.name)) literal = true
         if (['Link', 'Image', 'Autolink'].includes(node.name)) {
           const url = node.getChild('URL')
           if (url)
@@ -331,29 +353,22 @@ function editorLink(v: EditorView, pos: number, p: Props) {
         node = node.parent
       }
     }
+    if (!literal) {
+      const wiki = wikiAt(line.text, pos - line.from)
+      if (wiki) return { ...wiki, from: wiki.from + line.from, to: wiki.to + line.from }
+    }
   }
   const match = webLinkAt(line.text, pos - line.from)
   if (match) return { ...match, from: match.from + line.from, to: match.to + line.from, image: false }
 }
-function destination(raw: string, p: Props) {
-  const text = raw.replace(/^<|>$/g, '')
-  if (/[\\\x00-\x1f]/.test(text)) throw Error()
-  const url = /^https?:\/\//i.test(text) ? new URL(text) : new URL(text, p.site + pageURL(p.doc))
-  if (!/^https?:$/.test(url.protocol) || url.username || url.password) throw Error()
-  return url
-}
 function linkHint(p: () => Props) {
   return hoverTooltip(
     (view, pos, side) => {
-      const link = editorLink(view, pos, p())
+      const props = p()
+      const link = editorLink(view, pos, props)
       if (!link || (pos === link.from && side < 0) || (pos === link.to && side > 0)) return null
-      let target: URL
-      try {
-        target = destination(link.raw, p())
-      } catch {
-        return null
-      }
-      if (target.origin === localOrigin || (link.image && target.origin === p().site)) return null
+      const target = linkTarget(link, props.doc, props.entries, props.site, props.studio.siteBase)
+      if (target.kind === 'error') return null
       return {
         pos: link.from,
         end: link.to,
@@ -362,18 +377,39 @@ function linkHint(p: () => Props) {
           const dom = document.createElement('div')
           dom.className = 'linkHint'
           const label = document.createElement('strong')
-          label.textContent = isEnglish()
-            ? window.studio.mac
-              ? '⌘ + click to open in browser'
-              : 'Ctrl + click to open in browser'
-            : window.studio.mac
-              ? '按住 ⌘ 並點擊，在瀏覽器開啟'
-              : '按住 Ctrl 並點擊，在瀏覽器開啟'
+          const en = isEnglish()
+          const key = window.studio.mac ? '⌘' : 'Ctrl'
+          const action =
+            target.kind === 'browser'
+              ? en
+                ? 'open in browser'
+                : '在瀏覽器開啟'
+              : target.kind === 'image'
+                ? en
+                  ? 'preview image'
+                  : '預覽圖片'
+                : target.section
+                  ? en
+                    ? 'go to section'
+                    : '前往章節'
+                  : en
+                    ? 'open in Studio'
+                    : '在工作室開啟'
+          label.textContent = en ? key + ' + click to ' + action : '按住 ' + key + ' 並點擊，' + action
           const address = document.createElement('span')
           address.dir = 'ltr'
-          const display = target.origin + target.pathname
+          const display =
+            target.kind === 'browser'
+              ? target.url.origin + target.url.pathname
+              : target.kind === 'image'
+                ? target.name
+                : target.entry.slug + (target.section ? '#' + target.section : '')
           address.textContent =
-            display.slice(0, 125) + (display.length > 125 || target.search || target.hash ? '…' : '')
+            display.slice(0, 125) +
+            (display.length > 125 ||
+            (target.kind === 'browser' && (target.url.search || target.url.hash))
+              ? '…'
+              : '')
           dom.append(label, address)
           return { dom }
         },
@@ -383,69 +419,71 @@ function linkHint(p: () => Props) {
   )
 }
 
-function follow(ev: MouseEvent, v: EditorView, p: Props) {
-  if (!(ev.ctrlKey || ev.metaKey) || ev.button !== 0 || !ev.isTrusted) return false
+async function openEntry(target: Extract<LinkTarget, { kind: 'entry' }>, p: Props) {
+  const s = p.studio,
+    project = s.project
+  const reading = () =>
+    s.project === project && s.current === p.doc && s.view === 'edit' && !s.sheet && !isComposing()
+  if (!reading()) return
+  if (target.entry.id !== p.doc.id) await s.open(target.entry.path, undefined, reading)
+  const doc = s.current
+  if (!doc || doc.id !== target.entry.id || s.project !== project) return
+  const raw = doc.raw,
+    source = s.raw
+  const current = () =>
+    s.project === project &&
+    s.current === doc &&
+    s.view === 'edit' &&
+    !s.sheet &&
+    doc.raw === raw &&
+    source === s.raw &&
+    !isComposing()
+  if (!target.section) {
+    if (doc === p.doc) jump(1)
+    return
+  }
+  const rows = await window.studio.invoke('editorSections', { raw, series: doc.series })
+  if (!current()) return
+  const found = linkedSection(rows, target.section, target.wiki)
+  if (!found)
+    throw Error(isEnglish() ? 'Section not found in the current text.' : '在目前內容找不到引用章節。')
+  const offset = source ? 0 : split(raw).header.split('\n').length - 1
+  requestAnimationFrame(() => {
+    if (current()) jump(found.line - offset)
+  })
+}
+
+function follow(ev: MouseEvent, v: EditorView, p: Props, preview: (image: ImageTarget) => void) {
+  if (!(ev.ctrlKey || ev.metaKey) || ev.button !== 0 || !ev.isTrusted || isComposing()) return false
   const pos = v.posAtCoords(ev)
   if (pos === null) return false
   const link = editorLink(v, pos, p)
-  if (!link && p.doc.path.endsWith('.md')) {
-    let node: import('@lezer/common').SyntaxNode | null = syntaxTree(v.state).resolveInner(pos, -1)
-    while (node) {
-      if (['InlineCode', 'FencedCode', 'CodeBlock'].includes(node.name)) return false
-      node = node.parent
-    }
-    const line = v.state.doc.lineAt(pos)
-    const wiki = [...line.text.matchAll(/\[\[([^\]#|]+)(?:#([^|\]]+))?(?:\|[^\]]*)?\]\]/g)].find(
-      (m) => pos >= line.from + m.index! && pos < line.from + m.index! + m[0].length,
-    )
-    if (wiki) {
-      const entry = p.entries.find((e) => noteSlug(e) === wiki[1] && canLink(p.doc, e))
-      if (!entry) return false
-      const browse = (hash = '') => {
-        if (p.site === localOrigin) throw Error('找不到本站網址，請先設定 Astro 的 site 或 liveSite')
-        return window.studio.invoke('browse', new URL(pageURL(entry) + hash, p.site).href)
-      }
-      ev.preventDefault()
-      const open = async () => {
-        if (!wiki[2]) return browse()
-        const sections = await window.studio.invoke('sections', entry.path)
-        const section = sections.find((s) => s.key === wiki[2])
-        if (!section) throw Error('找不到引用章節')
-        return browse('#' + encodeURIComponent(section.id))
-      }
-      void open().catch((e) => window.dispatchEvent(new CustomEvent('notice', { detail: e.message })))
-      return true
-    }
-  }
   if (!link) return false
   ev.preventDefault()
-  try {
-    const target = destination(link.raw, p)
-    if (link.image && target.origin === p.site) {
-      const pathname = decodeURIComponent(target.pathname)
-      const prefix = decodeURIComponent(pageURL(p.doc))
-      if (pathname.startsWith('/img/') || pathname.startsWith(prefix)) {
-        p.locatePicture?.(pathname.startsWith('/img/') ? pathname : pathname.slice(prefix.length))
-        return true
-      }
+  const target = linkTarget(link, p.doc, p.entries, p.site, p.studio.siteBase)
+  if (target.kind === 'entry') void openEntry(target, p).catch(p.studio.notice)
+  else if (target.kind === 'image') preview(target)
+  else if (target.kind === 'browser')
+    void window.studio.invoke('browse', target.url.href).catch(p.studio.notice)
+  else {
+    const message = {
+      site: [
+        '找不到本站網址，請先設定 Astro 的 site 或 liveSite',
+        'Set the site origin before opening this link.',
+      ],
+      missing: ['找不到唯一對應的站內文章，請檢查連結。', 'No unique article matches this link.'],
+      image: ['無法辨識本機圖片路徑。', 'Invalid local image path.'],
+      invalid: [
+        '無法開啟此網址，僅支援網頁與本機文章圖片',
+        'Only web links and local article images are supported.',
+      ],
     }
-    if (target.origin === localOrigin) {
-      window.dispatchEvent(
-        new CustomEvent('notice', { detail: '找不到本站網址，請先設定 Astro 的 site 或 liveSite' }),
-      )
-      return true
-    }
-    void window.studio
-      .invoke('browse', target.href)
-      .catch((e) => window.dispatchEvent(new CustomEvent('notice', { detail: e.message })))
-  } catch {
-    window.dispatchEvent(
-      new CustomEvent('notice', { detail: '無法開啟此網址，僅支援網頁與本機文章圖片' }),
-    )
+    p.studio.notice(message[target.reason][isEnglish() ? 1 : 0])
   }
   return true
 }
 export function TextEditor(props: Props) {
+  const [preview, setPreview] = useState<ImageTarget>()
   const [importing, setImporting] = useState(false)
   const [failure, setFailure] = useState<{ message: string; retry: () => void; dismiss: () => void }>()
   const root = useRef<HTMLDivElement>(null),
@@ -455,10 +493,12 @@ export function TextEditor(props: Props) {
   const previousModules = useRef(props.modules)
   const id = props.doc.id + (props.raw ? '-raw' : '-body')
   useLayoutEffect(() => {
+    setPreview(undefined)
     setFailure(undefined)
     setImporting(false)
     const key = id + ':' + props.editable
     const cached = cache.get(key)
+    const places = props.studio.editorPlaces
     let composing = false
     const menu = (ctx: CompletionContext) => {
       const { doc, entries } = current.current
@@ -768,7 +808,9 @@ export function TextEditor(props: Props) {
       }),
       linkHint(() => current.current),
       Prec.highest(
-        EditorView.domEventHandlers({ mousedown: (ev, v) => follow(ev, v, current.current) }),
+        EditorView.domEventHandlers({
+          mousedown: (ev, v) => follow(ev, v, current.current, setPreview),
+        }),
       ),
       EditorView.domEventHandlers({
         // Keep composition handling independent from modifier-click navigation.
@@ -816,13 +858,21 @@ export function TextEditor(props: Props) {
     // Save All may change only updated: while this tab is in the background.
     // Keep its selection, but never replay undo metadata against another header.
     const sameText = cached && cached.state.doc.toString() === normalized(props.value)
+    const saved = !sameText ? places.get(props.doc, props.raw) : undefined
+    const valid =
+      saved && Math.max(saved.anchor, saved.head) <= normalized(props.value).length ? saved : undefined
     const state =
       sameText && cached.raw === props.doc.raw
         ? cached.state.update({ effects: StateEffect.reconfigure.of(extensions) }).state
         : EditorState.create({
             doc: props.value,
             extensions,
-            selection: sameText && !props.raw ? cached.state.selection : undefined,
+            selection:
+              sameText && !props.raw
+                ? cached.state.selection
+                : valid
+                  ? { anchor: valid.anchor, head: valid.head }
+                  : undefined,
           })
     const view = new EditorView({ parent: root.current!, state })
     const removeMarker = installDropMarker(view, props.raw, inComposition, (data, at, source) => {
@@ -859,14 +909,53 @@ export function TextEditor(props: Props) {
     // The outer pane scrolls the title and the document together. CodeMirror's
     // own scroller alone cannot restore a long draft after switching tabs.
     const page = view.dom.closest<HTMLElement>('.edit')!
-    if (sameText) {
-      view.scrollDOM.scrollTop = cached.scroll
-      page.scrollTop = cached.page
+    const capture = () => {
+      const { anchor, head } = view.state.selection.main
+      places.set(props.doc, {
+        raw: props.raw,
+        anchor,
+        head,
+        page: page.scrollTop,
+        scroll: view.scrollDOM.scrollTop,
+        left: view.scrollDOM.scrollLeft,
+        width: page.clientWidth,
+        height: page.clientHeight,
+      })
+    }
+    places.capture = capture
+    const restore = sameText ? cached : valid
+    const stop = new AbortController()
+    cancelRestore = () => stop.abort()
+    if (restore) {
+      const state = view.state
+      const scroll = () => {
+        if (
+          stop.signal.aborted ||
+          view.state.doc !== state.doc ||
+          !view.state.selection.eq(state.selection)
+        )
+          return
+        view.scrollDOM.scrollTop = restore.scroll
+        view.scrollDOM.scrollLeft = restore.left
+        page.scrollTop = restore.page
+      }
+      for (const event of ['wheel', 'pointerdown', 'keydown', 'beforeinput'])
+        page.addEventListener(event, cancelRestore, { capture: true, signal: stop.signal })
+      // CodeMirror measures long, wrapped text after its first layout.
+      scroll()
+      requestAnimationFrame(() => {
+        scroll()
+        requestAnimationFrame(() => {
+          scroll()
+          stop.abort()
+        })
+      })
     } else page.scrollTop = 0
-    let width = sameText ? cached.width : page.clientWidth,
-      height = sameText ? cached.height : page.clientHeight
+    let width = restore?.width ?? page.clientWidth,
+      height = restore?.height ?? page.clientHeight
     const resize = new ResizeObserver(() => {
       if (width === page.clientWidth && height === page.clientHeight) return
+      stop.abort()
       width = page.clientWidth
       height = page.clientHeight
       if (view.hasFocus && !inComposition() && !view.scrollDOM.classList.contains('imageDrop')) {
@@ -876,23 +965,29 @@ export function TextEditor(props: Props) {
     })
     resize.observe(page)
     return () => {
+      stop.abort()
+      cancelRestore = undefined
+      capture()
+      places.capture = undefined
       view.dom.removeEventListener('keydown', candidateKey, true)
       resize.disconnect()
       removeMarker()
-      cache.set(key, {
-        state: view.state,
-        scroll: view.scrollDOM.scrollTop,
-        page: page.scrollTop,
-        width,
-        height,
-        raw: props.doc.raw,
-      })
+      if (places === props.studio.editorPlaces)
+        cache.set(key, {
+          state: view.state,
+          scroll: view.scrollDOM.scrollTop,
+          left: view.scrollDOM.scrollLeft,
+          page: page.scrollTop,
+          width,
+          height,
+          raw: props.doc.raw,
+        })
       if (cache.size > 40) cache.delete(cache.keys().next().value!)
       if (view === compositionView) compositionView = undefined
       active = undefined
       view.destroy()
     }
-  }, [id, props.light, props.editable])
+  }, [id, props.light, props.editable, props.studio.editorPlaces])
   useLayoutEffect(() => {
     if (active && previousModules.current !== props.modules) {
       previousModules.current = props.modules
@@ -936,6 +1031,14 @@ export function TextEditor(props: Props) {
         </div>
       )}
       <div ref={root} id="bodyText" />
+      {preview && (
+        <EditorImage
+          image={preview}
+          path={props.doc.path}
+          close={() => setPreview(undefined)}
+          locate={props.locatePicture}
+        />
+      )}
     </>
   )
 }

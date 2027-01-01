@@ -1,0 +1,67 @@
+dialog.pushReview {
+  width: min(740px, 94vw);
+  overflow: hidden;
+}
+.pushReview section {
+  display: flex;
+  flex-direction: column;
+  max-height: 82vh;
+  gap: 8px;
+}
+.pushReview h2,
+.pushReview p,
+.pushReview ul {
+  margin: 0;
+}
+.pushReview ul {
+  overflow: auto;
+  min-height: 0;
+  padding: 0;
+  list-style: none;
+}
+.pushReview li {
+  padding: 12px 4px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.pushReview .reviewJump {
+  display: grid;
+  text-align: left;
+  color: var(--accent);
+  white-space: normal;
+  width: 100%;
+  height: auto;
+  justify-content: start;
+}
+.pushReview .reviewJump small {
+  color: var(--text);
+  opacity: 0.8;
+}
+.pushReview select {
+  max-width: 100%;
+  margin-top: 6px;
+}
+.reviewTabs,
+.reviewActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.reviewTabs [aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.reviewActions {
+  justify-content: flex-end;
+}
+.reviewPatch {
+  font-family: monospace;
+  padding: 8px;
+  background: var(--bg);
+}
+.reviewPatch ins {
+  color: var(--accent);
+}
+.reviewPatch button {
+  margin-inline-start: 10px;
+}

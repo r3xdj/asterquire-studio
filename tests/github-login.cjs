@@ -8,8 +8,16 @@ const { randomUUID } = require('node:crypto')
 
 // Source build only. All requests in the disposable Electron process terminate here.
 async function mockGitHub(app, login) {
-  await app.evaluate(({ shell }, name) => {
-    const requests = { opened: [], attempt: 0, polls: 0 }
+  await app.evaluate(({ shell, clipboard }, name) => {
+    const requests = { opened: [], attempt: 0, polls: 0, copies: 0 }
+    let currentCode
+    const copy = (value) => {
+      if (!currentCode || currentCode !== value) throw Error('Unexpected clipboard content')
+      requests.copies++
+      if (requests.copies === 1) throw Error('Clipboard busy')
+    }
+    clipboard.writeText = copy
+    if (clipboard.writeText !== copy) throw Error('Could not isolate the clipboard')
     globalThis.mockRequests = requests
     const open = async (url) => {
       requests.opened.push(url)
@@ -22,8 +30,9 @@ async function mockGitHub(app, login) {
         requests.attempt++
         requests.polls = 0
         const code = fresh().slice(0, 8).toUpperCase()
+        currentCode = code.slice(0, 4) + '-' + code.slice(4)
         return Response.json({
-          user_code: code.slice(0, 4) + '-' + code.slice(4),
+          user_code: currentCode,
           device_code: fresh(),
           interval: 1,
           expires_in: requests.attempt === 2 ? 1 : 30,
@@ -87,24 +96,18 @@ async function verify() {
     await start()
     assert.equal((await requests()).opened.length, 0)
     assert.equal(await page.locator('.setupPanel .primary').isDisabled(), true)
-    // Do not read or replace the system clipboard.
-    await page.evaluate(() => {
-      Object.defineProperty(navigator, 'clipboard', {
-        value: {
-          writeText: async (value) => {
-            if (value !== document.querySelector('.githubDevice code').textContent)
-              throw Error('Unexpected code')
-          },
-        },
-      })
-    })
+    assert.equal((await requests()).copies, 0)
     await button('Copy code').click()
+    await button('Retry copy').click()
     await button('Copied').waitFor()
+    assert.equal((await requests()).copies, 2)
     await button('Open GitHub').click()
     await button('Install or choose repositories').click()
     await button('Cancel sign-in').click()
     await account.locator('.githubDevice').waitFor({ state: 'detached' })
     assert.equal((await state()).code, '')
+    await assert.rejects(page.evaluate(() => window.studio.invoke('githubApp', { action: 'copy' })))
+    assert.equal((await requests()).copies, 2)
     assert.deepEqual((await requests()).opened, [
       'https://github.com/login/device',
       'https://github.com/apps/asterquire-studio/installations/new',
@@ -151,7 +154,17 @@ async function verify() {
     })
     await button('Manage sign-in').click()
     await button('GitHub App').click()
-    await account.getByRole('checkbox').check()
+    if (process.platform === 'linux') {
+      const keyring = account.locator('[data-linux-keyring]')
+      await keyring.locator('[data-keyring-current="basic_text"]').waitFor()
+      assert.ok(await account.getByRole('checkbox').isDisabled())
+      await keyring.locator('[data-keyring-choice="kwallet6"]').click()
+      await keyring.locator('[data-keyring-next="kwallet6"]').waitFor()
+      await keyring.locator('[data-keyring-choice="auto"]').click()
+      await keyring.locator('[data-keyring-next="auto"]').waitFor()
+      await keyring.locator('[data-keyring-check]').click()
+      await keyring.locator('[data-keyring-current="basic_text"]').waitFor()
+    } else await account.getByRole('checkbox').check()
     await start()
     await account.getByRole('status').filter({ hasText: 'Secure storage unavailable' }).waitFor()
     await button('Manage sign-in').waitFor()

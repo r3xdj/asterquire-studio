@@ -1,4 +1,7 @@
 {
+  "待推送版本或權限已變更，請重新檢查引用。": "The commit or permissions changed. Check references again.",
+  "無法完整檢查待推送的文章引用。請確認本機提交完整後重試。": "The reference check could not finish. Check your local commit history and try again.",
+  "核對期間工作區已切換，請重新檢查。": "The workspace changed. Check references again.",
   "HTML 相容性": "HTML compatibility",
   "主題會將未支援的 HTML 標籤顯示為文字。": "The theme displays this unsupported HTML tag as text.",
   "主題會移除或調整這裡的 HTML 屬性或網址。": "The theme removes or adjusts an HTML attribute or URL here.",

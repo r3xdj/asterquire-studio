@@ -26,7 +26,7 @@ For the desktop app, follow [Download and install](../README.md#download-and-ins
 
 Choose **GitHub App** to sign in without configuring Git, SSH or GitHub CLI. Install [Asterquire Studio](https://github.com/apps/asterquire-studio/installations/new) on the account that owns your site. Choose **Only select repositories** and select your private site. Add your separate private settings repository only if you use Asterquire Cloud.
 
-In Studio click **Sign in with GitHub App**. Enter the code from this window at [github.com/login/device](https://github.com/login/device) and check the app name before approving. Never send the code to another person. Installation selects repositories. Signing in grants Studio your access to them.
+In Studio click **Sign in with GitHub App**. Choose **Copy code**, then **Open GitHub**. Paste the sign-in code only at [github.com/login/device](https://github.com/login/device) and check the app name before approving. Never send the code to another person. Installation selects repositories. Signing in grants Studio your access to them.
 
 - **Existing site** — Choose **Download a private site from GitHub** or open an existing local checkout. A download creates a new folder with the full history of `main`. Pick a private location. History can include draft text, protected sources and password tables.
 - **New site** — Create an empty private repository on GitHub with no README or license. Grant the app access. Open a trusted site in Studio and select **Connect an empty private repository** in Settings. Check the selected files before committing. Push separately when ready.
@@ -212,6 +212,12 @@ For a standalone page, prepare a static folder or ZIP containing `index.html`. C
 
 Use Ctrl+K to find the source workspace under advanced tools. Open a file with Ctrl+P. Ctrl+Alt+G jumps to a line. Cross-file search includes unsaved source edits. Use site search for article content. On trusted projects you can run the Astro and TypeScript diagnostics in a temporary copy. Dependencies and generated types may differ from your full site, so run a production build too.
 
+### Follow a link and resume writing
+
+Hold Ctrl (⌘ on macOS) and click an article link, wiki link or heading reference in the editor. The destination opens in Studio. Local images have a preview and a shortcut to the media library. External web links open in your default browser. A normal click places the cursor.
+
+Quit normally or switch sites to remember the active tab, selection and scroll position on this computer. If a file changes elsewhere, Studio opens it without applying the old position. Recovered edits still go through the usual conflict checks.
+
 ## Git, deployment and switching devices
 
 ![Reviewing individual changes in Git](guide/git-en.png)
@@ -222,7 +228,23 @@ Use Ctrl+K to find the source workspace under advanced tools. Open a file with C
 4. **Review before syncing.** Check [Source sync](#source-sync) before transferring files. If `origin/main` exists, [review incoming changes](#pull-and-resolve-conflicts) before applying them. A new empty remote has no branch to pull yet.
 5. **Publish the commits.** Check every outgoing commit on `main`. Click **Push main** and verify the destination before confirming. If the branch requires a pull request, use a separate branch in an external Git client. Only an accepted push confirms a remote update. It may trigger production deployment. On [Cloudflare Pages](https://github.com/r3xdj/astro-theme-asterquire/blob/main/docs/deploy.md), publish only the site's `dist/` folder.
 
-After a push, click **Check Actions and Pages** in the Git panel. Compare the remote main commit with the one you sent. GitHub workflows and the Cloudflare Pages report appear separately. If the provider has not reported a deployment, check its dashboard and the live URL.
+When a push updates main, the Git panel follows that exact commit for up to 90 seconds. It checks at most six times and stops when main advances or you switch sites. A successful GitHub Actions build does not confirm a Pages deployment. Once Cloudflare Pages reports success for that commit, you can open the configured HTTPS site. If your GitHub App or account cannot read checks, open the commit on GitHub. Studio keeps the same account and permissions. Use **Check Actions and Pages** for a fresh look at the current main.
+
+### Before you push
+
+The footer follows the file you are editing. **Unsaved** means the editor has changes. **Saved · Uncommitted** means Git has not recorded them. **Committed · Not pushed** means your local history contains a change that has not reached the remote. **Synced** needs a recent comparison with remote main. When offline, check the local status and refresh Git after reconnecting. Sync and website deployment are separate.
+
+When you push main, Studio reads the committed site and compares its references with the remote revision. This catches an old post pointing to a newly deleted image, even if you never edited that post. The check covers internal links in Markdown and HTML, wiki links and embeds, section anchors, images, covers and related project articles. It does not run a site build or contact external links.
+
+- **New** lists problems introduced by the outgoing revision. Confirmed errors stop the push. Existing problems and uncertain routes are listed separately or marked as warnings. You can continue to the usual confirmation.
+- Select a title to open the source at the reported line. Choose a proposed replacement to see exactly what will change. **Apply to editor** changes one reference. Undo with Ctrl+Z (⌘Z on macOS). If the file has changed since the commit, Studio leaves your edits alone.
+- Save and commit the correction, then push again. A change on disk alone cannot fix a link in an earlier commit.
+
+### Linux keyring
+
+In **Local environment → GitHub App**, expand **Linux keyring**. If automatic detection leaves you in session-only mode on Hyprland and you use KWallet 6, choose **KWallet 6** for the next launch. Save your work, quit Studio completely and reopen it. Create or unlock the default wallet if KDE asks. Enter its password only in the system dialog. Choose **Check keyring again**, then sign in and enable remembering the login. If you use a Secret Service provider instead, choose the libsecret option.
+
+This changes only Studio on this device. Return to **Automatic** and restart to undo the choice. A launch argument takes precedence. Switching providers does not migrate saved sign-ins. If the keyring stays unavailable you can keep writing and sign in again next session.
 
 ### Source sync
 
@@ -291,7 +313,7 @@ Keep the current site and complete Studio data directory together. Reopen the sa
 
 ## Compatibility, updates and removal
 
-| Studio 0.3.1-beta | Project requirement |
+| Studio 0.3.2-beta | Project requirement |
 | --- | --- |
 | Theme version | `asterquire.version` in `package.json` from `0.1.0-beta` up to but excluding `0.3.0-0` |
 | Protocol and content | `asterquire.theme` and `asterquire.format` both `1` with matching required files and `src/content.config.ts` |

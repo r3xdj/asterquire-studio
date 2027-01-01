@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Copy, ExternalLink, UserRound } from 'lucide-react'
 import { api } from './studio'
 import { isEnglish } from './i18n'
-import type { Results } from '../shared/api'
+import type { Input, Results } from '../shared/api'
+import { LinuxKeyring } from './LinuxKeyring'
 
 type Account = Results['githubApp']
 type Props = {
@@ -62,8 +63,8 @@ function DeviceCode({
   const time = Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0')
   async function copy() {
     try {
-      await navigator.clipboard.writeText(account.code)
-      setCopied(true)
+      const active = await api('githubApp', { action: 'copy' })
+      setCopied(active.code === account.code)
     } catch {
       setCopied(false)
     }
@@ -83,9 +84,17 @@ function DeviceCode({
           {copied === true
             ? t('已複製', 'Copied')
             : copied === false
-              ? t('請手動複製', 'Select to copy')
+              ? t('重試複製', 'Retry copy')
               : t('複製登入碼', 'Copy code')}
         </button>
+        {copied === false && (
+          <small role="alert">
+            {t(
+              '剪貼簿暫時無法寫入，請重試或選取登入碼複製。',
+              'Clipboard unavailable. Retry or select and copy the code.',
+            )}
+          </small>
+        )}
       </div>
       <div className="row wrap">
         <button className="active" type="button" disabled={disabled || !remaining} onClick={open}>
@@ -110,6 +119,29 @@ export function GitHubAccount({ screen, disabled, onPending, onSelect, onChange 
   const [expanded, expand] = useState(screen !== 'connect')
   const [appMode, preferApp] = useState(false)
   const [remember, keep] = useState(false)
+  const [keyring, setKeyring] = useState<Results['linuxKeyring']>(null)
+  const [keyringBusy, setKeyringBusy] = useState(false)
+  const [keyringFailed, setKeyringFailed] = useState(false)
+  const keyringRequest = useRef(0)
+  const canRemember = keyring?.available ?? !!account?.canRemember
+  async function updateKeyring(arg: Input['linuxKeyring']) {
+    const id = ++keyringRequest.current
+    setKeyringBusy(true)
+    setKeyringFailed(false)
+    try {
+      const next = await api('linuxKeyring', arg)
+      if (keyringRequest.current !== id) return
+      setKeyring(next)
+      if (next?.available === false) keep(false)
+    } catch {
+      if (keyringRequest.current === id) setKeyringFailed(true)
+    } finally {
+      if (keyringRequest.current === id) setKeyringBusy(false)
+    }
+  }
+  useEffect(() => {
+    if (account && expanded && appMode && !account.code) void updateKeyring({ action: 'status' })
+  }, [account, expanded, appMode])
   const [working, wait] = useState(false)
   const [issue, report] = useState<Problem>()
   // A cancellation or navigation invalidates an in-flight poll, including a
@@ -178,7 +210,7 @@ export function GitHubAccount({ screen, disabled, onPending, onSelect, onChange 
     try {
       const next = await api(
         'githubApp',
-        action === 'start' ? { action, remember: !!account?.canRemember && remember } : { action },
+        action === 'start' ? { action, remember: canRemember && remember } : { action },
       )
       if (id !== generation.current) return
       if (action === 'cancel') {
@@ -240,7 +272,7 @@ export function GitHubAccount({ screen, disabled, onPending, onSelect, onChange 
 
   if (!account && !issue) return null
   const signing = !!account?.code
-  const busy = !!disabled || working
+  const busy = !!disabled || working || keyringBusy
   const signedIn = !!(account?.enabled && account.login)
   const help = t(
     '要更換帳號、切換模式或登出，請先儲存並關閉工作室，重新開啟後在連接網站前操作。',
@@ -262,7 +294,7 @@ export function GitHubAccount({ screen, disabled, onPending, onSelect, onChange 
           {signedIn &&
             !expanded &&
             !account.remembered &&
-            (account.canRemember
+            (canRemember
               ? t(' · 僅本次登入', ' · Session only')
               : t(' · 系統安全儲存不可用，僅本次登入', ' · Secure storage unavailable, session only'))}
         </strong>
@@ -346,13 +378,21 @@ export function GitHubAccount({ screen, disabled, onPending, onSelect, onChange 
                 <ExternalLink />
                 {t('安裝或選擇儲存庫', 'Install or choose repositories')}
               </button>
-              {!account.canRemember && (
+              {!canRemember && (
                 <small role="status">
                   {t(
                     '系統安全儲存不可用，登入只會保留在記憶體。',
                     'Secure storage unavailable. Sign-in will be kept in memory only.',
                   )}
                 </small>
+              )}
+              {!signing && keyring && (
+                <LinuxKeyring
+                  status={keyring}
+                  update={updateKeyring}
+                  disabled={busy}
+                  failed={keyringFailed}
+                />
               )}
               {signing ? (
                 <DeviceCode
@@ -377,8 +417,8 @@ export function GitHubAccount({ screen, disabled, onPending, onSelect, onChange 
                   <label className="row">
                     <input
                       type="checkbox"
-                      checked={remember && account.canRemember}
-                      disabled={!account.canRemember || busy}
+                      checked={remember && canRemember}
+                      disabled={!canRemember || busy}
                       onChange={(e) => keep(e.target.checked)}
                     />
                     {signedIn

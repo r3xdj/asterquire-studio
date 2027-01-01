@@ -28,8 +28,15 @@ export const commands = {
   setupTool: z.enum(['git', 'gh', 'node']),
   installSite: text.min(1).max(4000),
   initGit: text.min(1).max(4000),
+  linuxKeyring: z.union([
+    z.strictObject({ action: z.enum(['status', 'check']) }),
+    z.strictObject({
+      action: z.literal('choose'),
+      provider: z.enum(['auto', 'kwallet6', 'gnome-libsecret']),
+    }),
+  ]),
   githubApp: z.strictObject({
-    action: z.enum(['status', 'start', 'open', 'install', 'poll', 'cancel', 'logout', 'cli']),
+    action: z.enum(['status', 'start', 'open', 'copy', 'install', 'poll', 'cancel', 'logout', 'cli']),
     remember: z.boolean().optional(),
   }),
   repositories: z.null(),
@@ -232,6 +239,7 @@ export const commands = {
   publicationPlan: z.null(),
   audit: z.literal('publication').nullable(),
   headings: text.max(12_000_000),
+  editorSections: z.object({ raw: text.max(12_000_000), series: text }),
   sections: text,
   check: z.null(),
   exportTemplates: templateList,
@@ -252,6 +260,17 @@ export const commands = {
     token: text.optional(),
   }),
   gitAccess: z.null(),
+  documentGit: z.strictObject({
+    root: text.min(1).max(4000),
+    path: text.min(1).max(4000),
+    version: text.regex(/^[a-f0-9]{64}$/),
+    source: z
+      .strictObject({
+        remote: text.min(1).max(8192),
+        tip: text.regex(/^(?:[a-f0-9]{40}|[a-f0-9]{64})?$/),
+      })
+      .optional(),
+  }),
   useGhHelper: z.strictObject({ root: text.min(1).max(4000), expected: text.regex(/^[a-f0-9]{64}$/) }),
   remoteReview: z.null(),
   guidedReview: z.null(),
@@ -264,8 +283,13 @@ export const commands = {
     id: z.number().int().positive(),
   }),
   groups: z.null(),
+  pushReview: z.object({
+    head: text.regex(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/),
+    expectedAccess: text.regex(/^[a-f0-9]{64}$/),
+  }),
   rewritePlan: z.null(),
   rewrite: z.object({
+    expectedReview: text.optional(),
     expectedAccess: text.regex(/^[a-f0-9]{64}$/),
     head: text.regex(/^[0-9a-f]{40,64}$/),
     old: text.regex(/^[0-9a-f]{40,64}$/),
@@ -289,6 +313,7 @@ export const commands = {
       'diff',
     ]),
     files: z.array(text).optional(),
+    expectedReview: text.optional(),
     expectedScope: text.optional(),
     rebase: z.boolean().optional(),
     expectedRemote: text.optional(),
@@ -358,6 +383,7 @@ export type Results = {
   updates: ReturnType<import('../main/updates').Updates['snapshot']>
   quit: void
   githubApp: ReturnType<import('../main/github-app').GithubApp['status']>
+  linuxKeyring: import('../main/linux-keyring').LinuxKeyringStatus | null
   repositories: import('../main/app-repository').Repository[]
   appRepository: string | null
   setupTool: 'installed' | 'opened' | 'cancelled'
@@ -445,6 +471,7 @@ export type Results = {
   designStop: void
   stop: void
   headings: { text: string; line: number; level: number }[]
+  editorSections: import('./notes').NoteSection[]
   sections: import('./notes').NoteSection[]
   linkTargets: import('../main/link-checks').Target[]
   checkLink: import('../main/link-checks').Result
@@ -471,12 +498,14 @@ export type Results = {
   remotePatch: { patch: string } | { large: true } | { directory: true }
   incoming: { head: string; remote: string; dirty: boolean } | null
   gitAccess: import('../main/git-access').Access
+  documentGit: import('./document-status').DocumentGit
   useGhHelper: import('../main/git-access').Access
   monitor: import('../main/deployment').Monitor
   browse: void
   openReport: void
   groups: { id: string; label: string; paths: string[] }[]
   rewritePlan: { head: string; old: string; remote: string; lost: string; access: Results['gitAccess'] }
+  pushReview: import('../main/push-review').PushReview & { approval?: string }
   rewrite: string
   git: GitInfo
 }

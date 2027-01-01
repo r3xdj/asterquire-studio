@@ -38,6 +38,7 @@ import {
   pageURL,
 } from '../shared/model'
 import { applyFormEdit, clearEditors, isComposing } from './TextEditor'
+import { EditorPlaces, type EditorResume } from './editor-places'
 
 function keepRecent(path?: string) {
   return !!path && !/^source\/(?:about|stickies|_protected\/stickies)\//.test(path)
@@ -155,6 +156,7 @@ export type Prefs = {
   font: number
   spacing: number
   activeId: string
+  editorResume?: EditorResume
   rawTabs: string[]
   open: string[]
   notes: Record<string, string>
@@ -392,6 +394,7 @@ export class Studio {
       // Also cover edits completed asynchronously, such as image imports.
       await this.waitForWrites()
       if (signal.aborted) return
+      await this.saveEditorPlaces()
       await this.finishPreferences()
       if (signal.aborted) return
       await api('quit', null)
@@ -517,6 +520,8 @@ export class Studio {
     }
   }
   project?: Project
+  editorPlaces = new EditorPlaces()
+  siteBase = '/'
   prefs = defaults()
   entries: Entry[] = []
   tabs: Opened[] = []
@@ -892,6 +897,7 @@ export class Studio {
     this.switching = true
     try {
       await this.waitForWrites()
+      await this.saveEditorPlaces()
       await this.finishPreferences()
       await this.attach(root, trust)
     } finally {
@@ -914,6 +920,7 @@ export class Studio {
     this.base.clear()
     this.conflict.clear()
     clearEditors()
+    this.editorPlaces = new EditorPlaces()
     this.gitGuide = undefined
     this.git = undefined
     this.access = undefined
@@ -938,7 +945,7 @@ export class Studio {
     this.aboutFields = {}
     this.aboutVersion = ''
     this.diskIdentity = undefined
-    await Promise.all([this.loadModules(), this.loadProfile()])
+    await Promise.all([this.loadModules(), this.loadProfile(), this.loadSiteBase()])
     this.prefs = {
       ...defaults(),
       ...project.preferences,
@@ -994,7 +1001,10 @@ export class Studio {
     project.buffers = project.buffers.filter((p) => !this.entries.some((e) => e.path === p.path))
     this.focus = this.tabs.find((d) => d.id === this.prefs.activeId)?.id || this.tabs.at(-1)?.id || ''
     document.body.classList.toggle('light', this.prefs.light)
-    this.go('home')
+    const resume = this.editable && await this.editorPlaces.load(
+      this.prefs.editorResume, this.tabs, this.pending, this.conflict,
+    )
+    this.go(resume && resume.id === this.focus ? 'edit' : 'home')
     if (project.unavailableBackups.length)
       this.notice('有舊版備份無法讀取，已保留在版本紀錄。本機原稿仍可編輯。')
     else if (this.pending.length) this.notice('已找回 ' + this.pending.length + ' 篇未儲存內容')
@@ -1083,6 +1093,27 @@ export class Studio {
     this.update()
   }
   private preferencesWrite?: Promise<void>
+  private async loadSiteBase() {
+    this.siteBase = '/'
+    const path = 'src/lib/services.json'
+    if (!this.entries.some((entry) => entry.path === path)) return
+    try {
+      const { base } = JSON.parse((await api('read', path)).raw)
+      if (typeof base === 'string' && /^\/(?:[\w-]+\/)*$/.test(base)) this.siteBase = base
+    } catch {
+      // Legacy and partially configured sites use the root route.
+    }
+  }
+  private async saveEditorPlaces() {
+    if (!this.editable || this.overlay) return
+    const active = this.view === 'edit' ? this.focus : ''
+    this.prefs.editorResume = await this.editorPlaces.save(
+      this.tabs, active, this.pending, this.conflict,
+    )
+    this.prefs.open = this.tabs.map((doc) => doc.id)
+    this.prefs.activeId = this.focus
+    void this.savePreferences().catch(this.notice)
+  }
   async finishPreferences() {
     // Each request contains the entire local settings snapshot. Retry the
     // newest failed write once before switching, syncing, or leaving.
@@ -1183,7 +1214,7 @@ export class Studio {
   }
   // A transient form never navigates to the source editor on cancel.
   private overlay?: { focus: string; id: string; fresh: boolean }
-  async open(path: string, form?: 'fields' | 'compose' | 'attributes') {
+  async open(path: string, form?: 'fields' | 'compose' | 'attributes', stillHere?: () => boolean) {
     const origin = this.view,
       originalFocus = this.focus
     const fresh = !this.tabs.some((t) => t.path === path)
@@ -1191,7 +1222,7 @@ export class Studio {
     if (!doc) {
       const project = this.project
       const loaded = await api('read', path)
-      if (project !== this.project) return
+      if (project !== this.project || (stillHere && !stillHere())) return
       doc = this.tabs.find((t) => t.id === loaded.id)
       if (!doc) {
         doc = loaded
@@ -1338,6 +1369,9 @@ export class Studio {
   }
   manualIssues = new Map<string, string>()
   private saving?: Promise<void>
+  get changingWorkspace() {
+    return this.switching || !!this.closing
+  }
   private switching = false
   private held = new Set<string>()
   autoResult: { time?: string; error?: string; skips: Skip[] } = { skips: [] }
@@ -1783,6 +1817,7 @@ export class Studio {
     const target = operation === 'pull' || operation === 'push' ? this.git : undefined
     let confirmed = incoming === 'review' ? null : incoming
     let expectedTip: string | undefined
+    let review: Results['pushReview'] | undefined
     let expectedScope:string|undefined, reviewedAccess:string|undefined, rebase=false
     let access: Results['gitAccess'] | undefined
     if (!readOnly) {
@@ -1795,6 +1830,8 @@ export class Studio {
           throw Error(tr('本機提交或遠端已變更，請重新核對'))
         const { warning } = accessSummary(access)
         if (warning) throw Error(warning)
+        review = await (await import('./PushReview')).reviewPush(this, access)
+        if (!review?.approval) return false
       }
       const scope=operation==='commit'&&files?await api('commitScope',{files}):null
       expectedScope=scope?.stamp
@@ -1839,6 +1876,7 @@ export class Studio {
                 ...(operation === 'push' && target
                   ? [
                       'main · ' + target.head?.slice(0, 10),
+                      review && (isEnglish() ? 'References checked in ' + review.articles + ' articles.' : '已檢查 ' + review.articles + ' 篇文章的引用。'),
                       access && accessSummary(access).confirmation,
                       target.tracked
                         ? tr('依本機追蹤紀錄，待推送提交') + ' · ' + target.ahead
@@ -1882,6 +1920,7 @@ export class Studio {
         message,
         expectedHead: reset?.head ?? confirmed?.head ?? target?.head,
         expectedRemote: confirmed?.remote ?? target?.remote,
+        expectedReview: review?.approval,
         expectedScope,rebase,expectedAccess: reviewedAccess??access?.fingerprint,
         expectedTip,
       })

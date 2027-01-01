@@ -66,7 +66,11 @@ function RewritePanel() {
     const requested = plan
     set(undefined)
     setConfirm('')
+    const project = s.project
+    const review = await (await import('./PushReview')).reviewPush(s, requested.access)
+    if (!review?.approval || project !== s.project || s.pending.length) return
     const reference = await api('rewrite', {
+      expectedReview: review.approval,
       old: requested.old,
       head: requested.head,
       remote: requested.remote,

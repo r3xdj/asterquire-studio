@@ -24,7 +24,7 @@ Studio 是 [Asterquire Theme](https://github.com/r3xdj/astro-theme-asterquire) �
 
 不想手動設定 Git 身分、SSH 或 GitHub CLI，可以選 **GitHub App**。先在擁有網站的帳號[安裝 Asterquire Studio](https://github.com/apps/asterquire-studio/installations/new)。選「Only select repositories」，只勾私人網站庫。有用 Asterquire Cloud 才加選獨立的私人設定庫。
 
-在 Studio 按「使用 GitHub App 登入」，將這個視窗顯示的代碼輸入 [github.com/login/device](https://github.com/login/device)，核對應用程式名稱後授權。請勿把代碼傳給別人。安裝時決定可存取的倉庫，登入時確認操作的帳號。
+在 Studio 按「使用 GitHub App 登入」，按「複製登入碼」再按「開啟 GitHub」。只在[github.com/login/device](https://github.com/login/device) 貼上代碼，核對應用程式名稱後授權。請勿把代碼傳給別人。安裝時決定可存取的倉庫，登入時確認操作的帳號。
 
 - **已有網站**　選「從 GitHub 下載私人網站」，或開啟現有的本機副本。下載會另建子資料夾並包含 `main` 完整歷史，可能含草稿、上鎖原稿與密碼表，請選擇私人位置。
 - **新網站**　在 GitHub 建立空白私人庫，略過 README、授權與 .gitignore，並授權 App。進入可信任的網站，在「設定」選「連接空白的私人倉庫」。先核對所選檔案再提交，準備好才推送。
@@ -187,6 +187,12 @@ npm run preview
 
 在「設定 → 進階工具」或 Ctrl+K 開啟「原始碼工作區」。按 Ctrl+P 選檔，Ctrl+Alt+G 跳至指定行。跨檔搜尋會納入未存的程式碼，文章內容另用全站搜尋。信任專案後可在暫存副本跑 Astro 和 TypeScript 語意檢查。相依套件、生成型別可能與實際站點不同，發布前仍要完整建置。
 
+### 跟隨連結與繼續寫作
+
+在編輯器按住 Ctrl（macOS 用 ⌘）點選文章連結、雙向連結或章節引用，就會在 Studio 內前往目的地。本機圖片可以預覽，也能前往素材庫。外部網站會用預設瀏覽器開啟。一般點擊仍可移動游標。
+
+正常退出或切換網站時，Studio 會在這台電腦記住目前的分頁、選取範圍和捲動位置。如果檔案已在其他裝置變更，重開時就會放棄舊位置。復原的未存稿仍會檢查衝突。
+
 ## Git、換機與發布
 
 ![逐項檢視變更再提交](guide/git.png)
@@ -197,7 +203,23 @@ npm run preview
 4. **先核對再同步。** 傳輸檔案前先檢查[來源同步](#來源同步)範圍。若已有 `origin/main`，先[預覽遠端差異](#拉取與處理衝突)再套用。全新空白遠端尚無分支，不必先拉取。
 5. **推送提交。** 核對 `main` 上所有待送提交，按「推送 main」，再次檢查目的地後才確認。若分支要求 PR，請在外部 Git 工具建立分支並送出 PR。只有伺服器接受實際推送，才能確認遠端已更新。推送可能觸發正式部署。若採 [Cloudflare Pages](https://github.com/r3xdj/astro-theme-asterquire/blob/main/docs/deploy.md)，只部署網站的 `dist/`。
 
-推送後，在 Git 同步中心按「查詢 Actions 與 Pages」。先核對遠端 main 是否為剛才推送的提交。GitHub 工作流程與 Cloudflare Pages 會分開顯示，若沒有部署回報，請向服務商查詢並開啟正式網址核對。
+推送確實更新 main 後，Git 同步中心會追蹤剛才推送的提交，最多 90 秒、6 次。main 前進或切換網站就停止。GitHub Actions 建置成功後，還要等 Cloudflare Pages 回報同一筆提交部署成功，才能從面板開啟設定好的 HTTPS 網站。若 GitHub App 或帳號沒有查詢權限，可直接到 GitHub 查看該提交。Studio 不會切換帳號或擴大權限。想看目前的 main，可按「查詢 Actions 與 Pages」。
+
+### 推送前的引用檢查
+
+視窗底部會顯示目前文件的狀態。「未儲存」表示還有編輯中的修改。「已存本機 · 未提交」表示修改已寫入檔案，還沒進入 Git 歷史。「已提交 · 未推送」表示遠端還沒有這筆變更。「已同步」需要近期核對過遠端 main。離線時先看本機狀態，恢復連線後再重新整理 Git。同步完成後仍需另看網站部署結果。
+
+推送 main 時，Studio 會讀取已提交的網站，與遠端版本比對引用。即使沒動舊文章，刪除它用到的圖片也會被發現。檢查範圍包含 Markdown 和 HTML 站內連結、雙向連結與嵌入、章節、圖片、封面和專案相關文章。這一步不建站，也不連線檢查外部網址。
+
+- 「新增」列出這次變更造成的問題。確定失效的新引用會擋下推送。既有問題與無法判定的路徑會分組或標為提醒，仍可繼續核對推送。
+- 點標題可跳到原始碼的出錯行。從建議清單選擇候選，確認差異後按「套用到編輯器」，一次只改這一處。按 Ctrl+Z（macOS 用 ⌘Z）可復原。若檔案已和提交版本不同，Studio 會保留目前內容。
+- 儲存修正，再提交一次，然後重新推送。單改磁碟上的檔案不會改變已提交的版本。
+
+### Linux 金鑰庫
+
+到「本機環境 → GitHub App」展開「Linux 金鑰庫」。若用 Hyprland，已裝 KWallet 6 卻只能單次登入，可選擇下次啟動使用 KWallet 6。先儲存工作並完全退出 Studio，重開後依 KDE 提示建立或解鎖預設錢包。只在系統視窗輸入錢包密碼。按「重新檢查金鑰庫」，確認可用後再登入並勾選記住登入。若使用 Secret Service，請選 libsecret。
+
+這個選擇只影響這台電腦上的 Studio。選回「自動偵測」並重新啟動即可還原。若啟動指令已指定金鑰庫，以指令為準。切換金鑰庫不會搬移既有登入資料。金鑰庫仍不可用時可以繼續寫作，下次開啟再登入。
 
 ### 網站健康中心與發布預演
 
@@ -285,7 +307,7 @@ npm run preview
 
 ## 相容性、更新與移除
 
-| Studio 0.3.1-beta | 相容條件 |
+| Studio 0.3.2-beta | 相容條件 |
 | --- | --- |
 | 主題版本 | `package.json` 的 `asterquire.version` 自 `0.1.0-beta` 起，低於 `0.3.0-0` |
 | 主題與資料格式 | `asterquire.theme` 和 `asterquire.format` 均為 `1`，且必要檔案及 `src/content.config.ts` 相符 |

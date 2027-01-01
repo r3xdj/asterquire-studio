@@ -65,6 +65,7 @@ import { Writer, keyboard, OpenTabs, PageBack } from './Writer'
 import { Sheets } from './Sheets'
 import { locate, type RowDetails } from './Library'
 import { SaveIndicator } from './Autosave'
+import { DocumentStatus } from './DocumentStatus'
 import { ProjectHint } from './Environment'
 import { WorkArea } from './WorkArea'
 import './asterquire.css'
@@ -1204,10 +1205,14 @@ function App() {
         </div>
       </main>
       <footer>
-        <span className="row">
-          <GitBranch />
-          {s.git?.branch || '本機'}
-        </span>
+        {s.view === 'edit' && d ? (
+          <DocumentStatus doc={d} />
+        ) : (
+          <span className="row">
+            <GitBranch />
+            {s.git?.branch || '本機'}
+          </span>
+        )}
         <span>UTF-8</span>
         <button type="button" data-tour-launch title="開啟引導模式" onClick={openTour}>
           <Orbit />
