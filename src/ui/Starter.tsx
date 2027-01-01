@@ -1,3 +1,4 @@
+import { InstallSite } from './InstallSite'
 import { useState } from 'react'
 import { FolderOpen, ArrowUpRight, Plus, Undo2 } from 'lucide-react'
 import { api } from './studio'
@@ -236,8 +237,8 @@ export function Starter({ site, busy, ready, onBusy, onReady }: Props) {
           <code>{result.root}</code>
           <p>
             {en
-              ? 'You can write now. To preview, open a terminal in the site folder shown above and run the command below. Only install trusted dependencies.'
-              : '已可開始寫作。需要預覽時，請在上方網站資料夾開啟終端機，確認套件可信任後執行下方指令。'}
+              ? 'You can write now. Check the dependencies below to install missing packages for preview.'
+              : '已可開始寫作。需要預覽時，請按下方按鈕檢查，就能安裝缺少的套件。'}
           </p>
           <code>{install}</code>
           <button
@@ -252,6 +253,15 @@ export function Starter({ site, busy, ready, onBusy, onReady }: Props) {
           >
             {en ? 'Check site dependencies' : '檢查網站相依套件'}
           </button>
+          {dependencies && (
+            <InstallSite
+              key={dependencies.root}
+              report={dependencies}
+              disabled={busy || site !== result.root}
+              onBusy={onBusy}
+              onResult={report}
+            />
+          )}
           {dependencies && (
             <p>
               {dependencies.installed && !dependencies.mismatch.length

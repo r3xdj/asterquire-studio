@@ -176,7 +176,7 @@ export function StatePanel() {
         <Cloud /> Asterquire Cloud · {tr('私人設定庫')}
       </h3>
       <p className="mut">
-        用 gh 和 SSH 連接專用私人庫。工作室自動同步設定，Blog 仍由你手動提交與推送。
+        {s.project?.appMode ? tr('請將專用私人設定庫也授權給 GitHub App。工作室自動同步設定，Blog 仍由你手動提交與推送。') : tr('用 gh 和 SSH 連接專用私人庫。工作室自動同步設定，Blog 仍由你手動提交與推送。')}
       </p>
       {!s.online && (!active || editing) && (
         <p role="status">目前離線，可繼續寫作。連線後可同步已選的項目。</p>

@@ -1,3 +1,4 @@
+import { activeApp, appTransport, appDenied } from './app-session'
 import { mergeStickies, stickyValue } from '../shared/sticky-merge'
 import {
   deviceScope,
@@ -48,6 +49,11 @@ export class BlogGit {
     private readonly inspect = inspectAccess,
   ) {}
   private async run(args: string[], mode?: 'probe' | 'preview') {
+    const app = activeApp()
+    const request =
+      app && ['fetch', 'ls-remote', 'push'].includes(args[0])
+        ? await appTransport(this.root, args)
+        : undefined
     const pushReport = args[0] === 'push' && args[1] === '--porcelain'
     try {
       return (
@@ -62,7 +68,7 @@ export class BlogGit {
             'core.fsmonitor=false',
             // Preview and startup must not prompt to unlock the desktop keyring.
             ...(mode ? ['-c', 'credential.interactive=false'] : []),
-            ...args,
+            ...(request?.args ?? args),
           ],
           {
             cwd: this.root,
@@ -70,7 +76,7 @@ export class BlogGit {
             maxBuffer: 4e6,
             timeout: mode === 'probe' ? 10000 : 90000,
             env: {
-              ...gitEnvironment(),
+              ...(request?.env ?? gitEnvironment()),
               GIT_EDITOR: 'true',
               // Only parse push --porcelain reports in the C locale.
               ...(pushReport && { LC_ALL: 'C' }),
@@ -95,7 +101,7 @@ export class BlogGit {
           err.stderr || '',
         )
       )
-        throw Error('Git 推送未獲授權。請檢查 SSH 金鑰、HTTPS 登入與倉庫寫入權限。')
+        throw Error(app ? appDenied : 'Git 推送未獲授權。請檢查 SSH 金鑰、HTTPS 登入與倉庫寫入權限。')
       if (pushReport && unavailable(e))
         throw Error('推送中斷，請重新連線後檢查遠端 main，再決定是否重試。')
       if (
@@ -108,6 +114,7 @@ export class BlogGit {
       // --no-index uses 1 to indicate an ordinary difference.
       if (args[0] === 'diff' && args[1] === '--no-index' && err.code === 1 && err.stdout)
         return err.stdout
+      if (request) throw Error(appDenied)
       throw Error(
         'Git 作業失敗。' +
           (err.stderr || '請檢查 Git 及遠端連線').replace(/https?:\/\/\S+@/g, '').slice(0, 500),

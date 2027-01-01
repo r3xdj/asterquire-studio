@@ -1,3 +1,4 @@
+import { activeApp } from './app-session'
 import { syncedRequests } from '../shared/continue-writing'
 import { standard } from '../shared/writing-layout'
 import { wantsPreferences } from '../shared/state'
@@ -598,7 +599,11 @@ export class StateSync {
           : error instanceof SyntaxError || (error instanceof Error && error.name === 'ZodError')
             ? '設定庫資料格式無法讀取，請核對版本與內容。'
             : undefined
-      this.message = problem ?? '同步未完成，已保留本機變更。請檢查私人設定庫、SSH、gh 或網路後重試。'
+      this.message =
+        problem ??
+        (activeApp()
+          ? '同步未完成，已保留本機變更。請確認 GitHub App 已獲准存取私人設定庫。'
+          : '同步未完成，已保留本機變更。請檢查私人設定庫、SSH、gh 或網路後重試。')
       this.conflicts = []
       this.review = undefined
       if (!this.closed && this.config === b) {

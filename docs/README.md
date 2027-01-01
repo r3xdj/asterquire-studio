@@ -12,17 +12,29 @@ Asterquire Studio works exclusively with [Asterquire Theme](https://github.com/r
 
 ## Install and start
 
-For the desktop app, follow [Download and install](../README.md#download-and-install). These steps also cover running Studio from source. Platforms may ship at different times. All installations need Git, GitHub CLI (`gh`) and npm. For source builds use **Node.js 24.24.0 or a newer 24.x**. Windows and Linux x64 packages prefer the bundled Node 24 runtime and check the system version separately. Site commands in a terminal still rely on system Node.
+For the desktop app, follow [Download and install](../README.md#download-and-install). These steps also cover running Studio from source. Platforms may ship at different times. All installations need Git and npm. For source builds use **Node.js 24.24.0 or a newer 24.x**. Windows and Linux x64 packages prefer the bundled Node 24 runtime and check the system version separately. Site commands in a terminal still rely on system Node.
 
 | Platform | Setup |
 | --- | --- |
-| Windows x64 | Install [Node.js 24 with npm](https://nodejs.org/en/download/archive/v24.24.0). Run `winget install --exact --id Git.Git` and `winget install --exact --id GitHub.cli`. Open a new terminal. In PowerShell, use `npm.cmd` in place of `npm` if necessary |
-| CachyOS x86_64 | On an up-to-date system, run `sudo pacman -S --needed git github-cli nodejs-lts-krypton npm`. Start Studio as a regular user in a Wayland session |
-| Apple Silicon (arm64) | Follow the [Mac guide](MACOS.md#install-and-open-a-dmg) for local builds and SHA-256 verification. Keep system Node.js 24, npm, Git and gh installed. Check Releases for the arm64 DMG. |
+| Windows x64 | Install [Node.js 24 with npm](https://nodejs.org/en/download/archive/v24.24.0). Run `winget install --exact --id Git.Git`. Open a new terminal. In PowerShell, use `npm.cmd` in place of `npm` if necessary |
+| CachyOS x86_64 | On an up-to-date system, run `sudo pacman -S --needed git nodejs-lts-krypton npm`. Start Studio as a regular user in a Wayland session |
+| Apple Silicon (arm64) | Follow the [Mac guide](MACOS.md#install-and-open-a-dmg) for local builds and SHA-256 verification. Keep system Node.js 24, npm and Git installed. Check Releases for the arm64 DMG. |
 
 **Opening Studio on a Mac** — Verify the DMG and drag Studio to Applications. Eject the image, then open Studio from Applications. The app has an ad hoc signature and no Apple notarization. If macOS cannot verify the developer, use **System Settings → Privacy & Security → Open Anyway** only after verifying and trusting this copy. Stop if the checksum is wrong or macOS reports damage or malware. Keep Gatekeeper enabled. [Apple’s instructions](https://support.apple.com/en-us/102445)
 
-Check the tools, your commit identity and your GitHub session.
+### GitHub App
+
+Choose **GitHub App** to sign in without configuring Git, SSH or GitHub CLI. Install [Asterquire Studio](https://github.com/apps/asterquire-studio/installations/new) on the account that owns your site. Choose **Only select repositories** and select your private site. Add your separate private settings repository only if you use Asterquire Cloud.
+
+In Studio click **Sign in with GitHub App**. Enter the code from this window at [github.com/login/device](https://github.com/login/device) and check the app name before approving. Never send the code to another person. Installation selects repositories. Signing in grants Studio your access to them.
+
+- **Existing site** — Choose **Download a private site from GitHub** or open an existing local checkout. A download creates a new folder with the full history of `main`. Pick a private location. History can include draft text, protected sources and password tables.
+- **New site** — Create an empty private repository on GitHub with no README or license. Grant the app access. Open a trusted site in Studio and select **Connect an empty private repository** in Settings. Check the selected files before committing. Push separately when ready.
+- **Privacy** — Studio uses HTTPS and your GitHub login with `ID+login@users.noreply.github.com` for site commits. It leaves your system Git settings and saved origin unchanged. The app requests read and write access to repository contents and read access to metadata. It can check the main commit. For Actions and deployments use GitHub or the CLI workflow.
+- **This device** — Sign-in is session-only by default. Remember it only on a private device. If the system key store is unavailable the session stays in memory. To switch accounts or sign out, save, quit and reopen Studio before connecting a site. Signing out clears this device’s session. Manage the installation and revoke authorization in [GitHub settings](https://github.com/settings/applications).
+- **Startup checks** — Studio offers installation for missing tools where supported. Review the package, publisher and command before confirming. If your system needs an administrator or has no supported package manager, follow the official download link. Reopen Studio if your PATH has changed.
+
+**Prefer Git + gh?** Install [GitHub CLI](https://cli.github.com/) and use the commands below only for that mode.
 
 ```sh
 node -v
@@ -64,8 +76,12 @@ Keep three sibling folders. `asterquire-studio` holds the application, `astro-th
 
 1. Choose your language on the connection screen. Expand **Create a site or update a theme** (建立新站或更新主題). Choose **Example site** (示例站) for removable sample articles, series and fiction, or **Blank site** (空白站) for an empty project. The Observatory (觀測站) is a fictional setting used only to illustrate a standalone HTML page.
 2. For **Theme folder** choose `astro-theme-asterquire` containing `theme.files.json`, `scripts/create.mjs` and `package-lock.json`. Choose its parent as the destination parent. Enter `my-site` as the new folder name. Check the full destination, choose **Create in a new folder** (建立至新資料夾) and confirm only if you trust the scripts. The destination must be new.
-3. To enable previews, open another terminal in **`my-site`** and run `npm ci --include=optional`. After GUI creation, click **Check site dependencies** to verify the installation. You can write before installing these packages. If you install them while the site is already open, choose **Settings → Local environment → Recheck environment**.
+3. Click **Check site dependencies** and **Install preview dependencies**. The same action is available after **Inspect** and in **Settings → Local environment**. Review the path first. `npm ci --include=optional` rebuilds `node_modules` and can run scripts. Studio checks the result automatically. Keep the site’s original lockfile and close previews before reinstalling.
 4. Under **Connect a Blog**, check the site path. For an existing compatible project use **Browse** to select the site root containing `package.json`, `astro.config.mjs`, `src/` and `source/`. Choose **Inspect**. Check the path and scripts for either workflow. Grant permission to edit files and run scripts only for a trusted project, then click **Enter Studio**. Leave trust unchecked for **Open read-only**.
+
+The installer needs a writable parent folder to keep the old dependencies while npm runs. After 10 minutes it stops and attempts to restore them. For npm workspaces, a linked `node_modules`, custom registry settings or a missing lockfile, review your setup first. The built-in installer accepts only boolean project settings for `install-links`, `legacy-peer-deps`, `engine-strict`, `strict-peer-deps`, `ignore-scripts`, `fund` and `audit`.
+
+Hover over a web address or Markdown link in the editor to see its destination. Hold **Ctrl** and click to open your default browser. On Mac you can use **⌘**. Clicking normally still places the caret.
 
 You can change the language again in **Settings → Interface language**. Try the compass tour on the example site first. It operates on real files. F1 opens the [illustrated handbook](../HANDBOOK.md) with English summaries. Use Ctrl+F to search and Esc to leave.
 
@@ -200,9 +216,9 @@ Use Ctrl+K to find the source workspace under advanced tools. Open a file with C
 
 ![Reviewing individual changes in Git](guide/git-en.png)
 
-1. **Start locally.** The starter creates a site without a Git repository. In the left sidebar open **Git** and verify the site path. Only for a new site, open a terminal there and run `git init -b main`. Return to the Git panel and click **Recheck environment**. The branch should now read `main`. If the site already has a repository, skip initialization. Check `git rev-parse --show-toplevel`, `git branch --show-current` and `git remote -v` instead. Studio requires the site itself to be the working tree root.
+1. **Start locally.** The starter creates a site without a Git repository. In the left sidebar open **Git** and verify the site path. For a new site choose **Initialize local Git repository** and confirm the folder. The branch should now read `main`. If the site already has a repository, skip initialization. Check `git rev-parse --show-toplevel`, `git branch --show-current` and `git remote -v` instead. Studio requires the site itself to be the working tree root.
 2. **Create a local commit.** Save all tabs. Review **Content & assets** and **Code & settings**. Select the relevant files, including media and related deletions. A first commit needs the complete site source, scripts, package files, lockfiles, `theme.lock.json` and `.gitignore`. Check the selection for private files. Enter a **Commit message**, click the commit button showing the file count and choose **Run operation**. This keeps the commit local.
-3. **Connect a remote when ready.** Create your own empty private repository. In the site folder run `git remote add origin YOUR_PRIVATE_URL`, replacing the placeholder with its SSH or HTTPS URL without embedded credentials. Never use the Studio or Theme repository as your destination. In the Git panel click **Refresh** and expand **Access check**. Verify the account, remote URL and branch rules. GitHub CLI login, Git authentication, read access and write access are checked separately.
+3. **Connect a remote when ready.** Create your own empty private repository. Use **Connect an empty private repository** in GitHub App mode. For Git + gh, in the site folder run `git remote add origin YOUR_PRIVATE_URL`, replacing the placeholder with its SSH or HTTPS URL without embedded credentials. Never use the Studio or Theme repository as your destination. In the Git panel click **Refresh** and expand **Access check**. Verify the account, remote URL and branch rules. GitHub CLI login, Git authentication, read access and write access are checked separately.
 4. **Review before syncing.** Check [Source sync](#source-sync) before transferring files. If `origin/main` exists, [review incoming changes](#pull-and-resolve-conflicts) before applying them. A new empty remote has no branch to pull yet.
 5. **Publish the commits.** Check every outgoing commit on `main`. Click **Push main** and verify the destination before confirming. If the branch requires a pull request, use a separate branch in an external Git client. Only an accepted push confirms a remote update. It may trigger production deployment. On [Cloudflare Pages](https://github.com/r3xdj/astro-theme-asterquire/blob/main/docs/deploy.md), publish only the site's `dist/` folder.
 
@@ -241,7 +257,7 @@ If both sides have new commits, first preserve both versions. To replay local co
 
 **Offline writing.** Before disconnecting, launch Studio online in the profile you will use and install the site dependencies for previews. Keep the same `gh` account signed in, the local tools installed and the global Git name and email configured. When GitHub is temporarily unreachable, Studio can reuse the previous verification for that account. Signing out, changing accounts or using a new Studio profile requires online verification again. Save changes locally during an outage. After reconnecting, review remote changes before pushing.
 
-**Asterquire Cloud** can sync selected preferences, pins, approved templates and plans. In Settings pair each workspace on each device with a separate private GitHub repository you administer, using SSH. Start with an empty repository, then reuse it on the other device. Full board sync includes titles and notes. Mark private cards local-only before pairing. Old values can remain in Git history. Work locally offline, then let automatic retries run or sync manually. Check both the last confirmed version and the pending count. Move the actual site and media separately using Git and backups.
+**Asterquire Cloud** can sync selected preferences, pins, approved templates and plans. In Settings pair each workspace on each device with a separate private GitHub repository you administer. Grant access to the GitHub App or use SSH with Git + gh. Start with an empty repository, then reuse it on the other device. Full board sync includes titles and notes. Mark private cards local-only before pairing. Old values can remain in Git history. Work locally offline, then let automatic retries run or sync manually. Check both the last confirmed version and the pending count. Move the actual site and media separately using Git and backups.
 
 **Choose how much to share.** Plans can share progress for explicitly linked articles and an optional sync title. Full board also shares manually created ideas, card names, notes and categories. Use the same mode on both devices. A device set to plans only will pause when it encounters full board data. Review the sharing scope and pair with full board enabled, or turn off plan syncing. Enabling Git draft sync does not enable Cloud sharing.
 
@@ -271,7 +287,7 @@ Keep the current site and complete Studio data directory together. Reopen the sa
 
 ## Compatibility, updates and removal
 
-| Studio 0.2.0-beta | Project requirement |
+| Studio 0.2.1-beta | Project requirement |
 | --- | --- |
 | Theme version | `asterquire.version` in `package.json` from `0.1.0-beta` up to but excluding `0.3.0-0` |
 | Protocol and content | `asterquire.theme` and `asterquire.format` both `1` with matching required files and `src/content.config.ts` |
@@ -279,7 +295,7 @@ Keep the current site and complete Studio data directory together. Reopen the sa
 
 **Theme upgrades** are independent of Studio. Make a separate backup. Restart Studio, inspect the existing site and choose **Create a site or update a theme → Update or restore**. Point to a clean checkout pinned to the new revision. Click **Review changes**. Check the commit, settings and file lists. Move custom work into overrides and resolve conflicts before **Back up and apply locally**. Use **Restore last backup** to undo the most recent upgrade, or quit Studio and run `node scripts/theme.mjs rollback` in the site. Restoration stops on conflicting edits. Reinstall site dependencies, check, build and preview before committing.
 
-**Studio updates** appear under the star at the top left. View the installed version and release notes or check for updates now. Studio checks GitHub Releases in the background. Beta builds include newer prereleases. Remind yourself tomorrow or skip a version.
+**Studio updates** appear under the star at the top left. View the installed version and release notes or check for updates now. Studio checks GitHub Releases once at launch, even before sign-in. Beta builds include newer prereleases. Choose **Remind me tomorrow** or **Ignore this version**. The latter persists across restarts and allows reminders for later releases. You can still check manually and choose **Undo ignore**.
 
 - Windows x64 NSIS and Linux x64 AppImage installations can opt into downloads of matching assets with GitHub SHA-256 digests. Studio verifies and caches the file only. A digest from the same host cannot independently establish publisher identity. Verify the source and publisher, save, quit and install manually. Use the original package manager for pacman, deb or rpm updates and removal.
 - To upgrade or roll back a source installation, clone Studio in a fresh folder, run `git checkout --detach COMMIT` with a verified revision and repeat dependency installation. For packages, use a trusted compatible earlier build. If the older app cannot read newer formats, preserve current data and use a separate copy of the pre-upgrade backup.
@@ -324,7 +340,7 @@ Product direction and design by [r3xdj](https://github.com/r3xdj) with OpenAI Co
 
 ## Linux x64
 
-Check the release page for availability. Verify the source and SHA-256 in the download folder. Choose one format and quit after saving before updating. Your package manager checks dependencies. If GitHub CLI is missing, install it from a trusted source first. Removing Studio leaves your sites and profile in your home directory.
+Check the release page for availability. Verify the source and SHA-256 in the download folder. Choose one format and quit after saving before updating. Your package manager checks dependencies. GitHub CLI is optional for GitHub App users. Removing Studio leaves your sites and profile in your home directory.
 
 | Format | Install or update | Remove |
 | --- | --- | --- |

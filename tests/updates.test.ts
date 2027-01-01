@@ -60,7 +60,10 @@ test('Apple Silicon waits for its official DMG and leaves downloads to the brows
   assert.equal(waiting.notify, false)
   const dmg = row.assets[0]
   dmg.name = 'Asterquire-Studio-' + version + '-macos-arm64.dmg'
-  dmg.browser_download_url = dmg.browser_download_url.replace('windows-x64-setup.exe', 'macos-arm64.dmg')
+  dmg.browser_download_url = dmg.browser_download_url.replace(
+    'windows-x64-setup.exe',
+    'macos-arm64.dmg',
+  )
   const ready = await client.run('check', open, show)
   assert.equal(ready.state, 'available')
   assert.equal(ready.notify, true)
@@ -75,7 +78,10 @@ test('Linux package managers never receive the AppImage download', () => {
   const release = publish('0.1.0')
   const file = release.assets[0]
   file.name = file.name.replace('windows-x64-setup.exe', 'linux-x64.AppImage')
-  file.browser_download_url = file.browser_download_url.replace('windows-x64-setup.exe', 'linux-x64.AppImage')
+  file.browser_download_url = file.browser_download_url.replace(
+    'windows-x64-setup.exe',
+    'linux-x64.AppImage',
+  )
   assert.equal(selectRelease([release], baseline, 'appimage', 'x64')?.file?.name, file.name)
   for (const source of ['pacman', 'deb', 'rpm'] as const) {
     const update = selectRelease([release], baseline, source, 'x64')
@@ -132,6 +138,94 @@ test('Update interruption, corrupt data, cache integrity and preference recovery
   fs.writeFileSync(prefs, future)
   assert.equal(checker().snapshot().readOnly, true)
   assert.equal(fs.readFileSync(prefs, 'utf8'), future)
+})
+
+test('Launch checks once, ignores only the chosen version and keeps manual release access', async (ctx) => {
+  const dir = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'updates-check-'))
+  ctx.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const rows = [publish('0.2.0-beta.1')]
+  const requests: string[] = []
+  const opened: string[] = []
+  const restart = () => {
+    const client = new Updates(dir, baseline, 'windows', 'x64', async (url) => {
+      requests.push(String(url))
+      return Response.json(rows)
+    })
+    return (action: Parameters<Updates['run']>[0]) =>
+      client.run(
+        action,
+        async (url) => {
+          opened.push(url)
+        },
+        () => assert.fail(),
+      )
+  }
+  const first = restart()
+  const pending = first('start')
+  assert.ok((await first('start')).busy)
+  assert.ok((await pending).notify)
+  await first('start')
+  assert.equal(requests.length, 1)
+  assert.equal((await first('skip')).ignored, '0.2.0-beta.1')
+  const second = restart()
+  assert.equal((await second('start')).notify, false)
+  const manual = await second('check')
+  assert.equal(manual.notify, false)
+  assert.equal(manual.available?.version, '0.2.0-beta.1')
+  assert.deepEqual(opened, [])
+  await second('open')
+  assert.deepEqual(opened, ['https://github.com/r3xdj/asterquire-studio/releases/tag/v0.2.0-beta.1'])
+  assert.ok((await second('unskip')).notify)
+  const third = restart()
+  assert.ok((await third('start')).notify)
+  await third('skip')
+  rows.push(publish('0.2.0-beta.2'))
+  const newer = await restart()('start')
+  assert.equal(newer.available?.version, '0.2.0-beta.2')
+  assert.ok(newer.notify)
+  assert.ok(
+    requests.every((url) =>
+      url.startsWith('https://api.github.com/repos/r3xdj/asterquire-studio/releases?'),
+    ),
+  )
+  assert.equal(fs.existsSync(path.join(dir, 'updates')), false)
+})
+
+test('Tomorrow is the next local day, scoped to one release across restarts', async (ctx) => {
+  const dir = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'updates-snooze-'))
+  ctx.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  ctx.mock.timers.enable({ apis: ['Date'], now: new Date(2025, 0, 5, 23, 59, 30) })
+  const rows = [publish('0.2.0-beta.1')]
+  const restart = () => {
+    const client = new Updates(dir, baseline, 'source', 'x64', async () => Response.json(rows))
+    return (action: Parameters<Updates['run']>[0]) =>
+      client.run(
+        action,
+        async () => assert.fail(),
+        () => assert.fail(),
+      )
+  }
+  const launch = restart()
+  await launch('start')
+  assert.equal((await launch('later')).notify, false)
+  const deferred = await restart()('start')
+  assert.equal(deferred.snoozed, true)
+  assert.equal(deferred.notify, false)
+  rows.push(publish('0.2.0-beta.2'))
+  assert.ok((await restart()('start')).notify)
+  rows.pop()
+  ctx.mock.timers.tick(30_000)
+  assert.ok((await restart()('start')).notify)
+  const prefs = path.join(dir, 'updates.json')
+  fs.writeFileSync(prefs, JSON.stringify({ schema: 0, skipped: 'v0.2.0-beta.1' }))
+  assert.equal((await restart()('start')).notify, false)
+  fs.writeFileSync(
+    prefs,
+    JSON.stringify({ schema: 1, skip: '', snooze: Date.now() + 500, automatic: false }),
+  )
+  assert.equal((await restart()('start')).notify, false)
+  ctx.mock.timers.tick(500)
+  assert.ok((await restart()('start')).notify)
 })
 
 test('Profile catalog and custom badges survive schema round trips', () => {

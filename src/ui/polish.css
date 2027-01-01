@@ -39,6 +39,26 @@ header .commandCenter {
   border-color: var(--accent);
   color: var(--text);
 }
+/* The sticky inset is relative to the scrollport's padding edge. Keep the
+   initial breathing room on the heading so no rows scroll above search. */
+#root aside:has(> .sideSearch) {
+  padding-top: 0;
+}
+#root aside:has(> .sideSearch) > .row:first-child {
+  padding-top: 14px;
+}
+.cm-tooltip .linkHint {
+  display: grid;
+  gap: 3px;
+  max-width: min(440px, 65vw);
+  padding: 7px 10px;
+  font: 13px/1.5 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.cm-tooltip .linkHint strong {
+  color: var(--accent);
+}
 .sideSearch {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

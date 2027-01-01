@@ -6,23 +6,27 @@
 
 ## 準備工具
 
-先確認 git --version、gh --version、node -v 和 npm -v。建議使用 Node.js 24.24.0 和隨附的 npm。Windows 與 Linux 的 x64 桌面版附有供預覽使用的 Node，不會變更系統安裝。依啟動畫面設定 Git 提交姓名與信箱，再執行 gh auth login。初次驗證需要網路。設定完成後如遇暫時斷線，可用原帳號繼續本機寫作。
+安裝 Git、Node.js 24 與 npm，啟動檢查會列出缺少的工具及可用的安裝方式。首次登入需要網路。
+
+- 選「GitHub App」，在 GitHub 安裝 Asterquire Studio，授權私人網站庫，再將 Studio 顯示的代碼輸入 github.com/login/device。請勿分享代碼。提交會使用 GitHub 帳號與 noreply 信箱。若未勾選記住登入，或系統金鑰圈不可用，離開後要重新登入。
+- 選「Git + gh」則沿用既有 Git 身分與 GitHub CLI 登入。
+- Studio 啟動時會查詢新版。按「忽略此版本」只略過這一版。要取消忽略，按左上角星芒開啟「關於」。
 
 ### Windows 安裝
 
-先準備 Git、GitHub CLI 與 Node.js 24。PowerShell 使用 npm.cmd。若下載 NSIS 安裝程式，先比對該版 SHA-256 與發行者資訊。未簽章的檔案無法單靠雜湊證明來源。從原始碼啟動時，在 Studio 目錄執行 npm.cmd ci --include=optional，再執行 npm.cmd start。網站的相依套件需分開安裝。
+先準備 Git 和 Node.js 24。PowerShell 使用 npm.cmd。若下載 NSIS 安裝程式，先比對該版 SHA-256 與發行者資訊。未簽章的檔案無法單靠雜湊證明來源。從原始碼啟動時，在 Studio 目錄執行 npm.cmd ci --include=optional，再執行 npm.cmd start。網站的相依套件需分開安裝。
 
 ### CachyOS 安裝
 
-請用套件管理器安裝 git、github-cli、相容的 Node 24 與 npm。在 Wayland 工作階段開啟 Studio，先確認文字與候選視窗的縮放。從原始碼啟動可在 Studio 目錄執行 npm ci --include=optional，再執行 npm start。若使用 pacman 套件，更新與移除都交由 pacman 管理。
+請用套件管理器安裝 git、相容的 Node 24 與 npm。在 Wayland 工作階段開啟 Studio，先確認文字與候選視窗的縮放。從原始碼啟動可在 Studio 目錄執行 npm ci --include=optional，再執行 npm start。若使用 pacman 套件，更新與移除都交由 pacman 管理。
 
 ### macOS 開發模式
 
-此版僅供原始碼試用，尚待實機驗證。請使用符合處理器架構的終端機與 Node.js 24，在 Studio 目錄執行 npm ci --include=optional，再執行 npm start。換用另一個架構後須重新安裝相依套件。鍵盤操作可參考[準備與實機驗證指南](https://github.com/r3xdj/asterquire-studio/blob/main/docs/MACOS.md)。
+Apple Silicon 可使用 DMG，採臨時簽章，未經 Apple 公證。請使用符合處理器架構的終端機與 Node.js 24，在 Studio 目錄執行 npm ci --include=optional，再執行 npm start。換用另一個架構後須重新安裝相依套件。鍵盤操作可參考[準備與實機驗證指南](https://github.com/r3xdj/asterquire-studio/blob/main/docs/MACOS.md)。
 
 ## 開啟你的第一個工作區
 
-展開「建立新站或更新主題」，選「示例站」或「空白站」。先下載並核對 [Asterquire Theme](https://github.com/r3xdj/astro-theme-asterquire) 的指定提交。選擇含 scripts/create.mjs 的主題根目錄、存放位置和未使用的新名稱。確認完整路徑，信任該版本才允許執行。建立後可直接連接。要看完整網站，先到新站根目錄執行 npm ci --include=optional。
+展開「建立新站或更新主題」，選「示例站」或「空白站」。先下載並核對 [Asterquire Theme](https://github.com/r3xdj/astro-theme-asterquire) 的指定提交。選擇含 scripts/create.mjs 的主題根目錄、存放位置和未使用的新名稱。確認完整路徑，信任該版本才允許執行。建立後可直接連接。按「檢查網站相依套件」後可直接「安裝預覽套件」。這會執行 npm ci --include=optional，重建 node_modules 並複查。安裝前請確認網站與套件可信任。
 
 ### 連接專案
 
@@ -173,6 +177,7 @@
 | 網站語言、文章標籤與首頁篇數 | 左側地球 → 網站設定 → 網站語言、標籤與頁面標題 |
 | 工作室介面語言 | 左下角齒輪 → 介面語言。只記在這台裝置 |
 | 首頁分類文字和網址 | 側欄「分類管理」選取分類，按「儲存分類」。單篇歸類可用文章設定 |
+| 開啟編輯區的網址 | 懸停檢查目的地，按住 Ctrl（Mac 也可用 ⌘）點擊，以預設瀏覽器開啟 |
 | 常用入口、側欄寬度 | 右鍵左側圖示列，勾選入口。拖曳側欄右緣，雙擊還原 |
 | 首頁介紹、文庫說明、個人經歷 | 「網站資料」裡選頁面或編輯頁首敘述。個人資料也可從「About 編輯室」進入 |
 | 專案、目標、友站 | 「網站資料」選對應清單，搜尋或展開項目，套用至編輯器後 Ctrl+S |
@@ -212,7 +217,7 @@
 | --- | --- |
 | 建置時來源已變更 | 看提示中的新增、修改或移除與相對路徑。到 Git 同步中心核對差異，等存檔或外部同步完成再重新檢查。遇到意外刪除，先看版本紀錄 |
 | 演練時找不到站內文章 | 演練副本略過上鎖文章。先核對正式 Blog 有沒有對應頁面，再決定是否需要改連結 |
-| 找不到 npm、git 或 gh | 安裝後重開終端機，回到「準備工具」逐項檢查 |
+| 找不到 npm、git 或 gh | 依啟動畫面安裝缺少的工具並重新檢查。GitHub App 模式不需要 gh |
 | 終端機是 Node 26，網站指定 24 | 先看 Studio 設定裡實際使用的 Node。x64 安裝版與開發版優先使用隨附的 Node 24。若仍不符，確認安裝時保留 optional dependencies，再重啟 |
 | 沒有預覽、缺少 Astro | 在 **Blog 資料夾** 跑 `npm ci`，再回設定按「重新檢查環境」 |
 | 改完表單卻沒有生效 | 先按「套用」，再按 Ctrl+S。核對目前開的是正式工作區或演練副本 |
@@ -1016,7 +1021,7 @@ GitHub 個人帳號控制頁尾與貢獻日曆的連結。About 的社群圖示�
 
 #### 在兩台電腦配對與處理離線編輯
 
-預設只存在本機。若希望兩台電腦共用外觀等設定，準備自己管理的獨立私人 GitHub repo，使用 main，初次配對時留空或只有 README.md。每台電腦都要能用 gh 辨認該庫及以 SSH 存取。請勿選 Blog 或工作室程式庫。
+預設只存在本機。若希望兩台電腦共用外觀等設定，準備自己管理的獨立私人 GitHub repo，使用 main，初次配對時留空或只有 README.md。請另外授權 GitHub App 存取此庫。Git + gh 模式仍使用 SSH。請勿選 Blog 或工作室程式庫。
 
 **跨裝置快速設定**
 

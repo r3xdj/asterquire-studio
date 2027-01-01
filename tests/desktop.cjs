@@ -125,6 +125,27 @@ async function desktop() {
     await page.getByText('Git pull 已完成', { exact: true }).waitFor()
     assert.equal(git(root, 'rev-parse', 'HEAD'), git(peer, 'rev-parse', 'HEAD'))
     console.log('Source review, unknown scope and reviewed fast-forward passed.')
+    const side = page.locator('.sideSearch')
+    const top = await side.evaluate(async (search) => {
+      const panel = search.parentElement
+      const filler = document.createElement('div')
+      filler.style.height = '1500px'
+      panel.append(filler)
+      panel.scrollTop = 300
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const delta =
+        search.getBoundingClientRect().top - panel.getBoundingClientRect().top - panel.clientTop
+      const hit = search.contains(
+        document.elementFromPoint(
+          search.getBoundingClientRect().left + 4,
+          panel.getBoundingClientRect().top + panel.clientTop + 2,
+        ),
+      )
+      panel.scrollTop = 0
+      filler.remove()
+      return { delta, hit }
+    })
+    assert.ok(Math.abs(top.delta) < 1 && top.hit, JSON.stringify(top))
     const toggle = page.locator('[title="切換主題"]')
     const light = () => page.locator('body').evaluate((element) => element.classList.contains('light'))
     const initial = await light()
@@ -144,7 +165,8 @@ async function desktop() {
     await page.locator('dialog .submit').click()
     const body = page.locator('#bodyText .cm-content')
     await body.focus()
-    const text = '星冊 ' + randomUUID()
+    const url = 'https://example.org/wiki/Topic_(2027)?view=web#notes'
+    const text = '星冊 ' + randomUUID() + '\n[閱讀網站](' + url + ')\nhttps://example.org/demo。'
     await page.keyboard.insertText(text)
     await page.keyboard.press('ControlOrMeta+z')
     assert.ok(!(await body.innerText()).includes(text))
@@ -154,6 +176,45 @@ async function desktop() {
     const article = path.join(root, 'source/_drafts', slug + '.md')
     for (let i = 0; i < 80 && !fs.readFileSync(article, 'utf8').includes(text); i++) await delay(100)
     assert.ok(fs.readFileSync(article, 'utf8').includes(text))
+    await app.evaluate(({ shell }) => {
+      globalThis.openedSites = []
+      shell.openExternal = async (url) => {
+        globalThis.openedSites.push(url)
+      }
+    })
+    const point = async (needle) =>
+      body.evaluate((el, needle) => {
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+        while (walker.nextNode()) {
+          const text = walker.currentNode,
+            start = text.data.indexOf(needle)
+          if (start < 0) continue
+          const range = new Range()
+          range.setStart(text, start)
+          range.setEnd(text, start + needle.length)
+          const rect = range.getBoundingClientRect()
+          return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
+        }
+        throw Error('missing link text')
+      }, needle)
+    const link = await point('閱讀網站')
+    await page.mouse.move(link.x, link.y)
+    await page.locator('.linkHint').filter({ hasText: 'example.org' }).waitFor()
+    await page.mouse.click(link.x, link.y)
+    assert.deepEqual(await app.evaluate(() => globalThis.openedSites), [])
+    const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
+    for (const target of [link, await point('demo')]) {
+      await page.keyboard.down(mod)
+      await page.mouse.click(target.x, target.y)
+      await page.keyboard.up(mod)
+    }
+    await delay(150)
+    assert.deepEqual(await app.evaluate(() => globalThis.openedSites), [
+      url,
+      'https://example.org/demo',
+    ])
+    await page.keyboard.press('ControlOrMeta+End')
+    console.log('Editor link hover, regular click and external browser handoff passed.')
     // A synthetic browser drop exercises our editor handler, not native shell integration.
     await body.evaluate(async (el, fileName) => {
       const canvas = document.createElement('canvas')

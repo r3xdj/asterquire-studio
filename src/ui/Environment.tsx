@@ -1,6 +1,9 @@
+import { InstallSite } from './InstallSite'
 import { useEffect, useState } from 'react'
 import { RefreshCw, FolderOpen, CheckCircle2, CircleAlert, WifiOff } from 'lucide-react'
 import { api, useStudio } from './studio'
+import { GitHubAccount } from './GitHubAccount'
+import { ConnectOrigin } from './AppRepository'
 import { isEnglish, schemaLabel, tr } from './i18n'
 import type { Results } from '../shared/api'
 type Report = Results['environment']
@@ -47,7 +50,7 @@ export function ProjectHint() {
         ? isEnglish()
           ? 'GitHub unavailable. Keep writing locally while we retry.'
           : 'GitHub 連線待驗，可繼續本機寫作，稍後自動重試。'
-        : !p.installed
+        : !p.installed || p.mismatch.length
           ? '可繼續寫作，預覽前請先備妥相依套件'
           : !p.nodeMatches
             ? '請核對 Node 版本再預覽'
@@ -189,10 +192,26 @@ export function GitSetup() {
         <>
           <p>
             {en
-              ? 'You can keep writing without Git. To start tracking a new site, open a terminal in the site folder above and run this command.'
-              : '不用 Git 也能繼續寫作。若這是全新網站，想開始追蹤版本，請在上方網站目錄開啟終端機並執行下列指令。'}
+              ? 'You can keep writing without Git or start tracking this site here.'
+              : '不用 Git 也能繼續寫作。若想開始追蹤版本，可在這裡初始化。'}
           </p>
-          <code className="gitIssue">git init -b main</code>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              wait(true)
+              try {
+                if ((await api('initGit', p.root)) && s.project === p) await recheck()
+              } catch (e) {
+                s.notice(e)
+              } finally {
+                wait(false)
+              }
+            }}
+          >
+            {en ? 'Initialize local Git repository' : '建立本機 Git 版本庫'}
+          </button>
+          {p.appMode && <ConnectOrigin />}
           <small>
             {en
               ? 'Already have a repository? Open its working tree instead. Recheck after setup. Your first commit stays local until you add a remote and push.'
@@ -224,6 +243,15 @@ export function Environment() {
   const [p, show] = useState<Report>(current)
   const online = useOnline()
   const [busy, wait] = useState(false)
+  const [authorizing, authorize] = useState(false)
+  async function reauthorized() {
+    if (s.project !== current) return
+    const setup = await api('startup', null)
+    if (s.project !== current) return
+    s.githubPending = setup.offline
+    await refresh()
+    if (s.project === current && s.project.git) await s.checkAccess()
+  }
   async function refresh() {
     wait(true)
     try {
@@ -249,7 +277,7 @@ export function Environment() {
     <>
       <div className="row">
         <h3 className="grow">本機環境</h3>
-        <button disabled={busy} onClick={refresh}>
+        <button disabled={busy || authorizing} onClick={refresh}>
           <RefreshCw />
           {busy ? '檢查中…' : '重新檢查環境'}
         </button>
@@ -259,7 +287,7 @@ export function Environment() {
           <strong className="grow">
             {p.name} {p.version && ' · ' + p.version}
           </strong>
-          <button onClick={() => s.show('connect')}>
+          <button disabled={authorizing} onClick={() => s.show('connect')}>
             <FolderOpen />
             重新連接
           </button>
@@ -321,12 +349,22 @@ export function Environment() {
               : tr('已核對直接依賴及 Astro 執行檔'),
           p.installed && !p.mismatch.length,
         )}
-        {row('Git', tr(gitStatus[p.gitState]) + (p.git ? ' · ' + p.gitVersion : ''), p.git)}
-        {row(
-          'GitHub CLI',
-          p.gh === '未找到' ? tr('未安裝 · 私人庫驗證與 GitHub 狀態暫不可用') : p.gh,
-          p.gh !== '未找到',
+        {s.editable && (
+          <InstallSite
+            key={p.root}
+            report={p}
+            disabled={busy || authorizing}
+            onBusy={wait}
+            onResult={refresh}
+          />
         )}
+        {row('Git', tr(gitStatus[p.gitState]) + (p.git ? ' · ' + p.gitVersion : ''), p.git)}
+        {!p.appMode &&
+          row(
+            'GitHub CLI',
+            p.gh === '未找到' ? tr('未安裝 · 私人庫驗證與 GitHub 狀態暫不可用') : p.gh,
+            p.gh !== '未找到',
+          )}
         {row(
           '上鎖原稿',
           (en
@@ -345,6 +383,21 @@ export function Environment() {
           online,
         )}
       </div>
+      {!window.studio.practice && (
+        <GitHubAccount
+          key={current.root}
+          screen="workspace"
+          disabled={busy}
+          onPending={authorize}
+          onChange={reauthorized}
+        />
+      )}
+      {!window.studio.practice &&
+        current.appMode &&
+        s.editable &&
+        !authorizing &&
+        (current.gitState === 'absent' ||
+          (current.gitState === 'ready' && !!s.git && !s.git.remote)) && <ConnectOrigin />}
       <RebuildIndex key={current.root} />
     </>
   )

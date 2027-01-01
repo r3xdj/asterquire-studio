@@ -1,4 +1,6 @@
-import { tr } from './i18n'
+import { tr, isEnglish } from './i18n'
+import { hoverTooltip } from '@codemirror/view'
+import { webLinkAt } from '../shared/web-link'
 import { localOrigin } from '../shared/site-origin'
 import { clipType, installDropMarker } from './drop-marker'
 import { imeKey } from './composition'
@@ -309,28 +311,89 @@ function mode(p: Props): Extension {
     jsx: ext === 'jsx' || ext === 'tsx',
   })
 }
-function follow(ev: MouseEvent, v: EditorView, p: Props) {
-  if (!(ev.ctrlKey || ev.metaKey) || ev.button !== 0 || !ev.isTrusted || !p.doc.path.endsWith('.md'))
-    return false
-  const pos = v.posAtCoords(ev)
-  if (pos === null) return false
-  const tree = syntaxTree(v.state)
-  let node: import('@lezer/common').SyntaxNode | null = tree.resolveInner(pos, -1)
-  let raw = '',
-    image = false
-  while (node) {
-    if (['InlineCode', 'FencedCode', 'CodeBlock'].includes(node.name)) return false
-    if (['Link', 'Image', 'Autolink'].includes(node.name)) {
-      const url = node.getChild('URL')
-      if (url) {
-        raw = v.state.sliceDoc(url.from, url.to)
-        image = node.name === 'Image'
-        break
+function editorLink(v: EditorView, pos: number, p: Props) {
+  const line = v.state.doc.lineAt(pos)
+  if (p.doc.path.endsWith('.md')) {
+    const tree = syntaxTree(v.state)
+    for (const bias of [-1, 1] as const) {
+      let node: import('@lezer/common').SyntaxNode | null = tree.resolveInner(pos, bias)
+      while (node) {
+        if (['Link', 'Image', 'Autolink'].includes(node.name)) {
+          const url = node.getChild('URL')
+          if (url)
+            return {
+              raw: v.state.sliceDoc(url.from, url.to),
+              from: node.from,
+              to: node.to,
+              image: node.name === 'Image',
+            }
+        }
+        node = node.parent
       }
     }
-    node = node.parent
   }
-  if (!raw) {
+  const match = webLinkAt(line.text, pos - line.from)
+  if (match) return { ...match, from: match.from + line.from, to: match.to + line.from, image: false }
+}
+function destination(raw: string, p: Props) {
+  const text = raw.replace(/^<|>$/g, '')
+  if (/[\\\x00-\x1f]/.test(text)) throw Error()
+  const url = /^https?:\/\//i.test(text) ? new URL(text) : new URL(text, p.site + pageURL(p.doc))
+  if (!/^https?:$/.test(url.protocol) || url.username || url.password) throw Error()
+  return url
+}
+function linkHint(p: () => Props) {
+  return hoverTooltip(
+    (view, pos, side) => {
+      const link = editorLink(view, pos, p())
+      if (!link || (pos === link.from && side < 0) || (pos === link.to && side > 0)) return null
+      let target: URL
+      try {
+        target = destination(link.raw, p())
+      } catch {
+        return null
+      }
+      if (target.origin === localOrigin || (link.image && target.origin === p().site)) return null
+      return {
+        pos: link.from,
+        end: link.to,
+        above: true,
+        create() {
+          const dom = document.createElement('div')
+          dom.className = 'linkHint'
+          const label = document.createElement('strong')
+          label.textContent = isEnglish()
+            ? window.studio.mac
+              ? '⌘ + click to open in browser'
+              : 'Ctrl + click to open in browser'
+            : window.studio.mac
+              ? '按住 ⌘ 並點擊，在瀏覽器開啟'
+              : '按住 Ctrl 並點擊，在瀏覽器開啟'
+          const address = document.createElement('span')
+          address.dir = 'ltr'
+          const display = target.origin + target.pathname
+          address.textContent =
+            display.slice(0, 125) + (display.length > 125 || target.search || target.hash ? '…' : '')
+          dom.append(label, address)
+          return { dom }
+        },
+      }
+    },
+    { hoverTime: 350, hideOnChange: true },
+  )
+}
+
+function follow(ev: MouseEvent, v: EditorView, p: Props) {
+  if (!(ev.ctrlKey || ev.metaKey) || ev.button !== 0 || !ev.isTrusted) return false
+  const pos = v.posAtCoords(ev)
+  if (pos === null) return false
+  const link = editorLink(v, pos, p)
+  if (!link && p.doc.path.endsWith('.md')) {
+    let node: import('@lezer/common').SyntaxNode | null = syntaxTree(v.state).resolveInner(pos, -1)
+    while (node) {
+      if (['InlineCode', 'FencedCode', 'CodeBlock'].includes(node.name)) return false
+      node = node.parent
+    }
     const line = v.state.doc.lineAt(pos)
     const wiki = [...line.text.matchAll(/\[\[([^\]#|]+)(?:#([^|\]]+))?(?:\|[^\]]*)?\]\]/g)].find(
       (m) => pos >= line.from + m.index! && pos < line.from + m.index! + m[0].length,
@@ -353,17 +416,12 @@ function follow(ev: MouseEvent, v: EditorView, p: Props) {
       void open().catch((e) => window.dispatchEvent(new CustomEvent('notice', { detail: e.message })))
       return true
     }
-    const match = [...line.text.matchAll(/https?:\/\/[^\s<>"'）】]+/gi)].find(
-      (m) => pos >= line.from + m.index! && pos <= line.from + m.index! + m[0].length,
-    )
-    if (match) raw = match[0].replace(/[.,;，。)\]]+$/, '')
   }
-  if (!raw) return false
+  if (!link) return false
   ev.preventDefault()
   try {
-    const target = new URL(raw.replace(/^<|>$/g, ''), p.site + pageURL(p.doc))
-    if (!/^https?:$/.test(target.protocol)) throw Error('僅能開啟網頁連結')
-    if (image && target.origin === p.site) {
+    const target = destination(link.raw, p)
+    if (link.image && target.origin === p.site) {
       const pathname = decodeURIComponent(target.pathname)
       const prefix = decodeURIComponent(pageURL(p.doc))
       if (pathname.startsWith('/img/') || pathname.startsWith(prefix)) {
@@ -432,7 +490,11 @@ export function TextEditor(props: Props) {
                   const style = wiki && c.key ? 'wiki' : 'markdown'
                   return {
                     label: c.text || c.id,
-                    detail: (style === 'markdown' ? 'Markdown · ' : '') + (document.documentElement.lang==='en'?'Line '+c.line:'第 '+c.line+' 行'),
+                    detail:
+                      (style === 'markdown' ? 'Markdown · ' : '') +
+                      (document.documentElement.lang === 'en'
+                        ? 'Line ' + c.line
+                        : '第 ' + c.line + ' 行'),
                     apply: citation(target, c, '', style),
                   }
                 }),
@@ -460,7 +522,7 @@ export function TextEditor(props: Props) {
               ...Object.entries(tools).map(([label, [a, b, c = '文字']]) => ({
                 label: tr(label),
                 detail: aliases[label]?.split(' ')[0] || '',
-                search: [label,aliases[label]].join(' '),
+                search: [label, aliases[label]].join(' '),
                 content: a + c + b,
                 cursor: ['數學式', '公式區塊'].includes(label) ? a.length : undefined,
               })),
@@ -476,11 +538,35 @@ export function TextEditor(props: Props) {
                 detail: tr('範本'),
                 content: t.body,
               })),
-              { label: tr('插入圖片'), search:'插入圖片', detail: 'image', content: '' },
-              { label: tr('設定程式語言和檔名'), search:'設定程式語言和檔名', detail: 'prism', content: '', builder: 'code' },
-              { label: tr('設定定理與提示'), search:'設定定理與提示', detail: 'container', content: '', builder: 'container' },
-              { label: tr('交換圖'), search:'交換圖', detail: 'tikzcd', content: '', builder: 'diagram' },
-              { label: tr('嵌入 iframe'), search:'嵌入 iframe', detail: 'iframe embed', content: '', builder: 'iframe' },
+              { label: tr('插入圖片'), search: '插入圖片', detail: 'image', content: '' },
+              {
+                label: tr('設定程式語言和檔名'),
+                search: '設定程式語言和檔名',
+                detail: 'prism',
+                content: '',
+                builder: 'code',
+              },
+              {
+                label: tr('設定定理與提示'),
+                search: '設定定理與提示',
+                detail: 'container',
+                content: '',
+                builder: 'container',
+              },
+              {
+                label: tr('交換圖'),
+                search: '交換圖',
+                detail: 'tikzcd',
+                content: '',
+                builder: 'diagram',
+              },
+              {
+                label: tr('嵌入 iframe'),
+                search: '嵌入 iframe',
+                detail: 'iframe embed',
+                content: '',
+                builder: 'iframe',
+              },
             ]
       const exactModule = (item: Suggestion) =>
         Number(!!item.module && (item.module.command === term || item.module.aliases.includes(term)))
@@ -605,21 +691,25 @@ export function TextEditor(props: Props) {
       return true
     }
     const extensions: Extension[] = [
-      EditorState.phrases.of(document.documentElement.lang==='en' ? {} : {
-        'Go to line': '跳至行號',
-        go: '前往',
-        Find: '尋找',
-        Replace: '取代',
-        next: '下一筆',
-        previous: '上一筆',
-        all: '全選',
-        'match case': '區分大小寫',
-        regexp: '正規表示式',
-        'by word': '整字匹配',
-        replace: '取代',
-        'replace all': '全部取代',
-        close: '關閉',
-      }),
+      EditorState.phrases.of(
+        document.documentElement.lang === 'en'
+          ? {}
+          : {
+              'Go to line': '跳至行號',
+              go: '前往',
+              Find: '尋找',
+              Replace: '取代',
+              next: '下一筆',
+              previous: '上一筆',
+              all: '全選',
+              'match case': '區分大小寫',
+              regexp: '正規表示式',
+              'by word': '整字匹配',
+              replace: '取代',
+              'replace all': '全部取代',
+              close: '關閉',
+            },
+      ),
       EditorState.readOnly.of(!props.editable),
       EditorView.editable.of(props.editable),
       EditorView.contentAttributes.of({
@@ -676,8 +766,12 @@ export function TextEditor(props: Props) {
           if (e.key === 'Escape' && !composing && !v.composing && !imeKey(e)) v.setTabFocusMode(2000)
         },
       }),
+      linkHint(() => current.current),
+      Prec.highest(
+        EditorView.domEventHandlers({ mousedown: (ev, v) => follow(ev, v, current.current) }),
+      ),
       EditorView.domEventHandlers({
-        mousedown: (ev, v) => follow(ev, v, current.current),
+        // Keep composition handling independent from modifier-click navigation.
         compositionstart: (_, v) => {
           compositionView = v
           composing = true

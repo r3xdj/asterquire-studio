@@ -1,3 +1,8 @@
+import { installSite } from './install-site'
+import { setupTool } from './setup-tools'
+import { GithubApp, installationUrl } from './github-app'
+import { activeApp, setApp, appDenied } from './app-session'
+import { repositories, connectRepository } from './app-repository'
 import { cancelText, findText, previewText, applyText, undoText } from './site-search'
 import { writeWebFont } from './web-font'
 import { remoteImage } from './remote-image'
@@ -26,7 +31,21 @@ import { desktopPath } from '../shared/platform'
 const systemPath = desktopPath(process.platform, process.arch, process.env.PATH || '')
 if (process.platform === 'darwin') process.env.PATH = systemPath
 let bundledNode = false
+let github: GithubApp
 let setupComplete = false
+let installing = false
+async function allowSetup(detail: string) {
+  const result = await dialog.showMessageBox(win, {
+    title: 'Asterquire Studio',
+    type: 'question',
+    message: '確認執行這項操作？ / Allow this operation?',
+    detail,
+    buttons: ['取消 / Cancel', '允許 / Allow'],
+    defaultId: 0,
+    cancelId: 0,
+  })
+  return result.response === 1
+}
 let updates: Updates | undefined
 function installation(): Install {
   if (!app.isPackaged) return 'source'
@@ -65,7 +84,7 @@ import { inside, storageError, atomic, read, type Vault } from './store'
 import { siteAction, installPreviewNavigation } from './site-frame'
 import { assetFolders } from './asset-folders'
 import { manageAsset } from './media'
-import { environment } from './environment'
+import { environment, initializeGit } from './environment'
 import { starter } from './starter'
 import { inspectTheme } from './contract'
 import { BlogGit } from './git'
@@ -212,13 +231,53 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
   const arg = parsed.data as any
   if (key === 'updates') {
     updates ??= new Updates(app.getPath('userData'), app.getVersion(), installation(), process.arch)
-    if (arg === 'start' && (practice || (!app.isPackaged && process.env.ASTERQUIRE_OFFLINE === '1')))
+    if (arg === 'start' && (practice || process.env.ASTERQUIRE_OFFLINE === '1'))
       return updates.snapshot()
     return updates.run(
       arg,
       (url) => shell.openExternal(url),
       (file) => shell.showItemInFolder(file),
     )
+  }
+  if (key === 'setupTool') {
+    if (practice || workspace || busy || syncingState) throw Error('目前無法變更啟動工具。')
+    busy = installing = true
+    try {
+      const report = await startup(app.getPath('userData'), systemPath, bundledNode)
+      return await setupTool(arg, report, allowSetup, (url) => shell.openExternal(url))
+    } finally {
+      busy = installing = false
+    }
+  }
+  if (key === 'githubApp') {
+    if (practice) throw Error('本機演練不使用 GitHub App')
+    if (arg.action === 'status') return github.status()
+    if (arg.action === 'install' || arg.action === 'open') {
+      if (arg.action === 'open' && !github.status().code) throw Error(appDenied)
+      await shell.openExternal(
+        arg.action === 'install' ? installationUrl : 'https://github.com/login/device',
+      )
+      return github.status()
+    }
+    if (arg.action === 'cancel') {
+      await github.cancel()
+      return github.status()
+    }
+    if (busy || syncingState || statusScan) throw Error('目前有其他作業進行中')
+    if (workspace && (!activeApp()?.userId || ['logout', 'cli'].includes(arg.action)))
+      throw Error('請先儲存並重啟工作室，再切換登入方式。')
+    busy = true
+    try {
+      if (!workspace && ['start', 'logout', 'cli'].includes(arg.action)) setupComplete = false
+      if (arg.action === 'start')
+        await github.start(!!arg.remember, workspace ? github.userId : undefined)
+      if (arg.action === 'poll') await github.poll()
+      if (arg.action === 'logout') await github.logout()
+      if (arg.action === 'cli') await github.useCli()
+      return github.status()
+    } finally {
+      busy = false
+    }
   }
   if (key === 'startup') {
     const report = await startup(app.getPath('userData'), systemPath, bundledNode)
@@ -232,6 +291,83 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
     guardPractice(practice, key, arg)
   }
   if (key === 'display') return scale.change(arg)
+  if (key === 'installSite' || key === 'initGit') {
+    if (practice || busy || syncingState || diagnostics || statusScan)
+      throw Error('目前有其他作業進行中')
+    const current = workspace
+    const authorize = () => {
+      if (!current || current !== workspace || current.root !== arg) throw Error('工作區已切換')
+      current.authorize()
+    }
+    busy = installing = true
+    try {
+      if (key === 'initGit') {
+        authorize()
+        const result = await initializeGit(arg, authorize, () =>
+          allowSetup(
+            arg +
+              '\n\ngit init --initial-branch=main\n只建立本機版本庫，不會提交或上傳。\nCreate a local repository without committing or uploading files.',
+          ),
+        )
+        if (result && current) current.info.git = true
+        return result
+      }
+      if (current) authorize()
+      if (preview?.usingDependencies || designPreview?.usingDependencies)
+        throw Error('請先關閉預覽，再重新安裝套件。')
+      const report = await installSite(
+        arg,
+        (root) =>
+          allowSetup(
+            root +
+              '\n\nnpm ci --include=optional\n\n將重建 node_modules，並可能執行網站與套件的程式。請先確認資料夾與來源可信任。\nThis rebuilds node_modules and may run site and dependency scripts. Proceed only if you trust the folder and its contents.',
+          ),
+        current ? authorize : undefined,
+      )
+      if (current && report) {
+        authorize()
+        const { installed, mismatch, missing, linked, astroVersion } = report
+        Object.assign(current.info, { installed, mismatch, missing, linked, astroVersion })
+      }
+      return report
+    } finally {
+      busy = installing = false
+    }
+  }
+  if (key === 'repositories' || key === 'appRepository') {
+    if (practice || !activeApp()?.login) throw Error(appDenied)
+    if (busy || syncingState || statusScan) throw Error('目前有其他作業進行中')
+    busy = true
+    try {
+      if (key === 'repositories') return await repositories()
+      const current = workspace
+      const verify = () => {
+        if (
+          workspace !== current ||
+          (arg.action === 'download' ? !!current : !current || current.root !== arg.workspace)
+        )
+          throw Error('工作區已切換')
+        current?.authorize()
+        current?.store.assertSettled()
+      }
+      verify()
+      let folder = current?.root
+      if (arg.action === 'download') {
+        const pick = await dialog.showOpenDialog(win, {
+          properties: ['openDirectory', 'createDirectory'],
+          title: 'Asterquire · 選擇私人資料夾 / Choose a private parent folder',
+        })
+        if (pick.canceled || !pick.filePaths.length) return null
+        folder = pick.filePaths[0]
+      }
+      if (!folder) throw Error('工作區已切換')
+      const result = await connectRepository(arg, folder, arg.action, verify)
+      if (current) current.info.git = true
+      return result
+    } finally {
+      busy = false
+    }
+  }
   if (key === 'recent') {
     const file = path.join(app.getPath('userData'), 'last.json')
     return fs.existsSync(file) ? JSON.parse(read(file)).root : ''
@@ -322,7 +458,7 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
   if (key === 'publicationPlan') {
     w.authorize()
     const local = !w.info.git || w.info.gitLinked
-    const result = await publicationPlan(w.root, local ? w.list().map(e=>e.path) : undefined)
+    const result = await publicationPlan(w.root, local ? w.list().map((e) => e.path) : undefined)
     if (w !== workspace) throw Error('工作區已切換')
     return result
   }
@@ -413,7 +549,7 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
       if (!link) throw Error('目前無法同步設定')
       if (arg.action === 'pair') {
         const remote = await verify(arg.config.repo).catch(() => {
-          throw Error('無法核實私人設定庫，請檢查名稱、管理權限和 gh 登入')
+          throw Error(activeApp() ? appDenied : '無法核實私人設定庫，請檢查名稱、管理權限和 gh 登入')
         })
         const response = await dialog.showMessageBox(win, {
           icon: path.join(__dirname, 'asterquire.png'),
@@ -785,6 +921,10 @@ if (!app.requestSingleInstanceLock()) {
     win?.focus()
   })
   app.whenReady().then(() => {
+    if (!practice) {
+      github = new GithubApp(app.getPath('userData'), safeStorage)
+      setApp(github)
+    }
     session.defaultSession.setPermissionRequestHandler((_wc, _permission, respond) => respond(false))
     session.defaultSession.setPermissionCheckHandler(() => false)
     win = new BrowserWindow({
@@ -855,6 +995,10 @@ if (!app.requestSingleInstanceLock()) {
       }
     })
     win.on('close', (e) => {
+      if (installing) {
+        e.preventDefault()
+        return
+      }
       if (!quitting && !win.webContents.isCrashed() && workspace) {
         e.preventDefault()
         // The renderer deduplicates only while a close request is active.

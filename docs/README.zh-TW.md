@@ -10,17 +10,29 @@ Studio 是 [Asterquire Theme](https://github.com/r3xdj/astro-theme-asterquire) �
 
 ## 安裝與首次啟動
 
-桌面版請先看[下載與安裝](../README.zh-TW.md#下載與安裝)。本節也提供原始碼啟動方式。安裝包依平台分批提供，請以 [Studio 預發行版](https://github.com/r3xdj/asterquire-studio/releases) 實際列出的檔案為準。兩者都需安裝 Git、GitHub CLI（`gh`）與 npm。從原始碼啟動請使用 **Node.js 24.24.0 或更新的 24.x**。Windows 與 Linux x64 封裝版優先使用內附的 Node 24，另檢查系統版本。在終端機操作網站仍需系統 Node。
+桌面版請先看[下載與安裝](../README.zh-TW.md#下載與安裝)。本節也提供原始碼啟動方式。安裝包依平台分批提供，請以 [Studio 預發行版](https://github.com/r3xdj/asterquire-studio/releases) 實際列出的檔案為準。兩者都需安裝 Git 與 npm。從原始碼啟動請使用 **Node.js 24.24.0 或更新的 24.x**。Windows 與 Linux x64 封裝版優先使用內附的 Node 24，另檢查系統版本。在終端機操作網站仍需系統 Node。
 
 | 平台 | 準備方式 |
 | --- | --- |
-| Windows x64 | 安裝 [Node.js 24 與 npm](https://nodejs.org/en/download/archive/v24.24.0)，依序執行 `winget install --exact --id Git.Git` 與 `winget install --exact --id GitHub.cli`。重開終端機。PowerShell 可把下文的 `npm` 換成 `npm.cmd` |
-| CachyOS x86_64 | 在已更新的系統執行 `sudo pacman -S --needed git github-cli nodejs-lts-krypton npm`，再於 Wayland 桌面以一般使用者執行 |
-| Apple Silicon（arm64） | [macOS 指南](MACOS.md#繁體中文) 說明本機建置與 SHA-256 校驗。需保留系統 Node.js 24、npm、Git 與 gh。請到發行頁查看是否已提供 arm64 DMG。 |
+| Windows x64 | 安裝 [Node.js 24 與 npm](https://nodejs.org/en/download/archive/v24.24.0)，依序執行 `winget install --exact --id Git.Git`。重開終端機。PowerShell 可把下文的 `npm` 換成 `npm.cmd` |
+| CachyOS x86_64 | 在已更新的系統執行 `sudo pacman -S --needed git nodejs-lts-krypton npm`，再於 Wayland 桌面以一般使用者執行 |
+| Apple Silicon（arm64） | [macOS 指南](MACOS.md#繁體中文) 說明本機建置與 SHA-256 校驗。需保留系統 Node.js 24、npm 和 Git。請到發行頁查看是否已提供 arm64 DMG。 |
 
 **Mac 首次開啟**　核對 DMG 後，把 Studio 拖到「應用程式」，退出磁碟映像檔，再從「應用程式」開啟。App 採臨時簽章，未經 Apple 公證。若 macOS 無法驗證開發者，請先確認來源並核對校驗碼，確定信任後才到「系統設定 → 隱私權與安全性」按「強制打開」。若校驗碼不符、系統指出檔案損壞或含惡意軟體，請停止安裝。保持 Gatekeeper 開啟。詳見 [Apple 說明](https://support.apple.com/zh-tw/102445)。
 
-先檢查工具、提交身分及登入狀態。姓名和信箱會寫入 Git 歷史，建議使用 GitHub 已驗證的信箱或帳號設定中的 noreply 信箱。
+### GitHub App
+
+不想手動設定 Git 身分、SSH 或 GitHub CLI，可以選 **GitHub App**。先在擁有網站的帳號[安裝 Asterquire Studio](https://github.com/apps/asterquire-studio/installations/new)。選「Only select repositories」，只勾私人網站庫。有用 Asterquire Cloud 才加選獨立的私人設定庫。
+
+在 Studio 按「使用 GitHub App 登入」，將這個視窗顯示的代碼輸入 [github.com/login/device](https://github.com/login/device)，核對應用程式名稱後授權。請勿把代碼傳給別人。安裝時決定可存取的倉庫，登入時確認操作的帳號。
+
+- **已有網站**　選「從 GitHub 下載私人網站」，或開啟現有的本機副本。下載會另建子資料夾並包含 `main` 完整歷史，可能含草稿、上鎖原稿與密碼表，請選擇私人位置。
+- **新網站**　在 GitHub 建立空白私人庫，略過 README、授權與 .gitignore，並授權 App。進入可信任的網站，在「設定」選「連接空白的私人倉庫」。先核對所選檔案再提交，準備好才推送。
+- **權限與身分**　Studio 透過 HTTPS 同步，網站提交使用 GitHub 帳號及 `ID+帳號@users.noreply.github.com`。系統 Git 設定和既有 origin 維持原樣。App 僅申請內容讀寫與中繼資料讀取權限，可查 main 提交。Actions 與部署結果請到 GitHub 查看，或沿用 CLI 模式。
+- **這部裝置**　預設只登入一次。只在私人裝置勾選記住登入。系統無法安全儲存時，只會保留在記憶體。要切換帳號或登出，請存稿並重開 Studio，在連接網站前操作。登出會清除此裝置的登入，撤銷授權與管理安裝範圍請到 [GitHub 設定](https://github.com/settings/applications)。
+- **啟動檢查**　缺少工具時，支援的系統可在 Studio 內安裝。先核對套件、來源和指令再確認。需要管理員權限或沒有支援的套件管理器時，請依官方下載頁操作。更新 PATH 後可重開 Studio。
+
+**習慣 Git + gh？** 請另裝 [GitHub CLI](https://cli.github.com/)，只有這個模式需要下方指令。
 
 ```sh
 node -v
@@ -62,7 +74,7 @@ npm start
 
 1. 在連接頁選擇繁體中文或 English，展開「建立新站或更新主題」。選「示例站」試讀技術文章、系列與小說，或選「空白站」開始自己的作品。示例都是可編輯、可移除的普通內容。「觀測站」是以虛構場景示範獨立 HTML 頁面的範例。
 2. 主題資料夾選含 `theme.files.json`、`scripts/create.mjs` 與 `package-lock.json` 的 `astro-theme-asterquire`，新站存放位置選其上層，新資料夾名稱填 `my-site`。核對完整目的地後按「建立至新資料夾」。只允許可信任的主題執行指令。目的地必須尚不存在。
-3. 如需預覽，另開終端機切到 **`my-site`**，執行 `npm ci --include=optional`。在 Studio 建立新站後可按「檢查網站相依套件」核對安裝結果。未安裝前仍可寫作。若進入工作室後才安裝，請到「設定 → 本機環境」按「重新檢查環境」。
+3. 按「檢查網站相依套件」再選「安裝預覽套件」。在連接頁按「檢查」，或到「設定 → 本機環境」也能安裝。請先確認網站路徑可信任。`npm ci --include=optional` 會重建 `node_modules`，也可能執行套件指令。Studio 會自動複查結果。請保留原本的鎖定檔，重新安裝前先關閉預覽。網站上層目錄需可寫入，便於暫存原有套件。安裝超過十分鐘會停止並嘗試還原。內建安裝僅適用於獨立網站，`node_modules` 不可為連結。`.npmrc` 僅接受 `install-links`、`legacy-peer-deps`、`engine-strict`、`strict-peer-deps`、`ignore-scripts`、`fund` 和 `audit` 的布林設定。
 4. 在「連接 Blog 專案」確認網站路徑。已有相容站可按「瀏覽」，選取含 `package.json`、`astro.config.mjs`、`src/` 及 `source/` 的網站根目錄。新舊網站都請按「檢查」。確認專案及指令來源後勾選「我信任這份專案，允許編輯檔案與執行專案指令」，按「進入工作室」。不勾選時可按「唯讀開啟」。
 
 介面語言也可從「設定 → 介面語言」調整。首次可從指南針開始引導。引導會操作目前工作區，建議先用示例站。按 F1 開啟[圖文手冊](../HANDBOOK.md)，Ctrl+F 搜尋，Esc 離開。
@@ -179,9 +191,9 @@ npm run preview
 
 ![逐項檢視變更再提交](guide/git.png)
 
-1. **先建立本機版本庫。** 新站預設沒有 Git 版本庫。從左側打開「Git 同步中心」核對網站路徑。只在全新網站根目錄開啟終端機，執行 `git init -b main`。回到 Git 面板按「重新檢查環境」，確認分支顯示 `main`。已有版本庫則略過初始化，改用 `git rev-parse --show-toplevel`、`git branch --show-current` 和 `git remote -v` 核對。網站目錄本身須是工作樹根目錄。
+1. **先建立本機版本庫。** 新站預設沒有 Git 版本庫。從左側打開「Git 同步中心」核對網站路徑。全新網站可按「建立本機 Git 版本庫」，核對資料夾後允許執行，確認分支顯示 `main`。已有版本庫則略過初始化，改用 `git rev-parse --show-toplevel`、`git branch --show-current` 和 `git remote -v` 核對。網站目錄本身須是工作樹根目錄。
 2. **提交至本機。** 先儲存全部分頁。檢視「內容與素材」和「原始碼與設定」，逐項勾選相關檔案、圖片與舊檔刪除。第一次提交需含完整網站原始碼、建置程式、套件設定、鎖檔、`theme.lock.json` 與 `.gitignore`。確認沒有選到私人資料。填「提交訊息」，按顯示檔案數量的提交按鈕，再按「執行操作」。提交會留在本機。
-3. **需要遠端時再連接。** 建立自己的空白私人儲存庫。在網站目錄執行 `git remote add origin YOUR_PRIVATE_URL`，把最後一項換成不含密碼或權杖的 SSH 或 HTTPS 網址。勿使用 Studio 或 Theme 的遠端。回到 Git 面板按「重新整理」，展開「權限檢查」，核對帳號、遠端位置與分支規則。GitHub CLI 登入、Git 傳輸身分、讀取和寫入權限會分開檢查。
+3. **需要遠端時再連接。** 建立自己的空白私人儲存庫。GitHub App 模式請選「連接空白的私人倉庫」。Git + gh 模式在網站目錄執行 `git remote add origin YOUR_PRIVATE_URL`，把最後一項換成不含密碼或權杖的 SSH 或 HTTPS 網址。勿使用 Studio 或 Theme 的遠端。回到 Git 面板按「重新整理」，展開「權限檢查」，核對帳號、遠端位置與分支規則。GitHub CLI 登入、Git 傳輸身分、讀取和寫入權限會分開檢查。
 4. **先核對再同步。** 傳輸檔案前先檢查[來源同步](#來源同步)範圍。若已有 `origin/main`，先[預覽遠端差異](#拉取與處理衝突)再套用。全新空白遠端尚無分支，不必先拉取。
 5. **推送提交。** 核對 `main` 上所有待送提交，按「推送 main」，再次檢查目的地後才確認。若分支要求 PR，請在外部 Git 工具建立分支並送出 PR。只有伺服器接受實際推送，才能確認遠端已更新。推送可能觸發正式部署。若採 [Cloudflare Pages](https://github.com/r3xdj/astro-theme-asterquire/blob/main/docs/deploy.md)，只部署網站的 `dist/`。
 
@@ -239,7 +251,7 @@ npm run preview
 
 **離線寫作**　斷線前先在同一個 Studio 使用者設定檔完成連線驗證。需要預覽時，請預先裝好網站相依套件。保持 `gh` 原帳號登入，保留本機工具與 Git 全域姓名、信箱設定。GitHub 暫時連不上時，Studio 可沿用該帳號上次的驗證紀錄。登出、換帳號或換新的 Studio 設定檔後，須重新連網驗證。離線期間先儲存本機變更，恢復連線後核對遠端再推送。
 
-**Asterquire Cloud**　可在「設定」用另一個由你管理的私人 GitHub 儲存庫，透過 SSH 配對各裝置的工作區。首次使用空庫，之後連到同一設定庫。逐項選擇偏好、釘選、已核准範本與計畫。完整看板會傳送標題與備忘，私人卡片先勾「只留本機」。曾送出的內容可能留在 Git 歷史。離線時先存本機，重連後可自動補送或按「立即同步」，檢查最後成功版本和待送數。網站原稿與照片另用 Git 和備份轉移。
+**Asterquire Cloud**　可在「設定」用另一個由你管理的私人 GitHub 儲存庫，透過 GitHub App 授權或 Git + gh 的 SSH 連線配對各裝置的工作區。首次使用空庫，之後連到同一設定庫。逐項選擇偏好、釘選、已核准範本與計畫。完整看板會傳送標題與備忘，私人卡片先勾「只留本機」。曾送出的內容可能留在 Git 歷史。離線時先存本機，重連後可自動補送或按「立即同步」，檢查最後成功版本和待送數。網站原稿與照片另用 Git 和備份轉移。
 
 **選擇看板分享範圍。** 「寫作計畫」能分享逐卡勾選的原稿進度和選填的同步名稱。「完整看板」還會分享手動建立的靈感、卡名、備忘和分類。兩台請使用相同模式。只開寫作計畫的裝置讀到完整看板資料時會暫停。請核對分享範圍後重新配對並勾選完整看板，或停用計畫同步。開啟 Git 草稿同步不會授權 Cloud 分享。
 
@@ -269,7 +281,7 @@ npm run preview
 
 ## 相容性、更新與移除
 
-| Studio 0.2.0-beta | 相容條件 |
+| Studio 0.2.1-beta | 相容條件 |
 | --- | --- |
 | 主題版本 | `package.json` 的 `asterquire.version` 自 `0.1.0-beta` 起，低於 `0.3.0-0` |
 | 主題與資料格式 | `asterquire.theme` 和 `asterquire.format` 均為 `1`，且必要檔案及 `src/content.config.ts` 相符 |
@@ -277,7 +289,9 @@ npm run preview
 
 **更新網站主題**　先保留獨立備份。重開 Studio 並檢查既有站，選「建立新站或更新主題 → 升級與回退」。選擇已固定到新版提交的乾淨主題副本，按「預覽差異」，核對提交、設定及增刪項目。將自訂內容移至覆寫區，先解決衝突再「建立備份並在本機套用」。需要回退時按「回退至上次備份」，或關閉 Studio 後在站內執行 `node scripts/theme.mjs rollback`。只用最近一次備份，若檔案已修改會停止覆寫。完成後重新安裝相依、檢查、建置並預覽，再自行決定是否提交。
 
-**更新 Studio**　按左上角星芒看版本與發行說明，或按「立即檢查更新」。啟動後會在背景查詢 GitHub Releases，Beta 也會檢查更新的預發行版，可延後一天或略過。不同平台可能分批上架。
+**開啟網址**　將游標停在編輯區的網址或 Markdown 連結上可查看目的地。按住 Ctrl 再點擊可用預設瀏覽器開啟，Mac 也能使用 ⌘。一般點擊會移動文字游標。
+
+**更新 Studio**　按左上角星芒看版本與發行說明，或按「立即檢查更新」。每次啟動會在登入前查詢一次 GitHub Releases。Beta 也會檢查更新的預發行版。選「明天提醒」可延後，選「忽略此版本」則重開後也不再提醒該版，下一版仍會通知。可在「關於」手動檢查或「取消忽略」。不同平台可能分批上架。
 
 - Windows x64 NSIS 和 Linux x64 AppImage 可選擇自動下載有 GitHub SHA-256 摘要的相符檔案。Studio 只會驗證和快取。同站雜湊無法獨立驗證發行者，因此要自行確認來源、儲存、退出並手動安裝。pacman、deb 和 rpm 由原套件管理器更新與移除。
 - 原始碼升級或回退請在新目錄下載 Studio，於安裝相依前執行 `git checkout --detach COMMIT`，將 COMMIT 換成核對過的提交。安裝版回退使用先前可信任的相容版本。舊版若讀不懂新格式，保留新資料，另用升級前的資料副本。
@@ -322,7 +336,7 @@ node scripts/public-check.mjs --history --clean
 
 ## Linux x64
 
-請先查看發行頁實際提供的檔案，在下載目錄核對來源和 SHA-256。一次選一種格式，更新前先存檔並退出。套件管理器會檢查相依，缺少 GitHub CLI 時請先從可信任的來源安裝。移除後保留家目錄內的工作室資料及網站。
+請先查看發行頁實際提供的檔案，在下載目錄核對來源和 SHA-256。一次選一種格式，更新前先存檔並退出。套件管理器會檢查相依，使用 GitHub App 時無需 GitHub CLI。移除後保留家目錄內的工作室資料及網站。
 
 | 格式 | 安裝或更新 | 移除 |
 | --- | --- | --- |

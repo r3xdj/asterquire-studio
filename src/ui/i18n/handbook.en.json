@@ -20,23 +20,23 @@
   ],
   "準備工具": [
     "Before you start",
-    "Install Git, GitHub CLI, Node.js 24 and npm. Set a global Git identity and sign in with gh. Startup checks must pass before opening a site."
+    "Install Git, Node.js 24 and npm. Select GitHub App to set your commit identity automatically. Grant repository access, then enter the code at github.com/login/device. Keep the code private. You can also use Git + gh. Ignore this version skips one update. Undo it in About."
   ],
   "Windows 安裝": [
     "Windows x64",
-    "Install Git.Git and GitHub.cli via winget, then Node.js 24 with npm. Reopen the terminal. Use npm.cmd in PowerShell."
+    "Install Git.Git via winget, then Node.js 24 with npm. Reopen the terminal. Use npm.cmd in PowerShell."
   ],
   "CachyOS 安裝": [
     "CachyOS and Wayland",
-    "Install git, github-cli, Node 24 and npm. Start from your Wayland session. Use only one installation method per machine."
+    "Install git, Node 24 and npm. Start from your Wayland session. Use only one installation method per machine."
   ],
   "macOS 開發模式": [
     "macOS development",
-    "Source-only evaluation pending hardware verification. Use a terminal and Node.js 24 matching your CPU architecture. Run npm ci --include=optional and npm start. See docs/MACOS.md for details."
+    "An Apple Silicon DMG is available with an ad hoc signature and no Apple notarization. Use a terminal and Node.js 24 matching your CPU architecture. Run npm ci --include=optional and npm start. See docs/MACOS.md for details."
   ],
   "開啟你的第一個工作區": [
     "Your first workspace",
-    "Expand Create a site or update a theme. Choose a trusted, pinned local Theme checkout, parent folder and a new folder name. Select Example or Blank, then confirm the exact destination."
+    "Expand Create a site or update a theme. Choose a trusted, pinned local Theme checkout, parent folder and a new folder name. Select Example or Blank, then confirm the exact destination. Check site dependencies and click Install preview dependencies only for trusted sites. Hover over links in the editor and Ctrl-click or Command-click to open your browser."
   ],
   "連接專案": [
     "Connect a site",

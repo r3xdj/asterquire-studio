@@ -3,22 +3,37 @@ import { isEnglish } from './i18n'
 const t = (zh: string, en: string) => (isEnglish() ? en : zh)
 
 export function accessSummary(info: Results['gitAccess']) {
+  const appMode = info.appMode
+  const signIn = t(
+    '請在「本機環境」以相同帳號重新授權 GitHub App。',
+    'Reauthorize GitHub App with the same account in Local environment.',
+  )
+  const grant = t(
+    '請在 GitHub App 安裝設定中選取此儲存庫，並核對帳號權限。',
+    'Select this repository in the GitHub App installation and check account permissions.',
+  )
   const transport = info.kind === 'https' ? 'HTTPS' : info.kind === 'ssh' ? 'SSH' : 'Git'
   const rows = [
     [
       t('提交身分', 'Commit identity'),
-      info.commit
-        ? t(
-            '已設定，簽署與掛鉤仍待提交時確認。',
-            'Configured. Signing and hooks are checked on commit.',
-          )
-        : t('請設定 Git user.name 與 user.email。', 'Configure Git user.name and user.email.'),
+      appMode
+        ? info.commit
+          ? t('使用 GitHub 登入名稱與 noreply 信箱。', 'GitHub login and noreply email.')
+          : signIn
+        : info.commit
+          ? t(
+              '已設定，簽署與掛鉤仍待提交時確認。',
+              'Configured. Signing and hooks are checked on commit.',
+            )
+          : t('請設定 Git user.name 與 user.email。', 'Configure Git user.name and user.email.'),
     ],
     [
-      'GitHub CLI',
+      appMode ? 'GitHub App' : 'GitHub CLI',
       {
         verified: '@' + info.account,
-        signedOut: t('未登入，請執行 gh auth login。', 'Sign in with gh auth login.'),
+        signedOut: appMode
+          ? signIn
+          : t('未登入，請執行 gh auth login。', 'Sign in with gh auth login.'),
         unavailable: t('待連線驗證。', 'Waiting for GitHub.'),
         unused: t('非 GitHub.com 遠端。', 'Not a GitHub.com remote.'),
       }[info.gh],
@@ -27,29 +42,33 @@ export function accessSummary(info: Results['gitAccess']) {
       transport,
       info.login
         ? '@' + info.login
-        : info.viaCli
-          ? t(
-              '已設定 gh 助手。Git 實際帳號仍待伺服器確認。',
-              'gh helper configured. Git account remains unverified.',
-            )
-          : info.kind === 'https'
+        : appMode
+          ? signIn
+          : info.viaCli
             ? t(
-                'Git 自行選擇憑證，無法從 gh 登入推定帳號。',
-                'Git selects credentials independently of gh.',
+                '已設定 gh 助手。Git 實際帳號仍待伺服器確認。',
+                'gh helper configured. Git account remains unverified.',
               )
-            : info.kind === 'ssh'
+            : info.kind === 'https'
               ? t(
-                  '未能辨識帳號，請檢查 SSH 金鑰與主機設定。',
-                  'Account unknown. Check your SSH key and host configuration.',
+                  'Git 自行選擇憑證，無法從 gh 登入推定帳號。',
+                  'Git selects credentials independently of gh.',
                 )
-              : t('使用遠端指定的傳輸方式。', 'Using the configured Git transport.'),
+              : info.kind === 'ssh'
+                ? t(
+                    '未能辨識帳號，請檢查 SSH 金鑰與主機設定。',
+                    'Account unknown. Check your SSH key and host configuration.',
+                  )
+                : t('使用遠端指定的傳輸方式。', 'Using the configured Git transport.'),
     ],
     [
       t('遠端讀取', 'Remote read'),
       {
         ok: t('成功', 'Succeeded'),
         offline: t('離線待驗', 'Offline, pending'),
-        denied: t('拒絕，請檢查 URL 和 Git 登入。', 'Denied. Check URL and Git credentials.'),
+        denied: appMode
+          ? grant
+          : t('拒絕，請檢查 URL 和 Git 登入。', 'Denied. Check URL and Git credentials.'),
         unknown: t('無法確認，請檢查 origin 與網路。', 'Unknown. Check origin and network access.'),
       }[info.read],
     ],
@@ -65,14 +84,18 @@ export function accessSummary(info: Results['gitAccess']) {
     [
       t('倉庫寫入', 'Repository write'),
       {
-        allowed: t(
-          'gh 帳號有寫入權限，Git 推送仍待驗。',
-          'gh account has write access. Git push is unverified.',
-        ),
-        denied: t(
-          'gh 帳號沒有寫入權限，請核對協作者設定。',
-          'No write access for gh. Check collaborator permissions.',
-        ),
+        allowed: appMode
+          ? t('帳號有寫入權限，Git 推送仍待驗。', 'Account has write access. Git push is unverified.')
+          : t(
+              'gh 帳號有寫入權限，Git 推送仍待驗。',
+              'gh account has write access. Git push is unverified.',
+            ),
+        denied: appMode
+          ? grant
+          : t(
+              'gh 帳號沒有寫入權限，請核對協作者設定。',
+              'No write access for gh. Check collaborator permissions.',
+            ),
         unknown: t(
           '無法確認。僅成功讀取不能證明可寫入。',
           'Unknown. A successful read does not prove write access.',
@@ -110,10 +133,12 @@ export function accessSummary(info: Results['gitAccess']) {
     : info.gh === 'signedOut' || info.gh === 'unavailable'
       ? rows[1][1]
       : info.mismatch
-        ? t(
-            'SSH 與 gh 的帳號不同。請核對金鑰或使用 gh auth switch。',
-            'SSH and gh accounts differ. Check your key or use gh auth switch.',
-          )
+        ? appMode
+          ? signIn
+          : t(
+              'SSH 與 gh 的帳號不同。請核對金鑰或使用 gh auth switch。',
+              'SSH and gh accounts differ. Check your key or use gh auth switch.',
+            )
         : info.read !== 'ok'
           ? rows[3][1]
           : info.write === 'denied'

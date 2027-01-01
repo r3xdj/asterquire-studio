@@ -129,10 +129,14 @@ export function retryTransient<T>(action: () => T, label = '存取工作區鎖')
 export function discardTemporary(
   parent: string,
   dir: string,
-  type: 'state' | 'preview' | 'diagnostic',
+  type: 'state' | 'preview' | 'diagnostic' | 'Asterquire' | '.asterquire-ci',
 ) {
   const name = path.basename(dir)
-  if (path.dirname(dir) !== parent || !new RegExp('^' + type + '-[A-Za-z0-9]{6}$').test(name))
+  if (
+    path.dirname(dir) !== parent ||
+    !name.startsWith(type + '-') ||
+    !/^[A-Za-z0-9]{6}$/.test(name.slice(type.length + 1))
+  )
     throw Error('拒絕清理非工作室暫存目錄')
   const base = path.join(real(parent), name)
   const node = fs.lstatSync(base, { throwIfNoEntry: false })

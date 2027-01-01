@@ -12,9 +12,38 @@ const text = z.string()
 const patch = z.object({ path: text, version: text, raw: text.max(12_000_000) })
 const kind = z.enum(['post', 'draft', 'locked-draft', 'locked', 'private-page', 'work'])
 export const commands = {
-  updates: z.enum(['start', 'status', 'check', 'later', 'skip', 'toggle', 'download', 'show', 'open']),
+  updates: z.enum([
+    'start',
+    'status',
+    'check',
+    'later',
+    'skip',
+    'unskip',
+    'toggle',
+    'download',
+    'show',
+    'open',
+  ]),
   quit: z.null(),
   startup: z.null(),
+  setupTool: z.enum(['git', 'gh', 'node']),
+  installSite: text.min(1).max(4000),
+  initGit: text.min(1).max(4000),
+  githubApp: z.strictObject({
+    action: z.enum(['status', 'start', 'open', 'install', 'poll', 'cancel', 'logout', 'cli']),
+    remember: z.boolean().optional(),
+  }),
+  repositories: z.null(),
+  appRepository: z.strictObject({
+    action: z.enum(['download', 'link']),
+    id: z.number().int().positive(),
+    name: z
+      .string()
+      .regex(/^[\w-]+\/[\w.-]+$/)
+      .max(150),
+    confirm: z.literal(true),
+    workspace: z.string().max(4000),
+  }),
   rescueDrafts: z.array(patch).min(1),
   localDraft: localDraftRequest,
   starter: z.object({
@@ -313,6 +342,12 @@ export type Project = Awaited<ReturnType<typeof import('../main/environment').en
 export type Results = {
   updates: ReturnType<import('../main/updates').Updates['snapshot']>
   quit: void
+  githubApp: ReturnType<import('../main/github-app').GithubApp['status']>
+  repositories: import('../main/app-repository').Repository[]
+  appRepository: string | null
+  setupTool: 'installed' | 'opened' | 'cancelled'
+  installSite: Results['inspect'] | null
+  initGit: boolean
   startup: Awaited<ReturnType<typeof import('../main/startup').startup>>
   rescueDrafts: string | null
   localDraft: import('./local-drafts').LocalDraftResult

@@ -18,7 +18,7 @@ if (process.platform !== 'darwin') {
 } else {
   assert.ok(['x64', 'arm64'].includes(process.arch))
   assert.equal(process.versions.node.split('.')[0], '24', 'Select Node.js 24 before starting Studio.')
-  for (const tool of ['node', 'npm', 'git', 'gh']) {
+  for (const tool of ['node', 'npm', 'git']) {
     const version = execFileSync(tool, ['--version'], { encoding: 'utf8', timeout: 8000 })
     console.log(tool, version.split('\n')[0])
   }

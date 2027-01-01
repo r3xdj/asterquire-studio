@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { gitEnvironment } from './git-env'
+import { activeApp, appEnvironment, appTransport } from './app-session'
 import { commitIdentity, githubAccount, unavailable, type Probe } from './startup'
 import { hash } from './store'
 
@@ -36,23 +37,25 @@ type Relation = 'unborn' | 'changed' | 'diverged' | 'behind' | 'ahead' | 'equal'
 async function policy(
   repo: string,
   request: (suffix: string) => Promise<any>,
+  appMode: boolean,
 ): Promise<{ write: Write; rule: Rule; visibility: Visibility; repositoryId: string }> {
   const [info, rules, branch] = await Promise.all([
     request(''),
     request('/rules/branches/main?per_page=100'),
     request('/branches/main'),
   ])
-  const write =
-    info?.full_name?.toLowerCase() !== repo.toLowerCase()
-      ? 'unknown'
-      : info.archived || info.disabled || info.permissions?.push === false
-        ? 'denied'
-        : info.permissions?.push === true
-          ? 'allowed'
-          : 'unknown'
+  const matched =
+    typeof info?.full_name === 'string' && info.full_name.toLowerCase() === repo.toLowerCase()
+  const write = !matched
+    ? 'unknown'
+    : info.archived || info.disabled || info.permissions?.push === false
+      ? 'denied'
+      : info.permissions?.push === true
+        ? 'allowed'
+        : 'unknown'
   const types = Array.isArray(rules) ? rules.map((r) => r?.type) : []
   const protection =
-    branch?.protected && !types.includes('pull_request')
+    !appMode && branch?.protected && !types.includes('pull_request')
       ? await request('/branches/main/protection')
       : null
   const rule =
@@ -63,10 +66,7 @@ async function policy(
         : branch?.protected === false && Array.isArray(rules)
           ? 'none'
           : 'unknown'
-  const identified =
-    info?.full_name?.toLowerCase() === repo.toLowerCase() &&
-    Number.isSafeInteger(info.id) &&
-    info.id > 0
+  const identified = matched && Number.isSafeInteger(info.id) && info.id > 0
   const visibility = !identified
     ? 'unknown'
     : info.visibility === 'private' && info.private === true
@@ -127,8 +127,15 @@ async function transport(
 
 // No fetch, ref update, commit or write probe. The Git transport and gh API are independent.
 export async function inspectAccess(cwd: string, check = probe) {
+  const app = activeApp()
+  const login = app?.login,
+    userId = app?.userId
+  function assertSession() {
+    if (activeApp() !== app || app?.login !== login || app?.userId !== userId)
+      throw Error('GitHub 登入方式或帳號已變更，請重新核對。')
+  }
   const env = {
-    ...gitEnvironment(),
+    ...(app ? appEnvironment(app) : gitEnvironment()),
     LC_ALL: 'C',
     GIT_OPTIONAL_LOCKS: '0',
     GIT_NO_LAZY_FETCH: '1',
@@ -139,13 +146,19 @@ export async function inspectAccess(cwd: string, check = probe) {
     SSH_ASKPASS_REQUIRE: 'never',
     GCM_INTERACTIVE: 'never',
   }
-  const git = (...args: string[]) =>
-    check(
+  const git = async (...args: string[]) => {
+    const options =
+      app && args[0] === 'ls-remote' && args.includes('origin')
+        ? await appTransport(cwd, args)
+        : { args, env }
+    assertSession()
+    return check(
       'git',
-      ['-c', 'core.fsmonitor=false', '-c', 'credential.interactive=false', ...args],
-      env,
+      ['-c', 'core.fsmonitor=false', '-c', 'credential.interactive=false', ...options.args],
+      options.env,
       cwd,
     )
+  }
   const local = (...args: string[]) => git(...args).catch(() => '')
   const [url, push, head, identity] = await Promise.all([
     local('remote', 'get-url', '--all', 'origin'),
@@ -154,11 +167,13 @@ export async function inspectAccess(cwd: string, check = probe) {
     commitIdentity(cwd, false, check),
   ])
   const single = !!url && !/[\r\n]/.test(url)
-  const same = single && url === push && url === displayRemote(url)
+  assertSession()
   const repo = single ? githubName(url) : undefined
+  const same = single && url === push && url === displayRemote(url) && (!app || !!repo)
   const remote = single ? displayRemote(url) : ''
   const request = async (suffix: string) => {
     try {
+      if (app) return await app.api('/repos/' + repo + suffix)
       return JSON.parse(
         await check('gh', ['api', 'repos/' + repo + suffix, '--hostname', 'github.com'], env, cwd),
       )
@@ -168,21 +183,24 @@ export async function inspectAccess(cwd: string, check = probe) {
   }
   const [account, connection, rights, tip] = await Promise.all([
     repo ? githubAccount(cwd, check) : { state: 'unused' as const, login: '' },
-    transport(url, repo, env, cwd, check, git),
+    app
+      ? { kind: 'https', login: app.login, viaCli: false }
+      : transport(url, repo, env, cwd, check, git),
     repo
-      ? policy(repo, request)
+      ? policy(repo, request, !!app)
       : {
           write: 'unknown' as const,
           rule: 'unknown' as const,
           visibility: 'unknown' as const,
           repositoryId: '',
         },
-    single
+    (app ? same : single)
       ? git('ls-remote', '--refs', 'origin', 'refs/heads/main')
-          .then((line) => ({
-            read: 'ok' as Read,
-            oid: /^([a-f0-9]{40}|[a-f0-9]{64})\s+refs\/heads\/main$/.exec(line)?.[1] || '',
-          }))
+          .then((line) => {
+            const oid = /^([a-f0-9]{40}|[a-f0-9]{64})\s+refs\/heads\/main$/.exec(line)?.[1] || ''
+            if (app && line && !oid) throw Error()
+            return { read: 'ok' as Read, oid }
+          })
           .catch((e) => ({
             read: (unavailable(e)
               ? 'offline'
@@ -210,6 +228,7 @@ export async function inspectAccess(cwd: string, check = probe) {
     connection.login.toLowerCase() !== account.login.toLowerCase()
   )
   const report = {
+    appMode: !!app,
     remote,
     same,
     head,
@@ -223,12 +242,18 @@ export async function inspectAccess(cwd: string, check = probe) {
     ...rights,
     mismatch,
   }
-  return { ...report, fingerprint: hash(JSON.stringify([report, url, push])) }
+  assertSession()
+  return { ...report, fingerprint: hash(JSON.stringify([report, url, push, app?.userId])) }
 }
 
 export type Access = Awaited<ReturnType<typeof inspectAccess>>
 export function requirePushAccess(p: Access, rewrite = false) {
   if (!p.same) throw Error('請核對 origin，抓取與推送必須是同一個不含登入資訊的網址。')
+  if (p.appMode) {
+    if (p.gh !== 'verified' || !p.account || p.mismatch || !p.repositoryId || p.write !== 'allowed')
+      throw Error('GitHub App 帳號或倉庫寫入權限尚未核實，請重新登入並確認已授權此倉庫。')
+    if (p.read !== 'ok') throw Error('GitHub App 無法讀取遠端，請檢查網路與倉庫授權。')
+  }
   if (p.gh === 'signedOut') throw Error('請執行 gh auth login --hostname github.com 後重試。')
   if (p.gh === 'unavailable' || p.read === 'offline')
     throw Error('連線待驗，提交仍在本機。恢復連線後請重新檢查並確認推送。')

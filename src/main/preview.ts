@@ -148,6 +148,9 @@ export class Preview {
   private base = ''
   private marker = ''
   author = ''
+  get usingDependencies() {
+    return !!(this.child || this.pending || this.active || this.dir)
+  }
   get origin() {
     return this.base
   }

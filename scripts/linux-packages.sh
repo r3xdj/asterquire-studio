@@ -69,7 +69,7 @@ size = $(size)
 arch = x86_64
 license = MIT
 EOF
-for dep in alsa-lib at-spi2-core gtk3 libdrm libxss mesa nss git github-cli npm; do
+for dep in alsa-lib at-spi2-core gtk3 libdrm libxss mesa nss git npm; do
   echo "depend = $dep" >> "$root/.PKGINFO"
 done
 stamp
@@ -93,7 +93,7 @@ Architecture: amd64
 Maintainer: $maintainer
 Homepage: $url
 Installed-Size: $(( ($(size) + 1023) / 1024 ))
-Depends: libgtk-3-0, libnss3, libasound2, libgbm1, libdrm2, libxss1, libxkbcommon0, libatk-bridge2.0-0, libnotify4, git, gh, npm
+Depends: libgtk-3-0, libnss3, libasound2, libgbm1, libdrm2, libxss1, libxkbcommon0, libatk-bridge2.0-0, libnotify4, git, npm
 Description: $summary
 EOF
 stamp
@@ -119,7 +119,7 @@ License: MIT
 URL: $url
 BuildArch: x86_64
 AutoReqProv: no
-Requires: gtk3, nss, alsa-lib, mesa-libgbm, libdrm, libXScrnSaver, libxkbcommon, at-spi2-atk, libnotify, git, gh, npm
+Requires: gtk3, nss, alsa-lib, mesa-libgbm, libdrm, libXScrnSaver, libxkbcommon, at-spi2-atk, libnotify, git, npm
 
 %description
 $summary

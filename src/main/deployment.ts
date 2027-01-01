@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { z } from 'zod'
+import { activeApp } from './app-session'
 
 const execute = promisify(execFile)
 const sha = z.string().regex(/^[a-f0-9]{40}$/)
@@ -32,6 +33,7 @@ const reports = z.object({
 })
 export type Run = { id: number; name: string; status: string; details?: string }
 export type Monitor = {
+  appMode?: boolean
   sha: string
   repo: string
   time: number
@@ -68,7 +70,29 @@ function pagesDetails(raw?: string | null) {
 
 export async function monitorMain(repo: string, request: Get = github): Promise<Monitor> {
   if (!/^[\w-]+\/[\w-][\w.-]*$/.test(repo)) throw Error('請先確認 GitHub 遠端名稱')
+  const app = activeApp()
+  // The minimal GitHub App can read refs but cannot read Actions or Checks.
+  // "Unknown" and "no runs" are different states. Never switch accounts via gh.
+  if (app) {
+    const { login, userId } = app
+    const ref = await Promise.resolve()
+      .then(() => app.api('/repos/' + repo + '/git/ref/heads/main'))
+      .catch(() => null)
+    if (activeApp() !== app || app.userId !== userId || app.login !== login)
+      throw Error('GitHub 登入方式或帳號已變更，請重新核對。')
+    const result = tip.safeParse(ref)
+    if (!result.success) throw Error('未知，請確認網路與 GitHub App 讀取 main 的權限')
+    return {
+      appMode: true,
+      sha: result.data.object.sha,
+      repo,
+      time: Date.now(),
+      actions: null,
+      pages: null,
+    }
+  }
   const get = async (route: string) => {
+    if (activeApp()) throw Error('GitHub 登入方式或帳號已變更，請重新核對。')
     try {
       return await request('repos/' + repo + '/' + route)
     } catch {
@@ -86,6 +110,7 @@ export async function monitorMain(repo: string, request: Get = github): Promise<
     get('commits/' + head + '/check-runs?filter=latest&per_page=100'),
   ])
   if ((await current()) !== head) throw Error('查詢時遠端 main 已更新，請重新查詢')
+  if (activeApp()) throw Error('GitHub 登入方式或帳號已變更，請重新核對。')
   const a = workflows.safeParse(actions),
     p = reports.safeParse(checks)
   const status = (r: z.infer<typeof check>) =>

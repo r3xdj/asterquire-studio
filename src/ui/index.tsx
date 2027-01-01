@@ -1,6 +1,9 @@
+import { InstallSite } from './InstallSite'
+import { DownloadSite } from './AppRepository'
 import { Starter, folderPath } from './Starter'
 import { QuickDrafts } from './QuickDrafts'
-import { Startup } from './Startup'
+import { RecheckSignIn, Startup } from './Startup'
+import { GitHubAccount } from './GitHubAccount'
 import { zoomKey } from '../shared/platform'
 import { WritingStatus } from './WritingTools'
 import { Manual, openGuide } from './Manual'
@@ -91,7 +94,9 @@ export function Connect() {
     [trust, allow] = useState(false),
     [operation, start] = useState<'starter' | 'choose' | 'inspect' | 'open' | null>(null),
     [err, error] = useState('')
-  const busy = operation !== null
+  const [authorizing, setAuthorizing] = useState(false)
+  const recheckSignIn = React.useContext(RecheckSignIn)
+  const busy = operation !== null || authorizing
   const selectedPath = folderPath(dir)
   const en = isEnglish()
   const edited = useRef(false)
@@ -153,7 +158,16 @@ export function Connect() {
         <h2>個人寫作工作室</h2>
       </div>
       <div id="tourStart" />
+      {!window.studio.practice && !app.project && (
+        <GitHubAccount
+          screen="connect"
+          disabled={operation !== null}
+          onPending={setAuthorizing}
+          onChange={recheckSignIn}
+        />
+      )}
       {!window.studio.practice && !app.project && <Starter site={dir} ready={!!result?.writable && result.root===dir} busy={busy} onBusy={v=>start(v?"starter":null)} onReady={path=>{edited.current=true;set(path);allow(false);checked(undefined);error("")}}/>}
+      {!window.studio.practice && !app.project && <DownloadSite busy={busy} onBusy={v=>start(v?'starter':null)} onReady={path=>{edited.current=true;set(path);allow(false);checked(undefined);error("")}}/>}
       <h2>連接 Blog 專案</h2>
       <p className="mut">
         {window.studio.practice
@@ -262,12 +276,14 @@ export function Connect() {
             {result.compatible && (!result.installed || !!result.mismatch.length) && (
               <small>
                 {en
-                  ? 'You can write now. For preview, review the site scripts, then run this in the site folder and click Inspect again.'
-                  : '可以先寫作。要預覽時，請先確認專案指令可信任，在網站資料夾執行下列指令後再按「檢查」。'}
+                  ? 'You can write now. Studio can install and recheck the preview dependencies for you.'
+                  : '可以先寫作。需要預覽時，可由 Studio 安裝套件並重新檢查。'}
                 <br />
                 <code>{navigator.platform.startsWith('Win') ? 'npm.cmd' : 'npm'} {result.hasLock ? 'ci' : 'install'} --include=optional</code>
               </small>
             )}
+            {!app.project && <InstallSite key={result.root} report={result} disabled={busy}
+              onBusy={v=>start(v?'starter':null)} onResult={checked}/>}
             {!result.writable && (
               <small>
                 {result.denied.length
@@ -1251,10 +1267,12 @@ function App() {
   )
 }
 createRoot(document.getElementById('root')!).render(
-  <Startup>
-    <App />
+  <>
     <UpdateReminder />
-    <Manual />
-    <Tour />
-  </Startup>,
+    <Startup>
+      <App />
+      <Manual />
+      <Tour />
+    </Startup>
+  </>,
 )

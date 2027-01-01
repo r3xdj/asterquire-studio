@@ -126,13 +126,15 @@ const settings = z.object({
   schema: z.literal(1),
   skip: z.string(),
   snooze: z.number(),
+  // Older preferences used a global deadline. Respect it until it expires.
+  snoozeVersion: z.string().default(''),
   automatic: z.boolean(),
 })
 export type Action =
-  'start' | 'status' | 'check' | 'later' | 'skip' | 'toggle' | 'download' | 'show' | 'open'
+  'start' | 'status' | 'check' | 'later' | 'skip' | 'unskip' | 'toggle' | 'download' | 'show' | 'open'
 export class Updates {
   private latest?: ReturnType<typeof selectRelease>
-  private options = { schema: 1 as const, skip: '', snooze: 0, automatic: false }
+  private options = { schema: 1 as const, skip: '', snooze: 0, snoozeVersion: '', automatic: false }
   private state = 'unchecked'
   private downloaded = ''
   private busy = false
@@ -182,6 +184,11 @@ export class Updates {
   }
   snapshot() {
     const available = this.latest
+    const ignored = semver.valid(this.options.skip)
+    const snoozed =
+      !!available &&
+      this.options.snooze > Date.now() &&
+      (!this.options.snoozeVersion || available.version === this.options.snoozeVersion)
     return {
       current: this.current,
       install: this.install,
@@ -190,13 +197,15 @@ export class Updates {
       available,
       readOnly: this.readOnly,
       automatic: this.options.automatic,
+      ignored,
+      snoozed,
       downloaded: !!this.downloaded,
       busy: this.busy,
       notify:
         !!available &&
         (this.install !== 'dmg' || available.installerReady) &&
-        available.version !== this.options.skip &&
-        this.options.snooze < Date.now(),
+        available.version !== ignored &&
+        !snoozed,
     }
   }
   async run(action: Action, open: (url: string) => Promise<void>, show: (p: string) => void) {
@@ -240,8 +249,13 @@ export class Updates {
           )
             await this.download()
         }
-      } else if (action === 'later') this.save({ snooze: Date.now() + 86400000 })
-      else if (action === 'skip' && this.latest) this.save({ skip: this.latest.version })
+      } else if (action === 'later' && this.latest) {
+        const tomorrow = new Date()
+        tomorrow.setHours(24, 0, 0, 0)
+        this.save({ snooze: tomorrow.getTime(), snoozeVersion: this.latest.version })
+      } else if (action === 'skip' && this.latest)
+        this.save({ skip: this.latest.version, snooze: 0, snoozeVersion: '' })
+      else if (action === 'unskip') this.save({ skip: '' })
       else if (action === 'toggle') this.save({ automatic: !this.options.automatic })
       else if (action === 'download') await this.download()
       else if (action === 'show' && this.downloaded) show(this.downloaded)

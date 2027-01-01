@@ -1,4 +1,5 @@
 import { gitEnvironment } from './git-env'
+import { activeApp, appEnvironment, appTransport } from './app-session'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import fs from 'node:fs'
@@ -17,13 +18,51 @@ export class RemoteChanged extends Error {}
 // Only fixed, user-facing explanations may cross the process boundary.
 export class SettingsRepoProblem extends Error {}
 export type Remote = { id: string; url: string }
+const sessions = new WeakMap<
+  Remote,
+  { app: NonNullable<ReturnType<typeof activeApp>>; userId: number; login: string }
+>()
+const changed = 'GitHub 登入方式或帳號已變更，請重新核對。'
+const inaccessible = 'GitHub App 無法讀取遠端，請檢查網路與倉庫授權。'
 export async function verify(repo: string): Promise<Remote> {
-  if (!/^[\w-]+\/[\w.-]+$/.test(repo)) throw new SettingsRepoProblem('設定庫名稱格式錯誤')
+  if (!/^[\w-]+\/[\w.-]+$/.test(repo) || /\/\.{1,2}$/.test(repo))
+    throw new SettingsRepoProblem('設定庫名稱格式錯誤')
+  const app = activeApp()
+  if (app) {
+    const { login, userId } = app
+    if (!login || !userId) throw Error(inaccessible)
+    let info
+    try {
+      info = await app.api('/repos/' + repo)
+    } catch {
+      throw Error(inaccessible)
+    }
+    if (activeApp() !== app || app.userId !== userId || app.login !== login) throw Error(changed)
+    // gh's GraphQL ID is REST node_id, not the numeric REST ID. Renaming a
+    // repository never transfers a settings binding to the previous name's new owner.
+    if (
+      info?.visibility !== 'private' ||
+      info.private !== true ||
+      info.permissions?.admin !== true ||
+      info.permissions.push === false ||
+      info.archived ||
+      info.disabled ||
+      typeof info.full_name !== 'string' ||
+      info.full_name.toLowerCase() !== repo.toLowerCase() ||
+      typeof info.node_id !== 'string' ||
+      !/^[A-Za-z0-9_=+/-]{1,256}$/.test(info.node_id)
+    )
+      throw new SettingsRepoProblem('僅接受本人管理的私人設定庫')
+    const remote = { id: info.node_id, url: 'https://github.com/' + info.full_name + '.git' }
+    sessions.set(remote, { app, userId, login })
+    return remote
+  }
   const result = await execute(
     'gh',
     ['repo', 'view', repo, '--json', 'nameWithOwner,id,visibility,viewerPermission'],
     options,
   )
+  if (activeApp()) throw Error(changed)
   const info = JSON.parse(result.stdout)
   if (
     info.visibility !== 'PRIVATE' ||
@@ -45,22 +84,53 @@ export async function withStateRepo<T>(
   parent: string,
   remote: Remote,
   action: (repo: StateRepo) => Promise<T>,
+  transportFor = appTransport,
 ) {
+  const session = sessions.get(remote),
+    app = session?.app
+  const assertSession = () => {
+    if (activeApp() !== app || session?.userId !== app?.userId || session?.login !== app?.login)
+      throw Error(changed)
+  }
+  assertSession()
+  const localEnv: NodeJS.ProcessEnv = app ? appEnvironment(app) : options.env
+  // Keep the existing Studio service identity on private preference commits.
+  if (app)
+    for (const key of [
+      'GIT_AUTHOR_NAME',
+      'GIT_AUTHOR_EMAIL',
+      'GIT_COMMITTER_NAME',
+      'GIT_COMMITTER_EMAIL',
+    ])
+      delete localEnv[key]
   const dir = fs.mkdtempSync(path.join(parent, 'state-'))
-  const git = async (...args: string[]) =>
-    (
-      await execute(
+  const git = async (...args: string[]) => {
+    assertSession()
+    try {
+      const transport =
+        app && ['ls-remote', 'fetch', 'push'].includes(args[0]) && args.includes('origin')
+          ? await transportFor(dir, args)
+          : { args, env: localEnv }
+      assertSession()
+      const result = await execute(
         'git',
         [
           '-c',
           'core.hooksPath=' + path.join(dir, '.git', 'no-hooks'),
           '-c',
           'core.autocrlf=false',
-          ...args,
+          ...transport.args,
         ],
-        { ...options, cwd: dir },
+        { ...options, cwd: dir, env: transport.env },
       )
-    ).stdout.trim()
+      assertSession()
+      return result.stdout.trim()
+    } catch (error) {
+      assertSession()
+      if (app) throw Error(inaccessible)
+      throw error
+    }
+  }
   try {
     await git('init', '--quiet', '--initial-branch=main', '--template=')
     await git('remote', 'add', 'origin', remote.url)

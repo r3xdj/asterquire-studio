@@ -1,3 +1,4 @@
+import { activeApp } from './app-session'
 import { execFile } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -32,6 +33,18 @@ export function unavailable(error: unknown) {
 }
 
 export async function githubAccount(cwd: string, check = probe) {
+  const account = activeApp()
+  if (account) {
+    try {
+      const user = await account.api('/user')
+      if (user.id === account.userId && user.login === account.login)
+        return { state: 'verified' as const, login: account.login }
+    } catch (e) {
+      if (account.authenticated && (e as NodeJS.ErrnoException).code === 'ENETUNREACH')
+        return { state: 'unavailable' as const, login: account.login }
+    }
+    return { state: 'signedOut' as const, login: '' }
+  }
   const env = {
     ...gitEnvironment(),
     GH_HOST: 'github.com',
@@ -58,6 +71,11 @@ export async function githubAccount(cwd: string, check = probe) {
 
 export async function commitIdentity(cwd: string, global: boolean, check = probe) {
   const env = gitEnvironment()
+  const app = activeApp()
+  if (app) {
+    const ok = !!app.userId && !!app.login
+    return { name: ok, email: ok }
+  }
   const option = global ? ['--global'] : []
   const [name, email] = await Promise.all(
     ['user.name', 'user.email'].map((key) =>
@@ -77,20 +95,21 @@ export async function startup(profile: string, systemPath: string, bundled: bool
       .then((x) => x.split(/\r?\n/)[0].slice(0, 120))
       .catch(() => '')
   const win = process.platform === 'win32'
+  const app = activeApp()
   const node = version('node')
   const [activeNode, systemNode, npm, git, gh, identity, account] = await Promise.all([
     node,
     bundled ? version('node', ['--version'], { ...env, PATH: systemPath }) : node,
     win ? version('cmd.exe', ['/d', '/c', 'npm.cmd --version']) : version('npm'),
     version('git'),
-    version('gh'),
+    app ? '' : version('gh'),
     commitIdentity(profile, true, check),
     githubAccount(profile, check),
   ])
   const compatible = satisfies(activeNode, requiredNode)
-  const tools = !!(compatible && npm && git && gh && identity.name && identity.email)
-  const marker = path.join(profile, 'setup-v1')
-  const fingerprint = hash('github.com/' + account.login.toLowerCase())
+  const tools = !!(compatible && npm && git && (app || gh) && identity.name && identity.email)
+  const marker = path.join(profile, app ? 'setup-app-v1' : 'setup-v1')
+  const fingerprint = hash('github.com/' + account.login.toLowerCase() + (app ? '/' + app.userId : ''))
   let cached = false
   try {
     cached = !!account.login && fs.readFileSync(marker, 'utf8') === fingerprint
@@ -103,11 +122,12 @@ export async function startup(profile: string, systemPath: string, bundled: bool
   try {
     fs.accessSync(profile, fs.constants.W_OK)
     if (tools && account.state === 'verified' && !cached) atomic(marker, fingerprint)
-    if (account.state === 'signedOut' && gh && fs.existsSync(marker)) fs.unlinkSync(marker)
+    if (account.state === 'signedOut' && (gh || app) && fs.existsSync(marker)) fs.unlinkSync(marker)
   } catch {
     writable = false
   }
   return {
+    appMode: !!app,
     win,
     mac: process.platform === 'darwin',
     activeNode,

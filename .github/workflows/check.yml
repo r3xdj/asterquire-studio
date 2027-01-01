@@ -62,7 +62,7 @@ jobs:
         working-directory: studio
         run: |
           npm run build
-          for suite in startup starter desktop workspace-lock timeline profile-badges search-replace; do
+          for suite in startup github-login starter desktop workspace-lock timeline profile-badges search-replace; do
             echo "Running $suite"
             timeout -k 15s 5m xvfb-run -a node "tests/$suite.cjs"
           done

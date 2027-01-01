@@ -1,6 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { SetupTools } from './SetupTools'
+import { createContext, useEffect, useState, type ReactNode } from 'react'
 import { CircleAlert, CircleCheck, Copy, RefreshCw } from 'lucide-react'
 import { api, app } from './studio'
+import { GitHubAccount } from './GitHubAccount'
 import { isEnglish, setLanguage } from './i18n'
 import type { Results } from '../shared/api'
 import './startup.css'
@@ -35,7 +37,7 @@ function Command({ value }: { value: string }) {
   )
 }
 
-function Checks({ report: p }: { report: Results['startup'] }) {
+function Checks({ report: p, appMode }: { report: Results['startup']; appMode: boolean }) {
   const missing = text(
     '找不到指令，請安裝並確認 PATH。',
     'Command unavailable. Install it and check PATH.',
@@ -92,44 +94,61 @@ function Checks({ report: p }: { report: Results['startup'] }) {
         p.win || p.mac ? nodeInstall : install('', 'npm'),
       )}
       {row('Git', !!p.git, p.git || missing, install('Git.Git', 'git'))}
-      {row('GitHub CLI', !!p.gh, p.gh || missing, install('GitHub.cli', 'github-cli'))}
-      {row(
-        'user.name',
-        p.identity.name,
-        p.identity.name
-          ? configured
-          : text('將 NAME 換成要顯示在提交紀錄的名稱。', 'Replace NAME with your public commit name.'),
-        ['git config --global user.name "NAME"'],
-      )}
-      {row(
-        'user.email',
-        p.identity.email,
-        p.identity.email
-          ? configured
-          : text(
-              '將 EMAIL 換成 GitHub 已驗證或 noreply 信箱。',
-              'Replace EMAIL with your verified or GitHub noreply address.',
-            ),
-        ['git config --global user.email "EMAIL"'],
-      )}
-      {row(
-        text('GitHub 登入', 'GitHub login'),
-        p.authenticated,
-        p.offline
-          ? text('離線，使用上次認證紀錄。', 'Offline. Using the previous verification.')
-          : p.authenticated
-            ? text('已核對目前帳號。', 'Active account verified.')
-            : p.auth === 'unavailable'
-              ? text(
-                  '目前無法連線驗證。這部裝置第一次使用此帳號須連線。',
-                  'GitHub unavailable. This device needs a connection to verify this account once.',
-                )
-              : text(
-                  '請先安裝 gh，再登入 GitHub.com 或更新已失效的登入。',
-                  'Install gh, then sign in to GitHub.com or renew an expired login.',
-                ),
-        ['gh auth login --hostname github.com', 'gh auth status --hostname github.com'],
-      )}
+      {appMode
+        ? row(
+            'GitHub App',
+            p.appMode && p.authenticated,
+            !p.appMode
+              ? text('請先取得登入碼並完成授權。', 'Request a sign-in code and approve Studio.')
+              : p.authenticated
+                ? text('已核對帳號及提交身分。', 'Account and commit identity verified.')
+                : text('請確認連線並重新授權。', 'Check your connection and reauthorize.'),
+          )
+        : !p.appMode && (
+            <>
+              {row('GitHub CLI', !!p.gh, p.gh || missing, install('GitHub.cli', 'github-cli'))}
+              {row(
+                'user.name',
+                p.identity.name,
+                p.identity.name
+                  ? configured
+                  : text(
+                      '將 NAME 換成要顯示在提交紀錄的名稱。',
+                      'Replace NAME with your public commit name.',
+                    ),
+                ['git config --global user.name "NAME"'],
+              )}
+              {row(
+                'user.email',
+                p.identity.email,
+                p.identity.email
+                  ? configured
+                  : text(
+                      '將 EMAIL 換成 GitHub 已驗證或 noreply 信箱。',
+                      'Replace EMAIL with your verified or GitHub noreply address.',
+                    ),
+                ['git config --global user.email "EMAIL"'],
+              )}
+              {row(
+                text('GitHub 登入', 'GitHub login'),
+                p.authenticated,
+                p.offline
+                  ? text('離線，使用上次認證紀錄。', 'Offline. Using the previous verification.')
+                  : p.authenticated
+                    ? text('已核對目前帳號。', 'Active account verified.')
+                    : p.auth === 'unavailable'
+                      ? text(
+                          '目前無法連線驗證。這部裝置第一次使用此帳號須連線。',
+                          'GitHub unavailable. This device needs a connection to verify this account once.',
+                        )
+                      : text(
+                          '請先安裝 gh，再登入 GitHub.com 或更新已失效的登入。',
+                          'Install gh, then sign in to GitHub.com or renew an expired login.',
+                        ),
+                ['gh auth login --hostname github.com', 'gh auth status --hostname github.com'],
+              )}
+            </>
+          )}
       {!p.writable &&
         row(
           text('本機設定', 'Local settings'),
@@ -143,10 +162,13 @@ function Checks({ report: p }: { report: Results['startup'] }) {
   )
 }
 
+export const RecheckSignIn = createContext<() => void>(() => {})
 export function Startup({ children }: { children: ReactNode }) {
   const [report, show] = useState<Results['startup']>()
   const [busy, wait] = useState(true)
   const [failed, fail] = useState(false)
+  const [appMode, selectApp] = useState<boolean>()
+  const [authorizing, authorize] = useState(false)
   const [, refresh] = useState(0)
   async function retry() {
     wait(true)
@@ -164,16 +186,24 @@ export function Startup({ children }: { children: ReactNode }) {
   useEffect(() => {
     void retry()
   }, [])
+  function recheckSignIn() {
+    if (app.project) return
+    show(undefined)
+    selectApp(undefined)
+    authorize(false)
+    void retry()
+  }
   useEffect(() => {
     if (!report?.offline) return
     // Keep the editor mounted even if an account expires during this session.
     let running = false
+    let active = true
     const check = async () => {
       if (running || !navigator.onLine || !app.githubPending) return
       running = true
       try {
         const result = await api('startup', null)
-        if (result.ready && !result.offline) {
+        if (active && result.ready && !result.offline) {
           app.githubPending = false
           app.connectivity(true)
           show(result)
@@ -187,11 +217,13 @@ export function Startup({ children }: { children: ReactNode }) {
     window.addEventListener('online', check)
     const timer = window.setInterval(check, 60_000)
     return () => {
+      active = false
       window.removeEventListener('online', check)
       window.clearInterval(timer)
     }
   }, [report])
-  if (report?.ready) return <>{children}</>
+  if (report?.ready)
+    return <RecheckSignIn.Provider value={recheckSignIn}>{children}</RecheckSignIn.Provider>
   return (
     <main className="intro">
       <section className="setupPanel" aria-busy={busy}>
@@ -214,6 +246,15 @@ export function Startup({ children }: { children: ReactNode }) {
               : text('完成設定即可開始寫作', 'Finish setup to start writing')}
           </h1>
         </div>
+        {!window.studio.practice && report && (
+          <GitHubAccount
+            screen="setup"
+            disabled={busy}
+            onPending={authorize}
+            onSelect={selectApp}
+            onChange={retry}
+          />
+        )}
         {failed && (
           <p role="alert">{text('檢查失敗，請重試。', 'Setup check failed. Please retry.')}</p>
         )}
@@ -221,7 +262,10 @@ export function Startup({ children }: { children: ReactNode }) {
           <>
             <p>
               {report.win
-                ? text('請在 PowerShell 執行缺少項目的指令。', 'Run any missing steps in PowerShell.')
+                ? text(
+                    '可在下方安裝缺少的工具，或手動使用 PowerShell。',
+                    'Install missing tools below or use PowerShell.',
+                  )
                 : report.mac
                   ? text(
                       'macOS 開發模式使用系統 Node.js。以下範例以 Homebrew 安裝。',
@@ -236,7 +280,12 @@ export function Startup({ children }: { children: ReactNode }) {
                 'After changing PATH, quit and reopen Studio.',
               )}
             </p>
-            <Checks report={report} />
+            <Checks report={report} appMode={appMode ?? report.appMode} />
+            <SetupTools
+              report={{ ...report, appMode: appMode ?? report.appMode }}
+              disabled={busy || authorizing || window.studio.practice}
+              onRetry={retry}
+            />
           </>
         )}
         {(!busy || report) && (
@@ -247,7 +296,7 @@ export function Startup({ children }: { children: ReactNode }) {
                 'Connect once to verify. You can then write offline and choose when to commit and push.',
               )}
             </small>
-            <button className="primary" disabled={busy} onClick={retry}>
+            <button className="primary" disabled={busy || authorizing} onClick={retry}>
               <RefreshCw />
               {text('重新檢查', 'Check again')}
             </button>

@@ -54,3 +54,74 @@
   padding-block: 14px;
   border-top: 1px solid var(--line);
 }
+.githubAccount {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin: 14px 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.githubAccount p,
+.githubAccount small {
+  display: block;
+  margin: 0.65em 0;
+  color: var(--mut);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.githubAccount [role='alert'] {
+  color: var(--text);
+  border-inline-start: 3px solid var(--accent);
+  padding-inline-start: 10px;
+}
+.githubAccount .row {
+  flex-wrap: wrap;
+}
+.githubAccount button {
+  white-space: normal;
+  height: auto;
+  min-height: 32px;
+}
+.githubAccount .githubModes {
+  margin-top: 10px;
+  gap: 5px;
+}
+.githubAccount .githubModes button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--sel);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.githubAccount .githubDevice {
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+}
+.githubDevice code,
+.githubDevice time {
+  font-variant-numeric: tabular-nums;
+}
+.githubDevice code {
+  font-size: 1.35em;
+  letter-spacing: 0.08em;
+  user-select: text;
+  background: var(--sel);
+  border-radius: 7px;
+  padding: 5px 12px;
+}
+.githubAccount label.row {
+  margin: 12px 0 8px;
+  color: var(--text);
+}
+@media (max-width: 560px) {
+  .setupRow {
+    grid-template-columns: 22px minmax(0, 1fr);
+  }
+  .setupRow > div {
+    grid-column: 2;
+    overflow-wrap: anywhere;
+  }
+  .setupCommand {
+    flex-wrap: wrap;
+  }
+}

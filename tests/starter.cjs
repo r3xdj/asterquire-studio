@@ -132,9 +132,51 @@ async function check() {
     await problem(/existing site/)
     assert.equal(fs.readFileSync(lock, 'utf8'), original)
     await page.locator('.siteStarter summary').click()
+    if (!process.env.ASTERQUIRE_NPM_CACHE) {
+      // Keep the real generated site and give npm a local-only installation.
+      const sample = path.join(tmp, randomUUID())
+      fs.cpSync(root, sample, { recursive: true })
+      const deps = { astro: 'file:./adapter' }
+      const write = (file, data) => fs.writeFileSync(path.join(sample, file), JSON.stringify(data))
+      const manifest = JSON.parse(fs.readFileSync(path.join(sample, 'package.json'), 'utf8'))
+      write('package.json', { asterquire: manifest.asterquire, dependencies: deps })
+      fs.mkdirSync(path.join(sample, 'adapter/bin'), { recursive: true })
+      write('adapter/package.json', { name: 'astro', version: '7.0.1' })
+      fs.writeFileSync(path.join(sample, 'adapter/bin/astro.mjs'), '')
+      fs.writeFileSync(path.join(sample, '.npmrc'), 'install-links=true\n')
+      write('package-lock.json', {
+        lockfileVersion: 3,
+        packages: {
+          '': { dependencies: deps },
+          'node_modules/astro': { version: '7.0.1', resolved: 'file:adapter' },
+        },
+      })
+      await site.fill(sample)
+      await inspect.click()
+      const install = page.locator('.folderReport .installSite button')
+      await install.click()
+      await page.locator('.folderReport .installSite[aria-busy=false]').waitFor()
+      assert.ok(!fs.existsSync(path.join(sample, 'node_modules')))
+      await app.evaluate(({ dialog }, sample) => {
+        dialog.showMessageBox = async (_win, options) => ({
+          response:
+            options.detail.includes(sample) && options.detail.includes('npm ci --include=optional')
+              ? 1
+              : 0,
+        })
+      }, sample)
+      await install.click()
+      await install.waitFor({ state: 'detached', timeout: 45000 })
+      assert.ok(fs.existsSync(path.join(sample, 'node_modules/astro/bin/astro.mjs')))
+      assert.equal(await page.locator('#trust').isChecked(), false)
+      console.log('Install from Inspect, cancel, local npm ci and automatic recheck passed.')
+    }
     await site.fill(root)
     await inspect.click()
-    await page.locator('.folderReport b').filter({ hasText: /Timeline filters/ }).waitFor()
+    await page
+      .locator('.folderReport b')
+      .filter({ hasText: /Timeline filters/ })
+      .waitFor()
     assert.ok((await page.locator('.folderReport b').innerText()).includes(path.basename(root)))
     await page.locator('#trust').check()
     await site.fill(theme)
