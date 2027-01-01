@@ -5,6 +5,7 @@ import { WebImage } from './WebImage'
 import { imageReference } from '../shared/image-reference'
 import { useState, useMemo } from 'react'
 import { ChevronDown, ChevronUp, Plus, Trash2, GripVertical } from 'lucide-react'
+import { ProjectIcon } from './ProjectIcon'
 import { ProfileBadges } from './ProfileBadges'
 import type { Badge } from '../shared/profile-icons'
 import { faYoutube, faGithub, faInstagram, faLinkedin } from '@fortawesome/free-brands-svg-icons'
@@ -507,7 +508,16 @@ export function DataForm({ entry }: { entry: Opened }) {
                 { title: '新專案', kind: '', description: '' },
                 (row, p) => (
                   <>
-                    {text(row, p, ['title', 'kind', 'description', 'details', 'note'])}
+                    {text(row, p, ['title', 'kind'])}
+                    {app.project?.projectIcons && (
+                      <ProjectIcon
+                        value={String(row.icon ?? '')}
+                        update={(v) =>
+                          v !== undefined ? change([...p, 'icon'], v) : remove([...p, 'icon'])
+                        }
+                      />
+                    )}
+                    {text(row, p, ['description', 'details', 'note'])}
                     {list([...p, 'links'], '連結', { label: '', url: '' }, (link, q) =>
                       text(link, q, ['label', 'url']),
                     )}

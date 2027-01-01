@@ -1,0 +1,26 @@
+.projectIconPicker {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin-block: 8px;
+}
+.projectIconPicker .grow {
+  min-width: 0;
+}
+.projectIconPicker select {
+  max-width: 100%;
+}
+.projectIconPicker .badgeIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  font-size: 26px;
+  align-self: end;
+}
+.projectIconPicker .badgeIcon :is(svg, img) {
+  display: block;
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}

@@ -1,6 +1,6 @@
 import { relinkEdits, type Rename } from './link-edits'
 import { siteText } from '../shared/model'
-import { legacyTimeline, stickies } from '../shared/schema'
+import { legacyTimeline, projects, stickies } from '../shared/schema'
 import { folderName } from './asset-folders'
 import { topics } from '../shared/model'
 import { autosaveConfig, inScope, type Skip } from '../shared/autosave'
@@ -53,6 +53,7 @@ import {
   schemaVersion,
   supportsTimelineGroups,
   supportsTimelineFilters,
+  supportsProjectIcons,
 } from './contract'
 import { hasTimelineFilters } from '../shared/topics'
 export { inspect } from './contract'
@@ -464,17 +465,25 @@ export class Workspace {
   commitEdits(label: string, edits: Change[], ids?: Record<string, string>) {
     this.authorize()
     const timeline = edits.find((e) => e.path === 'source/about/timeline.yml')
-    if (timeline?.bytes) {
+    const projectList = edits.find((e) => e.path === 'source/projects/projects.yml')
+    if (timeline?.bytes || projectList?.bytes) {
       // Recheck the actual contract on save, including a pending change to that file.
       const schemaEdit = edits.find((e) => e.path === configPath)
       const schema = schemaEdit
         ? schemaVersion(schemaEdit.bytes?.toString('utf8') || '')
         : checkSchema(this.root)
-      const { fields } = parseYAML(timeline.bytes.toString('utf8'))
-      if (!supportsTimelineFilters(schema) && hasTimelineFilters(fields))
-        throw Error('目前主題不支援經歷篩選設定。請先升級主題，再重新連接網站。')
-      if (!supportsTimelineGroups(schema) && !legacyTimeline.safeParse(fields).success)
-        throw Error('目前主題不支援此經歷格式。請先升級主題，再重新連接網站。')
+      if (projectList?.bytes && !supportsProjectIcons(schema)) {
+        const { fields } = parseYAML(projectList.bytes.toString('utf8'))
+        if (projects.parse(fields).groups.some(g => g.items.some(item => item.icon !== undefined)))
+          throw Error('目前主題不支援專案圖示。請先升級主題，再重新連接網站。')
+      }
+      if (timeline?.bytes) {
+        const { fields } = parseYAML(timeline.bytes.toString('utf8'))
+        if (!supportsTimelineFilters(schema) && hasTimelineFilters(fields))
+          throw Error('目前主題不支援經歷篩選設定。請先升級主題，再重新連接網站。')
+        if (!supportsTimelineGroups(schema) && !legacyTimeline.safeParse(fields).success)
+          throw Error('目前主題不支援此經歷格式。請先升級主題，再重新連接網站。')
+      }
     }
     const now = taipeiNow()
     this.store.commit(

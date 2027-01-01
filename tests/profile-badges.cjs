@@ -30,6 +30,17 @@ async function check() {
       read(path.join(theme, 'src/lib/profile-icons.ts')),
     )
     execFileSync(process.execPath, [path.join(theme, 'scripts/create.mjs'), root], { env })
+    const icons = JSON.parse(read(path.join(root, 'package.json'))).asterquire.capabilities.includes(
+      'project-icons',
+    )
+    const projectFile = path.join(root, 'source/projects/projects.yml')
+    const image = '圖示 ' + randomUUID() + '.png'
+    if (icons) {
+      assert.equal(
+        read('src/shared/project-icon.ts'),
+        read(path.join(theme, 'src/lib/project-icon.ts')),
+      )
+    }
     const file = path.join(root, 'source/about/index.md')
     const initial = read(file)
     app = await _electron.launch({
@@ -70,6 +81,50 @@ async function check() {
     ])
       assert.ok(output.includes(part))
 
+    if (icons) {
+      const png = await page.evaluate(() => document.createElement('canvas').toDataURL().split(',')[1])
+      fs.writeFileSync(path.join(root, 'source/img', image), Buffer.from(png, 'base64'))
+      const openProjects = async () => {
+        await page.locator('nav.rail button[title="網站資料"]').click()
+        await page.locator('.sitePart').filter({ hasText: 'projects.yml' }).click()
+        await page.locator('.dataGroup > details > summary').first().click()
+        await page.locator('details.dataEntry details.dataEntry > summary').first().click()
+      }
+      const picker = page.locator('.projectIconPicker').first()
+      const mode = picker.locator('select').first()
+      const apply = async () => {
+        await page.locator('.siteApply button.submit').click()
+        await picker.waitFor({ state: 'hidden' })
+        await page.keyboard.press('ControlOrMeta+s')
+      }
+      await openProjects()
+      assert.equal(await mode.inputValue(), 'none')
+      await mode.selectOption('preset:Astro')
+      await picker.locator('.badgeIcon svg').waitFor()
+      await mode.selectOption('symbol')
+      await picker.locator('input').fill('👩‍🚀')
+      assert.equal(await picker.locator('.badgeIcon').innerText(), '👩‍🚀')
+      await mode.selectOption('image')
+      await picker.locator('.siteImageField [aria-expanded]').click()
+      await picker.getByTitle(image, { exact: true }).click()
+      await picker.locator('.badgeIcon img').waitFor()
+      assert.equal(await picker.locator('.siteImageField input').inputValue(), '/img/' + image)
+      await apply()
+      for (let i = 0; i < 100 && !read(projectFile).includes(image); i++) await delay(100)
+      assert.ok(read(projectFile).includes(image))
+      assert.match(read(path.join(root, 'source/projects/index.md')), /^updated: "\d{4}-[^"]+"/m)
+      await openProjects()
+      assert.equal(await mode.inputValue(), 'image')
+      await mode.selectOption('symbol')
+      await page.locator('.siteApply button.submit').click()
+      await page.locator('.siteApply [role=alert]').waitFor()
+      assert.ok(read(projectFile).includes(image))
+      await mode.selectOption('none')
+      await apply()
+      for (let i = 0; i < 100 && read(projectFile).includes(image); i++) await delay(100)
+      assert.ok(!read(projectFile).includes('icon:'))
+      console.log('Project icon picker, local media, reopen and removal passed.')
+    }
     await app.close()
     app = null
     fs.cpSync(path.join(theme, 'node_modules'), path.join(root, 'node_modules'), {

@@ -157,6 +157,8 @@ For manual edits, use `filters.category` and `filters.tag` in `source/about/time
 
 In site settings, open the visual designer and select a page. Try a text card, use alignment guides to place it and check the phone layout separately. Compare both color schemes and inspect the proposed changes before saving. To customize the workbench instead, open the writing layout with Ctrl+, while editing.
 
+**Project icons.** Open Site content → `projects.yml`, then expand a group and a project. Under **Project icon (optional)**, pick a built-in icon, enter one symbol or emoji, or choose a site image from the media library. The library previews PNG, JPEG, GIF and WebP. For SVG or AVIF, enter the `/img/` path and check it in the site preview. The image will be public. Apply the form, save and preview `/projects/`. **No icon** removes the setting and leaves the image file in place. If the control is missing, update Studio first, then the theme, and reconnect the site.
+
 For a standalone page, prepare a static folder or ZIP containing `index.html`. Choose a destination such as `projects/gallery`. Review dependencies, external resources, replacements and retained files. Confirming writes to `source/public/`. Test dynamically loaded assets in a browser and exclude source files and private data from the package.
 
 ### Edit a project file

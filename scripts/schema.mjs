@@ -11,7 +11,7 @@ for (const statement of source.statements) {
     declarations.set(variable.name.getText(source), variable.initializer)
 }
 let generated =
-  "// Generated from contracts/blog-fiction.txt by scripts/schema.mjs.\nimport {z} from 'zod'\n"
+  "// Generated from contracts/blog-fiction.txt by scripts/schema.mjs.\nimport {z} from 'zod'\nimport {catalog} from './profile-icons'\nimport {projectIconKind} from './project-icon'\n"
 for (const name of [
   'articleMetadata',
   'articleSchema',

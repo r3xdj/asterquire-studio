@@ -205,6 +205,8 @@ export function updateFields(raw: string, patch: Fields) {
     } else if (isScalar(old) && typeof value !== 'object') doc.setIn(path, value)
     else {
       const node = doc.createNode(value)
+      if (path.length === 1 && path[0] === 'updated' && isScalar(node) && typeof value === 'string')
+        node.type = 'QUOTE_DOUBLE'
       if (isNode(old)) {
         node.comment = old.comment
         node.commentBefore = old.commentBefore
@@ -300,8 +302,10 @@ export function checkSlug(slug: string, nested = false) {
 export function stamped(raw: string, value: string) {
   const { prefix, yaml, suffix, body } = split(raw)
   const { doc, fields } = parseYAML(yaml)
-  if (fields.updated === value) return raw
   const node = doc.get('updated', true)
+  // Astro treats plain YAML timestamps as Date objects. Quote the wall time
+  // so sites with a string-only page schema can still build.
+  if (fields.updated === value && isScalar(node) && node.type !== 'PLAIN') return raw
   let next: string
   if (!Object.hasOwn(fields, 'updated') && isMap(doc.contents) && !doc.contents.flow) {
     // Insert before the first field so that block scalars at EOF retain their exact bytes.
@@ -311,7 +315,7 @@ export function stamped(raw: string, value: string) {
     next =
       yaml.slice(0, from) +
       'updated: ' +
-      value +
+      JSON.stringify(value) +
       (prefix.endsWith('\r\n') ? '\r\n' : '\n') +
       indent +
       yaml.slice(from)
@@ -323,7 +327,7 @@ export function stamped(raw: string, value: string) {
     node.range[1] > node.range[0] &&
     ['PLAIN', 'QUOTE_SINGLE', 'QUOTE_DOUBLE'].includes(node.type || '')
   ) {
-    const q = node.type === 'QUOTE_DOUBLE' ? '"' : node.type === 'QUOTE_SINGLE' ? "'" : ''
+    const q = node.type === 'QUOTE_SINGLE' ? "'" : '"'
     next = yaml.slice(0, node.range[0]) + q + value + q + yaml.slice(node.range[1])
   } else return updateFields(raw, { updated: value })
   if (parseYAML(next).fields.updated !== value) throw Error('無法更新 updated，請檢查文章標頭')

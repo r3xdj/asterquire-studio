@@ -1,4 +1,5 @@
 {
+  "目前主題不支援專案圖示。請先升級主題，再重新連接網站。": "This theme does not support project icons. Upgrade the theme and reconnect the site first.",
   "兩端都變更上鎖資料，請先在外部比對原稿、附件與密碼表。": "Both sides changed protected content. Compare the sources, assets and password table externally first.",
   "無法核實私人遠端。請檢查來源庫可見性、GitHub 帳號與寫入權限。": "Could not verify a private remote. Check visibility, your GitHub account and write access.",
   "來源庫、帳號、版本或檔案已改變。請重新檢查同步範圍。": "The repository, account, revision or files changed. Review the sync scope again.",

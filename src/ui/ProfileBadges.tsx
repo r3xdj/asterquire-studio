@@ -42,10 +42,10 @@ const translations: Record<string, string> = {
   Geography: '地理',
   Philosophy: '哲學',
 }
-const displayName = (name: string) =>
+export const displayName = (name: string) =>
   !isEnglish() && Object.hasOwn(translations, name) ? translations[name] + ' · ' + name : name
 const data = (v: Badge) => (typeof v === 'string' ? { name: v } : v)
-function Icon({ value }: { value: Badge }) {
+export function Icon({ value, missing }: { value: Badge; missing?: string }) {
   const { color, image, path, symbol, outline } = describeBadge(value)
   const [src, set] = useState('')
   useEffect(() => {
@@ -56,19 +56,23 @@ function Icon({ value }: { value: Badge }) {
         .then((img) => {
           if (live) set(img)
         })
-        .catch(() => {})
+        .catch(() => {
+          if (live) set('missing')
+        })
     return () => {
       live = false
     }
   }, [image])
-  return (
+  return src === 'missing' && image && missing ? (
+    <small role="status">{missing}</small>
+  ) : (
     <span
       className="badgeIcon"
       style={{ color: 'color-mix(in srgb,' + color + ' 56%,var(--text))' }}
       aria-hidden="true"
     >
       {image ? (
-        src ? (
+        src && src !== 'missing' ? (
           <img src={src} alt="" />
         ) : (
           '◇'
@@ -277,6 +281,7 @@ export function ProfileBadges({
           {item.image !== undefined ? (
             <>
               <SiteImageField
+                localIcon
                 label={t('圖示路徑，限 /img/', 'Icon path under /img/')}
                 value={item.image}
                 change={(image) => update({ image })}

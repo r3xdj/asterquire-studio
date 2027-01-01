@@ -1,5 +1,7 @@
 // Generated from contracts/blog-fiction.txt by scripts/schema.mjs.
 import { z } from 'zod'
+import { catalog } from './profile-icons'
+import { projectIconKind } from './project-icon'
 export const articleMetadata = z.object({
   title: z.string().min(1),
   date: z.union([z.string(), z.date()]).optional(),
@@ -47,7 +49,14 @@ export const articleSchema = articleMetadata.extend({
   password: z.never().optional(),
   encrypt: z.literal(false).optional(),
 })
-export const pages = z.object({ title: z.string(), updated: z.string().optional() })
+export const pages = z.object({
+  title: z.string(),
+  // Older Studio versions wrote unquoted Taipei wall times. The YAML
+  // loader reads them as UTC Dates, so retain the original clock digits.
+  updated: z
+    .union([z.string(), z.date().transform((d) => d.toISOString().slice(0, 19).replace('T', ' '))])
+    .optional(),
+})
 export const about = z.object({
   title: z.string(),
   name: z.string(),
@@ -159,6 +168,15 @@ export const projects = groups(
     kind: z.string(),
     description: z.string(),
     details: z.string().optional(),
+    icon: z
+      .string()
+      .trim()
+      .max(400)
+      .refine(
+        (value) => !!projectIconKind(value, catalog),
+        'Use a built-in icon, one symbol or an image under /img/.',
+      )
+      .optional(),
     links: z.array(z.object({ label: z.string(), url: z.string() })).default([]),
     note: z.string().optional(),
   }),
