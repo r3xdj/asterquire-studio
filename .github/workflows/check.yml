@@ -32,7 +32,7 @@ jobs:
         with:
           path: theme
           repository: r3xdj/astro-theme-asterquire
-          ref: undefined
+          ref: f7d3a2b8d3baa4d435152e7722bdea93867dd979
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

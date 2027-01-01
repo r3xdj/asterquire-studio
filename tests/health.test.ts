@@ -8,6 +8,11 @@ import { md } from '../src/main/outline'
 import { publicationFlags, type Entry } from '../src/shared/model'
 import { respectsLockedDrafts } from '../src/main/contract'
 
+test('CI pins the paired theme to a full commit', () => {
+  const workflow = fs.readFileSync('.github/workflows/check.yml', 'utf8')
+  assert.match(workflow, /repository: r3xdj\/astro-theme-asterquire\s+ref: [0-9a-f]{40}\s/)
+})
+
 test('review only authored HTML, retaining line numbers without quoting content', () => {
   const lines: number[] = []
   const review = new PublicationReview((_, line, message, blocking, category) => {
