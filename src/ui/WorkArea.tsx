@@ -35,7 +35,7 @@ import { SearchResults } from './SearchResults'
 import { Templates } from './Templates'
 import { StatePanel } from './StatePanel'
 import { Board } from './Board'
-import { Library, useMatches } from './Library'
+import { Library } from './Library'
 import { privateDiff, ignoredDraftWarning } from '../shared/model'
 import { activeChanges } from './ReleaseTarget'
 import { Inspector } from './Inspector'
@@ -725,7 +725,6 @@ function Files() {
   const [local, setLocal] = useMemory('site-query:' + s.filter, '')
   const full = s.view === 'search'
   const q = full ? s.fullText : local
-  const result = useMatches(full ? q : '', false)
   const games =
     !full && s.filter === 'independent'
       ? s.entries.filter((e) => gameRoute(e.path) && e.path.toLowerCase().includes(local.toLowerCase()))
@@ -764,13 +763,7 @@ function Files() {
       </div>
 
       {full ? (
-        <>
-          <p className="mut">搜尋已收錄的本機檔案，包含未存內容及上鎖原稿，排除密碼表。</p>
-          <SearchResults key={q} query={q} results={result?.rows ?? emptySearch} />
-          {q.trim() && (!result || !result.rows.length) && (
-            <p className="mut">{!result ? '正在搜尋…' : result.error || '查無符合內容'}</p>
-          )}
-        </>
+        <SearchResults key={s.project?.root} query={q} />
       ) : s.filter === 'independent' ? (
         <>
           {window.studio.practice && (
@@ -880,7 +873,6 @@ function Files() {
   )
 }
 import { Categories } from './CategoryRoom'
-const emptySearch: Results['search'] = []
 export function WorkArea() {
   const s = useStudio()
   const title = {

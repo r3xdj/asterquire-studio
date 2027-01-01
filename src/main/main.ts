@@ -1,3 +1,4 @@
+import { cancelText, findText, previewText, applyText, undoText } from './site-search'
 import { writeWebFont } from './web-font'
 import { remoteImage } from './remote-image'
 import { DesktopScale } from './display'
@@ -342,6 +343,13 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
   }
   if (key === 'sourceSearch') return w.search(arg.query, arg.patches)
   if (key === 'cancelDiagnostics') return diagnostics?.abort()
+  if (key === 'cancelText') return cancelText(w)
+  if (key === 'findText') {
+    if (arg.root !== w.root) throw Error('SEARCH_STALE')
+    const page = await findText(w, arg.options, arg.patches)
+    if (workspace !== w) throw Error('SEARCH_STALE')
+    return page
+  }
   if (key === 'search') return w.search(arg.query, undefined, arg)
   if (key === 'media' && !arg.confirm) return manageAsset(w, arg)
   if (key === 'assetFolders' && arg.create === undefined) return assetFolders(w, arg.path, arg.global)
@@ -529,6 +537,9 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
     w.authorize()
   }
   if (busy) throw Error('正在處理 Git 或建置，請稍候')
+  if (key === 'previewText') return previewText(w, arg.token, arg.indices)
+  if (key === 'applyText') return applyText(w, arg)
+  if (key === 'undoText') return undoText(w, arg)
   if (key === 'diagnose') {
     if (diagnostics) throw Error('語意檢查正在執行')
     const task = (diagnostics = new AbortController())

@@ -13,7 +13,7 @@
     "release": "npm run check && npm run build && node scripts/package.mjs && npm run verify:package && node scripts/release-assets.mjs && node scripts/verify-release.mjs out",
     "verify:package": "node scripts/verify-package.mjs",
     "practice": "npm run build && node scripts/practice.cjs",
-    "test:desktop": "npm run build && node tests/startup.cjs && node tests/starter.cjs && node tests/desktop.cjs && node tests/workspace-lock.cjs && node tests/timeline.cjs",
+    "test:desktop": "npm run build && node tests/startup.cjs && node tests/starter.cjs && node tests/desktop.cjs && node tests/workspace-lock.cjs && node tests/timeline.cjs && node tests/search-replace.cjs",
     "test:preview": "npm run build && node --test dist/tests/preview.cjs",
     "test:sync": "npm run build && node --test dist/tests/sync.test.cjs"
   },

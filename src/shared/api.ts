@@ -1,3 +1,4 @@
+import { searchOptions, selection, type Review, type SearchPage } from './site-search'
 import { librarySchema, ideaSchema } from './collections'
 import { backupRequest } from './profile'
 import { localDraftRequest } from './local-drafts'
@@ -68,6 +69,11 @@ export const commands = {
   exportBook: z.object({ id: text, rev: text.nullable(), format: z.enum(['pdf', 'epub']) }),
   reserve: z.object({ plan, fingerprint: text, install: z.boolean(), confirm: text.optional() }),
   read: text,
+  cancelText: z.null(),
+  findText: z.strictObject({ root: text, options: searchOptions, patches: z.array(patch) }),
+  previewText: selection,
+  applyText: z.uuid(),
+  undoText: z.uuid(),
   search: z.object({ query: text, articles: z.boolean(), patches: z.array(patch) }),
   sourceSearch: z.object({ query: text, patches: z.array(patch) }),
   diagnose: z.array(patch),
@@ -338,6 +344,11 @@ export type Results = {
   sourceSearch: Results['search']
   diagnose: import('../main/diagnostics').Report
   cancelDiagnostics: void
+  cancelText: void
+  findText: SearchPage
+  previewText: Review
+  applyText: string
+  undoText: void
   search: {
     path: string
     line: number

@@ -463,6 +463,9 @@ export class Workspace {
   }
   // Stamp only confirmed edits. Previews and historical restores must retain the original bytes.
   commitEdits(label: string, edits: Change[], ids?: Record<string, string>) {
+    this.store.commit(label, this.prepareEdits(edits), ids)
+  }
+  private prepareEdits(edits: Change[]) {
     this.authorize()
     const timeline = edits.find((e) => e.path === 'source/about/timeline.yml')
     const projectList = edits.find((e) => e.path === 'source/projects/projects.yml')
@@ -486,23 +489,19 @@ export class Workspace {
       }
     }
     const now = taipeiNow()
-    this.store.commit(
-      label,
-      edits.map((edit) => {
-        const entry = this.catalog.get(edit.path)
-        if (
-          !entry ||
-          (!article(entry.kind) && entry.kind !== 'page') ||
-          entry.kind === 'private-page' ||
-          !edit.before ||
-          !edit.bytes ||
-          hash(edit.bytes) === edit.before
-        )
-          return edit
-        return { ...edit, bytes: Buffer.from(stamped(edit.bytes.toString('utf8'), now)) }
-      }),
-      ids,
-    )
+    return edits.map((edit) => {
+      const entry = this.catalog.get(edit.path)
+      if (
+        !entry ||
+        (!article(entry.kind) && entry.kind !== 'page') ||
+        entry.kind === 'private-page' ||
+        !edit.before ||
+        !edit.bytes ||
+        hash(edit.bytes) === edit.before
+      )
+        return edit
+      return { ...edit, bytes: Buffer.from(stamped(edit.bytes.toString('utf8'), now)) }
+    })
   }
   private documentChange(p: Patch) {
     const e = this.require(p.path)
@@ -536,9 +535,8 @@ export class Workspace {
   }
   // A saved list and its page timestamp form one undoable version. Only
   // stamp the disk version here, never an unsaved companion editor buffer.
-  private saveDocuments(label: string, edits: Change[], renames: Rename[]) {
+  private prepareDocuments(edits: Change[], renames: Rename[]) {
     const linked = relinkEdits(this, edits, renames)
-    if (linked.size) label += ' · 更新引用 ' + linked.size + ' 份'
     const touched = new Set(
       edits
         .filter(
@@ -562,6 +560,11 @@ export class Workspace {
         stamps.set(name, page.version)
       }
     }
+    return { linked, stamps }
+  }
+  private saveDocuments(label: string, edits: Change[], renames: Rename[]) {
+    const { linked, stamps } = this.prepareDocuments(edits, renames)
+    if (linked.size) label += ' · 更新引用 ' + linked.size + ' 份'
     this.commitEdits(label, edits)
     return this.scan().map((e) =>
       linked.has(e.path)
@@ -571,7 +574,7 @@ export class Workspace {
           : e,
     )
   }
-  save(patches: Patch[]) {
+  private validateSave(patches: Patch[]) {
     this.authorize()
     const changes = new Map<string, string[]>()
     const renames: Rename[] = []
@@ -590,6 +593,16 @@ export class Workspace {
         existing.push({ categories: branch })
       }
     }
+    return { edits, renames }
+  }
+  // Freeze exactly what the editor would write, including linked references and timestamps.
+  planReplacement(patches: Patch[]) {
+    const { edits, renames } = this.validateSave(patches)
+    this.prepareDocuments(edits, renames)
+    return this.prepareEdits(edits)
+  }
+  save(patches: Patch[]) {
+    const { edits, renames } = this.validateSave(patches)
     return this.saveDocuments('儲存 ' + patches.length + ' 份文件', edits, renames)
   }
   autosave(patches: Patch[]) {

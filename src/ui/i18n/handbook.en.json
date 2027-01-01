@@ -283,6 +283,10 @@
     "Personal templates",
     "Save a reusable structure. Remove private examples before sharing."
   ],
+  "全文搜尋與跨檔取代": [
+    "Search and replace across files",
+    "Ctrl+Shift+F searches local files and unsaved edits. Opt in to drafts, locked originals and stickies. Save first. Choose Replace across files, check case and source scope, then select individual occurrences. With Regular expression enabled, Figure-(\\d+) → Fig. $1 preserves the number. Empty replacement deletes the match. Review the full diff before confirming. Undo batch or use version history. Later edits block undo."
+  ],
   "維護 About、個人經歷和網站資料": [
     "About and site data",
     "Open Site content → Experience. Add a group and an entry. Start the date with YYYY/MM or YYYY-MM. Enter an optional category and press Enter after each tag. Under Experience filters on the site, set category and tag visibility separately. Each group can inherit, show or hide either filter. Badges remain visible. For a project, open projects.yml and expand a group and an item. Pick a built-in icon, one emoji or a public site image. No icon clears the setting and keeps the file. Apply, save and preview. Update older themes to enable missing options."

@@ -92,6 +92,14 @@ npm run preview
 
 ## Writing tools and media
 
+### Search and replace across files
+
+1. Press Ctrl+Shift+F to search indexed local files and unsaved edits. Opt in to drafts, locked originals and stickies only when needed. Password lists and documents with detected credential fields are skipped. Expand **Context** to check nearby lines or click a match to open its source.
+2. Save edits and resolve recovered buffers and conflicts. Choose **Replace across files**. Replacement starts case-sensitive with source code excluded. An empty replacement deletes the match.
+3. Select **Regular expression** and search for `Figure-(\d+)`. Replacing with `Fig. $1` changes “Figure-12” to “Fig. 12”. Use JavaScript Unicode patterns without enclosing slashes. Replacements support `$1` through `$99`, `$<name>`, `$&` and `$$`. Matching runs line by line and stops on empty matches or timeout.
+4. Select individual occurrences, even on the same line. **Select all replaceable matches** covers only the displayed results (up to 250). Lines over 1,000 characters are read-only. Choose **Preview changes** to review removed and added lines, including updated references and timestamps. Go back to adjust the selection or choose **Confirm replacement** and accept the dialog to write the files.
+5. Choose **Undo batch** in this view or open the replacement in version history later. If any affected file has changed, search again or compare versions before editing further.
+
 ### From a note to a draft
 
 1. Press Ctrl+Shift+L and enter a title, notes and a target date. Move the card through drafting, proofreading and ready to publish. Attach an existing article or create a draft from a template. Moving a card does not publish the article.
