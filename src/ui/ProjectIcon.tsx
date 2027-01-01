@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { catalog, tools, domains } from '../shared/profile-icons'
+import { catalog, presets, tools, domains } from '../shared/profile-icons'
 import { projectIconKind } from '../shared/project-icon'
 import { displayName, Icon } from './ProfileBadges'
 import { SiteImageField } from './SiteImageField'
@@ -10,6 +10,7 @@ const t = (zh: string, en: string) => (isEnglish() ? en : zh)
 export function ProjectIcon({ value, update }: { value: string; update: (icon?: string) => void }) {
   const type = projectIconKind(value, catalog)
   const [mode, setMode] = useState(type || (value ? 'image' : 'none'))
+  const existingIcon = mode === 'catalog' && !presets.has(value)
   const label = t('專案圖示（選填）', 'Project icon (optional)')
   const options = (names: string[]) =>
     names.map((name) => (
@@ -24,7 +25,7 @@ export function ProjectIcon({ value, update }: { value: string; update: (icon?: 
           {label}
           <select
             aria-label={label}
-            value={mode === 'catalog' ? 'preset:' + value : mode}
+            value={existingIcon ? 'existing' : mode === 'catalog' ? 'preset:' + value : mode}
             onChange={(e) => {
               const next = e.target.value
               if (next === 'symbol' || next === 'image' || next === 'none') {
@@ -36,6 +37,11 @@ export function ProjectIcon({ value, update }: { value: string; update: (icon?: 
               }
             }}
           >
+            {existingIcon && (
+              <option hidden disabled value="existing">
+                {t('原有圖示', 'Existing icon')}
+              </option>
+            )}
             <option value="none">{t('無圖示', 'No icon')}</option>
             <option value="image">{t('站內圖片', 'Site image')}</option>
             <option value="symbol">{t('符號或表情', 'Symbol or emoji')}</option>

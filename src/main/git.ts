@@ -2,6 +2,8 @@ import { activeApp, appTransport, appDenied } from './app-session'
 import { mergeStickies, stickyValue } from '../shared/sticky-merge'
 import {
   deviceScope,
+  downloadProblem,
+  localOrigin,
   requireScope,
   requireDownload,
   unverified,
@@ -12,18 +14,37 @@ import {
 } from './source-sync'
 import { checkProtectedTree, sensitiveHistory, checkGroup, classifySelection } from './sensitive-files'
 import { gitEnvironment } from './git-env'
-import { displayRemote, githubName, inspectAccess, requirePushAccess } from './git-access'
+import {
+  displayRemote,
+  githubName,
+  inspectAccess,
+  readFailure,
+  requirePushAccess,
+  type Access,
+  type GhHelper,
+} from './git-access'
 import { commitIdentity, unavailable } from './startup'
 import { monitorMain } from './deployment'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import path from 'node:path'
 import fs from 'node:fs'
-import type { Input, GitInfo, RemoteReview, Results } from '../shared/api'
+import type { Input, GitInfo, GuidedReview, ReviewReason, RemoteReview, Results } from '../shared/api'
 import { privateDiff } from '../shared/model'
 import { inside, real, hash, version, type Store } from './store'
 const run = promisify(execFile)
 class OversizedGitOutput extends Error {}
+class ReviewBlocked extends Error {
+  constructor(readonly reason: ReviewReason) {
+    super(scopeChanged)
+  }
+}
+function reviewBranch(state: GitInfo) {
+  if (state.rebasing || state.inProgress) throw new ReviewBlocked('operation')
+  if (state.branch !== 'main' || !state.head) throw new ReviewBlocked('branch')
+  if (!githubName(state.remote) && !localOrigin(state.remote)) throw new ReviewBlocked('remote')
+  return state.head
+}
 export async function tool(name: 'node' | 'npm' | 'gh' | 'git') {
   try {
     const [exe, args] =
@@ -47,14 +68,23 @@ export class BlogGit {
     readonly root: string,
     private readonly store?: Store,
     private readonly inspect = inspectAccess,
+    private readonly helper?: GhHelper,
   ) {}
-  private async run(args: string[], mode?: 'probe' | 'preview') {
+  private async run(
+    args: string[],
+    mode?: 'probe' | 'preview',
+    review?: { target: string; verify: () => void },
+  ) {
     const app = activeApp()
-    const request =
-      app && ['fetch', 'ls-remote', 'push'].includes(args[0])
+    const network = ['fetch', 'ls-remote', 'push'].includes(args[0])
+    const request = !network
+      ? undefined
+      : app
         ? await appTransport(this.root, args)
-        : undefined
+        : await this.helper?.prepare(this.root, args)
     const pushReport = args[0] === 'push' && args[1] === '--porcelain'
+    // An App token refresh can outlive the review or the device's download grant.
+    review?.verify()
     try {
       return (
         await run(
@@ -78,13 +108,14 @@ export class BlogGit {
             env: {
               ...(request?.env ?? gitEnvironment()),
               GIT_EDITOR: 'true',
-              // Only parse push --porcelain reports in the C locale.
-              ...(pushReport && { LC_ALL: 'C' }),
+              // Partial clones must not download missing objects while checking consent.
+              GIT_NO_LAZY_FETCH: '1',
+              // Parse push --porcelain and preview transport diagnostics in the C locale.
+              ...((pushReport || mode === 'preview') && { LC_ALL: 'C' }),
               ...(mode && {
                 GIT_ASKPASS: '',
                 SSH_ASKPASS_REQUIRE: 'never',
                 GCM_INTERACTIVE: 'never',
-                GIT_NO_LAZY_FETCH: '1',
               }),
             },
           },
@@ -93,6 +124,25 @@ export class BlogGit {
     } catch (e) {
       const err = e as { stderr?: string; code?: number | string; stdout?: string }
       if (err.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') throw new OversizedGitOutput('Git 輸出過大')
+      if (mode === 'preview' && args[0] === 'merge-base' && err.code === 1)
+        throw new ReviewBlocked('diverged')
+      if (mode === 'preview' && args[0] === 'fetch') {
+        const failure = readFailure(
+          e,
+          !app && !!review && !!githubName(review.target) && /^https:\/\//i.test(review.target),
+        )
+        if (failure === 'network' || failure === 'timeout') throw new ReviewBlocked('offline')
+        if (failure === 'https') throw new ReviewBlocked('https')
+        if (
+          /authentication failed|permission denied|access denied|\b(?:403|401)\b/i.test(
+            err.stderr || '',
+          )
+        )
+          throw new ReviewBlocked('access')
+        if (/not our ref|unadvertised object/i.test(err.stderr || ''))
+          throw new ReviewBlocked('changed')
+        throw new ReviewBlocked('failed')
+      }
       if (pushReport && /GH006|GH013|protected branch|pull request|ruleset/i.test(err.stderr || ''))
         throw Error('伺服器拒絕直接更新 main。請檢查分支規則，改用 PR 或先完成必要檢查。')
       if (
@@ -114,7 +164,7 @@ export class BlogGit {
       // --no-index uses 1 to indicate an ordinary difference.
       if (args[0] === 'diff' && args[1] === '--no-index' && err.code === 1 && err.stdout)
         return err.stdout
-      if (request) throw Error(appDenied)
+      if (request) throw Error(app ? appDenied : scopeChanged)
       throw Error(
         'Git 作業失敗。' +
           (err.stderr || '請檢查 Git 及遠端連線').replace(/https?:\/\/\S+@/g, '').slice(0, 500),
@@ -137,6 +187,9 @@ export class BlogGit {
     const line = await this.run(['ls-remote', '--refs', 'origin', 'refs/heads/main'], 'probe')
     const tip = /^([a-f0-9]{40}|[a-f0-9]{64})\s+refs\/heads\/main$/.exec(line.trim())?.[1]
     if (!tip || head === tip) return null
+    return this.compareTip(head, state, tip)
+  }
+  private async compareTip(head: string, state: GitInfo, tip: string) {
     // If the tip is already in local history, this checkout is merely ahead.
     const known = await this.run(
       ['rev-parse', '--verify', '--quiet', tip + '^{commit}'],
@@ -146,16 +199,54 @@ export class BlogGit {
       return null
     return { head, remote: state.remote, dirty: !!state.changes.length, tip, known: !!known }
   }
-  async review(): Promise<RemoteReview | null> {
+  async guidedReview(current = () => true): Promise<GuidedReview> {
+    try {
+      const state = await this.status()
+      const head = reviewBranch(state)
+      // inspectAccess only probes metadata. Never treat a failed probe as an
+      // empty remote or ask for consent until the device binding is verified.
+      const start = await this.inspect(this.root)
+      const problem = downloadProblem(start, this.store)
+      // No main branch to review: granting history access cannot fix that.
+      if (!start.tip && (!problem || problem === 'history')) return { ok: false, reason: 'remote' }
+      if (problem) return { ok: false, reason: problem }
+      if (start.head !== head || start.remote !== state.remote) return { ok: false, reason: 'changed' }
+      const update = await this.compareTip(head, state, start.tip)
+      const review = update ? await this.compareReview(update, start, true, current) : null
+      return { ok: true, review }
+    } catch (error) {
+      return { ok: false, reason: error instanceof ReviewBlocked ? error.reason : 'failed' }
+    }
+  }
+  async review(current = () => true): Promise<RemoteReview | null> {
     const update = await this.remoteUpdate()
     if (!update) return null
+    const start = await this.inspect(this.root)
+    return this.compareReview(update, start, false, current)
+  }
+  private async compareReview(
+    update: NonNullable<Awaited<ReturnType<BlogGit['compareTip']>>>,
+    start: Access,
+    guided: boolean,
+    current: () => boolean,
+  ): Promise<RemoteReview> {
     const { head, remote, dirty, tip, known } = update
+    if (start.tip !== tip || start.remote !== remote || start.head !== head) throw Error(scopeChanged)
+    const verify = (access: Access) => {
+      if (!current()) throw new ReviewBlocked('changed')
+      this.store?.assertSettled()
+      if (!guided) return requireDownload(access, this.store)
+      const problem = downloadProblem(access, this.store)
+      if (problem) throw new ReviewBlocked(problem)
+    }
     // Explicit review downloads only the missing objects. No destination ref,
     // tracking updates, tags or FETCH_HEAD until the user approves the pull.
-    const start = await this.inspect(this.root)
-    if (start.tip !== tip || start.remote !== remote || start.head !== head) throw Error(scopeChanged)
-    requireDownload(start, this.store)
-    if (!known)
+    verify(start)
+    if (!known) {
+      // The repository can be reconfigured while GitHub checks are in flight.
+      // Compare the raw, resolved origin (including any extra URLs) before fetch.
+      const target = (await this.run(['remote', 'get-url', '--all', 'origin'], 'probe')).trim()
+      if (target !== remote) throw new ReviewBlocked('changed')
       await this.run(
         [
           'fetch',
@@ -169,8 +260,10 @@ export class BlogGit {
           tip,
         ],
         'preview',
+        { target, verify: () => verify(start) },
       )
-    const base = (await this.run(['merge-base', head, tip])).trim()
+    }
+    const base = (await this.run(['merge-base', head, tip], 'preview')).trim()
     const range = head + '..' + tip
     const diff = ['diff', '--no-color', '--no-ext-diff', '--no-textconv', '--no-renames', '-z']
     const [total, log, names, stats] = await Promise.all([
@@ -197,19 +290,23 @@ export class BlogGit {
       })
     }
     const end = await this.inspect(this.root)
-    requireDownload(end, this.store)
+    verify(end)
     if (
       end.tip !== tip ||
       end.head !== head ||
       end.remote !== remote ||
       deviceScope(start).binding !== deviceScope(end).binding
     )
-      throw Error(scopeChanged)
+      throw new ReviewBlocked('changed')
+    const latest = guided ? await this.status() : undefined
+    if (latest && (reviewBranch(latest) !== head || latest.remote !== remote))
+      throw new ReviewBlocked('changed')
+    if (latest) verify(end)
     return {
       access: end.fingerprint,
       head,
       remote,
-      dirty,
+      dirty: dirty || !!latest?.changes.length,
       tip,
       base,
       count: Number(total),

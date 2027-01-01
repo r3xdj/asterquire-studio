@@ -1,4 +1,4 @@
-import { tr } from './i18n'
+import { isEnglish, tr } from './i18n'
 import {
   boxSchema,
   designPages,
@@ -85,6 +85,8 @@ type Props = {
   out: string
   blocked: boolean
   back: () => void
+  repair: (target: 'stickies' | 'profile' | 'cards') => void
+  canOpenCards: boolean
 }
 const icon = {
   section: Layers,
@@ -240,6 +242,8 @@ function Workspace({
   out,
   blocked,
   back,
+  repair,
+  canOpenCards,
   ui,
   hero,
 }: Props & { ui: Paper; hero: { title?: string; subtitle?: string } }) {
@@ -800,9 +804,10 @@ function Workspace({
     </select>
   )
   const actual = real && realAllowed ? real : undefined
+  const boardDisabled =
+    selected.kind === 'board' && data.pages.some((p) => p.id === 'stickies' && !p.enabled)
   const lockedReason =
-    selected.kind === 'board' &&
-    (ui.board === false || data.pages.some((p) => p.id === 'stickies' && !p.enabled))
+    selected.kind === 'board' && (ui.board === false || boardDisabled)
       ? '便利貼入口或頁面已停用'
       : selected.kind === 'shelf' && ui.shelf === false
         ? '首頁輪播已停用'
@@ -1017,7 +1022,28 @@ function Workspace({
         apply={(items) => edit({ [zone]: items })}
       />
       {lockedReason ? (
-        <p>{tr(lockedReason)}，請先檢查網站設定的總開關。</p>
+        <p>
+          {tr(lockedReason)}{' '}
+          {boardDisabled ? (
+            <button type="button" onClick={() => repair('stickies')}>
+              {isEnglish() ? 'Review sticky notes page' : '查看便利貼頁面開關'}
+            </button>
+          ) : selected.kind === 'profile' ? (
+            <button type="button" onClick={() => repair('profile')}>
+              {isEnglish() ? 'Review profile visibility' : '查看首頁自介開關'}
+            </button>
+          ) : canOpenCards ? (
+            <button type="button" onClick={() => repair('cards')}>
+              {isEnglish() ? 'Go to home cards' : '前往首頁資訊卡'}
+            </button>
+          ) : (
+            <small>
+              {isEnglish()
+                ? 'Finish the current form before opening Home cards in Brand, home and reading layout.'
+                : '請先完成目前表單，再到「品牌、首頁與閱讀版面」檢查首頁資訊卡。'}
+            </small>
+          )}
+        </p>
       ) : (
         selected.hidden && <button onClick={() => update(selected, { hidden: false })}>恢復顯示</button>
       )}

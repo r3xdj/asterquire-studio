@@ -58,6 +58,7 @@ import {
 import { api, app, useStudio, labels, modes, previewRoutes } from './studio'
 import { TextEditor, jump, insert, format, editAction, focusEditor } from './TextEditor'
 import { titles } from '../shared/site-settings'
+import { PreviewRepair } from './RepairLink'
 import { canCompose } from './Composer'
 import {
   article,
@@ -420,6 +421,7 @@ function PagePreview({ doc, fiction }: { doc: Opened; fiction: boolean }) {
       {p.failed && (
         <div className="warnBox" role="alert">
           {p.status}{' '}
+          <PreviewRepair />
           {target && (
             <button
               onClick={async () => {
@@ -487,6 +489,7 @@ function PagePreview({ doc, fiction }: { doc: Opened; fiction: boolean }) {
                   <Play />
                   啟動即時預覽
                 </button>
+                <PreviewRepair />
               </>
             )}
           </div>

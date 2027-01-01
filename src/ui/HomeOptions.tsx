@@ -116,6 +116,7 @@ function RangePicker({
                 type="number"
                 min={1}
                 max={100000}
+                data-story-range="start"
                 value={range.start}
                 onChange={(e) => editRange({ ...range, start: +e.target.value })}
               />
@@ -126,6 +127,7 @@ function RangePicker({
                 type="number"
                 min={1}
                 max={24}
+                data-story-range="lines"
                 value={range.lines}
                 onChange={(e) => editRange({ ...range, lines: +e.target.value })}
               />
@@ -233,6 +235,7 @@ export function HomeOptions({
                 <label>
                   {board ? tr('公開便利貼') : tr('已發表的碎片')}
                   <select
+                    data-home-item={field}
                     value={v[field]}
                     onChange={(e) =>
                       set(

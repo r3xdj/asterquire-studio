@@ -142,7 +142,7 @@ For a proof copy, open a Markdown document and choose **PDF** below its title. T
 
 **Site health** is at the top of Preflight. Save your work first. Choose a count to open the first missing image, broken internal link or HTML finding. Use the filters below to see the rest. Expand the review queue and the list of public posts with no direct links from other public posts. An article can still be reachable from a project, menu or index.
 
-**HTML compatibility** compares saved markup with the bundled 0.2 Theme rules. For example, a disclosure built with `details` and `summary` works. An unsupported tag appears as text. An event handler on an image is removed. The checker skips code samples and leaves the manuscript untouched. It also reads page bodies and Markdown in project and resource descriptions. Use the site preview to confirm layout, particularly on older and customized sites. A clean report does not verify custom site code.
+**HTML compatibility** compares saved markup with the bundled 0.3 Theme rules. For example, a disclosure built with `details` and `summary` works. An unsupported tag appears as text. An event handler on an image is removed. The checker skips code samples and leaves the manuscript untouched. It also reads page bodies and Markdown in project and resource descriptions. Use the site preview to confirm layout, particularly on older and customized sites. A clean report does not verify custom site code.
 
 **Publication preview** compares saved content and commits separately. Check the baseline beside each result. Cached `origin/main` can be stale. When a remote comparison is unavailable you may only see local differences from HEAD. A changed URL appears as a removal and an addition. Drafts and protected originals are excluded. A published protected page can still expose its title. Check images, styles and generated indexes in a local build. This preview makes no network requests, commits or deployments.
 
@@ -155,7 +155,7 @@ For a proof copy, open a Markdown document and choose **PDF** below its title. T
 
 ### Upgrade from Theme 0.1
 
-Back up your whole site including ignored files. Select a separate, trusted checkout of the new Theme under **Create a site or update a theme**. Check version, configuration keys, content format and capabilities. Resolve core conflicts before applying. Keep a copy of custom settings and compare the actual site after the upgrade. The 0.2 installer can update 0.1 sites. For the command line use [the new Theme checkout](https://github.com/r3xdj/astro-theme-asterquire/tree/v0.2.0-beta#readme). Original 0.1 and 0.2 sealing scripts exclude protected entries marked `draft: true` or `published: false`. If Studio cannot recognize those scripts, it warns and blocks the build check. Keep unfinished protected writing in the protected drafts folder.
+Back up your whole site including ignored files. Select a separate, trusted checkout of the new Theme under **Create a site or update a theme**. Check version, configuration keys, content format and capabilities. Resolve core conflicts before applying. Keep a copy of custom settings and compare the actual site after the upgrade. The 0.3 installer can update 0.1 and 0.2 sites. For the command line use [the new Theme checkout](https://github.com/r3xdj/astro-theme-asterquire/tree/v0.3.0-beta#readme). Original 0.1, 0.2 and 0.3 sealing scripts exclude protected entries marked `draft: true` or `published: false`. If Studio cannot recognize those scripts, it warns and blocks the build check. Keep unfinished protected writing in the protected drafts folder.
 
 ## Explore the workspace
 
@@ -166,7 +166,7 @@ Back up your whole site including ignored files. Select a separate, trusted chec
 | Capture an idea | Use Ctrl+Shift+L for the writing board, deadlines and goals. Ctrl+Shift+J opens sticky notes that belong to your website. Check visibility before posting |
 | Organize long works | Explore linked articles in the map, reserve a place in a series, reuse a work in multiple collections, edit novel chapters and export PDF or EPUB |
 | Manage site content | Edit categories, tags, fragments, links, projects, standalone pages and your bio. Review affected files before a batch operation |
-| Show your skills | Open **Skills & interests** from the desk. Choose from 58 skill and tool icons and 34 field icons. Change names and colors or use text, emoji or a site image. Drag or press Alt+Left/Right to reorder. Apply and save `source/about/index.md`. Include any new image under `source/img/` in the same commit |
+| Show your skills | Open **Skills & interests** from the desk. Choose from 58 skill and tool icons and 31 field icons. Type a name and choose **Custom Fields** to use its first letter or your own artwork. Existing sites keep their saved icons. Change names and colors or use text, emoji or a site image. Drag or press Alt+Left/Right to reorder. Apply and save `source/about/index.md`. Include any new image under `source/img/` in the same commit |
 | Customize your site | Open the visual designer in site settings. Compare desktop and phone layouts in light and dark modes. Review, apply and save. Your writing fonts, layout and autosave preferences live separately in Studio settings |
 
 Set the reader language in `src/lib/site.json`. Review branding in `presentation.json` and menus in `navigation.json` in the same folder. Set `siteUrl` and `base` in `services.json` before publishing. Optional external services stay off until configured. Keep custom styles in `assets/custom.css`. See the [configuration guide](https://github.com/r3xdj/astro-theme-asterquire/blob/main/CONFIGURATION.md) for details.
@@ -226,7 +226,11 @@ After a push, click **Check Actions and Pages** in the Git panel. Compare the re
 
 ### Source sync
 
-These controls and **Local drafts** are available in 0.2. Check which controls your installed version provides before switching devices.
+**If the remote comparison fails**, check **Access check → Remote read**. Ahead and behind counts use the last known tracking revision. Git over HTTPS can lack credentials even when GitHub CLI is signed in. Choose **Review GitHub sign-in** first. For GitHub App, check the account and the repositories selected during installation. To switch methods, save your work, restart Studio and choose GitHub App before opening a site. If you already use Git + gh, choose **Review access → Use GitHub CLI this session** and confirm the account and URL. Studio supplies the helper per HTTPS Git command for that GitHub source until you switch or close the workspace. No Git configuration changes. To switch to GitHub App, save your work, restart Studio and choose the sign-in method before opening the site. For a network error or timeout, reconnect first.
+
+If only download consent is missing, choose **Review download settings**. Check the account, repository and device before allowing full downloads. Choose **Save device preferences**, then **Review and pull again**. History includes private files already committed, even with protected file sync off. Jumping to a setting never grants permission, saves a choice or applies a change.
+
+Source sync and **Local drafts** are available from 0.2. The repair buttons require 0.3. Check which controls your installed version provides before switching devices.
 
 A public website can have a **private source repository**. Anyone who can read the repository can read committed drafts, protected originals, passwords and earlier versions. Reader locks only apply to the built site. Deleting a file or adding it to `.gitignore` leaves old commits intact.
 
@@ -287,9 +291,9 @@ Keep the current site and complete Studio data directory together. Reopen the sa
 
 ## Compatibility, updates and removal
 
-| Studio 0.2.1-beta | Project requirement |
+| Studio 0.3.0-beta | Project requirement |
 | --- | --- |
-| Theme version | `asterquire.version` in `package.json` from `0.1.0-beta` up to but excluding `0.3.0-0` |
+| Theme version | `asterquire.version` in `package.json` from `0.1.0-beta` up to but excluding `0.4.0-0` |
 | Protocol and content | `asterquire.theme` and `asterquire.format` both `1` with matching required files and `src/content.config.ts` |
 | Capabilities | `articles`, `library`, `designer`, `site`, `services`, `theme-updates`, `profile-icons` |
 

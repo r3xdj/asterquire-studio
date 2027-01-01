@@ -1,6 +1,8 @@
 import { FeedLanguage } from './FeedLanguage'
 import { Fragment } from 'react'
-import { tr } from './i18n'
+import { tr, isEnglish } from './i18n'
+import { serviceSchema } from '../shared/service-schema'
+import { revealControl } from './RepairLink'
 import { rss, atom, siteConfig, services } from '../shared/site-settings'
 import { ContributionSetup } from './ContributionSetup'
 import { DesignRoom } from './DesignRoom'
@@ -25,6 +27,23 @@ export function SiteSettings({ doc }: { doc: Opened }) {
   if (doc.path === custom) return <DesignRoom doc={doc} />
   return <StandardSettings doc={doc} />
 }
+function invalidServiceField(values: Record<string, string>, original: Record<string, string>) {
+  const data = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value.trim()]))
+  if (!URL.canParse(data.siteUrl)) return 'siteUrl'
+  const ids = ['giscus.repo', 'giscus.repoId', 'giscus.categoryId']
+  const giscus = Object.fromEntries(
+    Object.entries(data)
+      .filter(([k]) => k.startsWith('giscus.'))
+      .map(([k, value]) => [k.slice(7), value]),
+  )
+  const parsed = serviceSchema.safeParse({ ...data, giscus })
+  if (!parsed.success) {
+    const field = parsed.error.issues[0].path.join('.')
+    return field === 'giscus' ? (ids.find((key) => !data[key]) ?? ids[0]) : field
+  }
+  if (data[ids[0]] && original[ids[0]] && data[ids[0]] !== original[ids[0]])
+    return ids.slice(1).find((key) => data[key] === original[key])
+}
 function StandardSettings({ doc }: { doc: Opened }) {
   const s = useStudio()
   const [src] = useState(doc.raw)
@@ -47,7 +66,11 @@ function StandardSettings({ doc }: { doc: Opened }) {
   const swatch = (k: string) => (/^#[a-f0-9]{6}$/i.test(v[k]) ? v[k] : original[k])
   const palette = (key: string) => swatch(mode + '-' + key)
   if (!fields.length)
-    return <p role="alert">目前原稿的結構不同，請直接編輯原始碼。沒有修改任何欄位。</p>
+    return (
+      <p role="alert" data-repair="site-error" tabIndex={-1}>
+        目前原稿的結構不同，請直接編輯原始碼。沒有修改任何欄位。
+      </p>
+    )
   let error = '',
     out = ''
   try {
@@ -56,6 +79,8 @@ function StandardSettings({ doc }: { doc: Opened }) {
     error = (e as Error).message
   }
   const dirty = src !== out
+  const invalid = error && doc.path === services ? invalidServiceField(v, original) : undefined
+  const problem = fields.find((f) => f.key === invalid)
   const stale = doc.raw !== src || s.conflict.has(doc.id) || s.current !== doc
   return (
     <div className="settingsDraft">
@@ -146,7 +171,12 @@ function StandardSettings({ doc }: { doc: Opened }) {
                 ) : doc.path === services && ['giscus.lang', 'giscus.mapping'].includes(f.key) ? (
                   <label>
                     {tr(f.label)}
-                    <select value={v[f.key]} onChange={(e) => change(f.key, e.target.value)}>
+                    <select
+                      data-service={f.key}
+                      aria-invalid={invalid === f.key}
+                      value={v[f.key]}
+                      onChange={(e) => change(f.key, e.target.value)}
+                    >
                       {(f.key === 'giscus.lang'
                         ? ['auto', 'zh-TW', 'en']
                         : ['pathname', 'url', 'title']
@@ -237,6 +267,8 @@ function StandardSettings({ doc }: { doc: Opened }) {
                   <label key={f.key} className={v[f.key] !== original[f.key] ? 'touched' : ''}>
                     {tr(f.label)}
                     <input
+                      data-service={doc.path === services ? f.key : undefined}
+                      aria-invalid={invalid === f.key}
                       type={f.kind}
                       placeholder={f.key.startsWith('titles.') ? tr('依網站語言或原稿顯示') : undefined}
                       aria-label={tr(f.label)}
@@ -258,7 +290,28 @@ function StandardSettings({ doc }: { doc: Opened }) {
       {stale ? (
         <p role="alert">原始碼已變動，請關閉再重新開啟設定。</p>
       ) : (
-        error && <p role="alert">{error}</p>
+        error && (
+          <p role="alert">
+            {error}{' '}
+            {problem && (
+              <button
+                type="button"
+                onClick={(e) =>
+                  revealControl(
+                    e.currentTarget
+                      .closest('.settingsDraft')
+                      ?.querySelector<HTMLElement>(
+                        '[data-service="' + CSS.escape(problem.key) + '"]',
+                      ) ?? null,
+                  )
+                }
+              >
+                {isEnglish() ? 'Go to ' : '前往'}
+                {tr(problem.label)} →
+              </button>
+            )}
+          </p>
+        )
       )}
       {review && review === out && <Comparison before={src} after={out} />}
       <div className="row siteApply">
@@ -350,6 +403,7 @@ function PresentationForm({
           <button
             type="button"
             key={tr(name)}
+            data-repair={i === 2 ? 'home-cards' : undefined}
             className={i === section ? 'active' : ''}
             aria-pressed={i === section}
             onClick={() => choose(i)}

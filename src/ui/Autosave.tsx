@@ -2,6 +2,7 @@ import { RetentionSelect } from './Retention'
 import { useEffect } from 'react'
 import { Clock3, CircleAlert, Check, LoaderCircle } from 'lucide-react'
 import { useStudio } from './studio'
+import { openRepair } from './RepairLink'
 import { intervals, intervalName, type Autosave, inScope } from '../shared/autosave'
 
 export function SaveSettings() {
@@ -14,7 +15,7 @@ export function SaveSettings() {
   }
   const pending = s.pending.filter((t) => inScope(config.scope, t.kind))
   return (
-    <div className="box saveSettings" id="autosave">
+    <div className="box saveSettings" id="autosave" tabIndex={-1}>
       <div className="row wrap">
         <label className="row grow">
           <input
@@ -138,12 +139,7 @@ export function SaveIndicator() {
     <button
       className={'autoLabel' + (failure ? ' warn' : '')}
       title={(failure || text) + ' · 查看自動儲存設定'}
-      onClick={() => {
-        s.go('settings')
-        requestAnimationFrame(() =>
-          document.getElementById('autosave')?.scrollIntoView({ block: 'center' }),
-        )
-      }}
+      onClick={() => void openRepair('autosave').catch(s.notice)}
     >
       <Icon size={14} />
       {text}

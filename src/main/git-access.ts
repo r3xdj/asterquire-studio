@@ -1,9 +1,12 @@
 import { execFile } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
 import { promisify } from 'node:util'
 import { gitEnvironment } from './git-env'
 import { activeApp, appEnvironment, appTransport } from './app-session'
 import { commitIdentity, githubAccount, unavailable, type Probe } from './startup'
 import { hash } from './store'
+import { scopeChanged } from './source-sync'
 
 const run = promisify(execFile)
 const probe: Probe = async (command, args, env, cwd) =>
@@ -31,6 +34,25 @@ export function displayRemote(remote: string) {
 type Rule = 'pr' | 'restricted' | 'none' | 'unknown'
 type Write = 'allowed' | 'denied' | 'unknown'
 type Read = 'ok' | 'offline' | 'denied' | 'unknown'
+export type ReadFailure = 'https' | 'timeout' | 'network' | 'unknown'
+
+// Classify only, never include a transport diagnostic in IPC results. Permission
+// denials and missing repositories are not evidence of missing HTTPS credentials.
+export function readFailure(error: unknown, cliHttps: boolean): ReadFailure {
+  const e = error as { stderr?: string; killed?: boolean; code?: string }
+  const message = e.stderr || ''
+  if (e.killed || e.code === 'ETIMEDOUT' || /timed out|timeout|deadline exceeded/i.test(message))
+    return 'timeout'
+  if (unavailable(e) || e.code === 'ENETUNREACH') return 'network'
+  if (
+    cliHttps &&
+    /could not read (?:user(?:name)?|password)|terminal prompts disabled|authentication failed|invalid username or (?:password|token)|(?:http|error:)\s+401\b/i.test(
+      message,
+    )
+  )
+    return 'https'
+  return 'unknown'
+}
 type Visibility = 'private' | 'public' | 'unknown'
 type Relation = 'unborn' | 'changed' | 'diverged' | 'behind' | 'ahead' | 'equal' | 'unknown'
 
@@ -126,8 +148,9 @@ async function transport(
 }
 
 // No fetch, ref update, commit or write probe. The Git transport and gh API are independent.
-export async function inspectAccess(cwd: string, check = probe) {
+export async function inspectAccess(cwd: string, check = probe, session?: GhHelper) {
   const app = activeApp()
+  const helper = !app && session?.active ? session : undefined
   const login = app?.login,
     userId = app?.userId
   function assertSession() {
@@ -148,9 +171,13 @@ export async function inspectAccess(cwd: string, check = probe) {
   }
   const git = async (...args: string[]) => {
     const options =
-      app && args[0] === 'ls-remote' && args.includes('origin')
-        ? await appTransport(cwd, args)
-        : { args, env }
+      args[0] !== 'ls-remote'
+        ? { args, env }
+        : app
+          ? await appTransport(cwd, args)
+          : helper
+            ? await helper.prepare(cwd, args)
+            : { args, env }
     assertSession()
     return check(
       'git',
@@ -170,6 +197,7 @@ export async function inspectAccess(cwd: string, check = probe) {
   assertSession()
   const repo = single ? githubName(url) : undefined
   const same = single && url === push && url === displayRemote(url) && (!app || !!repo)
+  if (helper && (!same || helper.remote !== url)) helper.active = false
   const remote = single ? displayRemote(url) : ''
   const request = async (suffix: string) => {
     try {
@@ -185,7 +213,9 @@ export async function inspectAccess(cwd: string, check = probe) {
     repo ? githubAccount(cwd, check) : { state: 'unused' as const, login: '' },
     app
       ? { kind: 'https', login: app.login, viaCli: false }
-      : transport(url, repo, env, cwd, check, git),
+      : helper?.active
+        ? { kind: 'https', login: '', viaCli: true }
+        : transport(url, repo, env, cwd, check, git),
     repo
       ? policy(repo, request, !!app)
       : {
@@ -201,16 +231,19 @@ export async function inspectAccess(cwd: string, check = probe) {
             if (app && line && !oid) throw Error()
             return { read: 'ok' as Read, oid }
           })
-          .catch((e) => ({
-            read: (unavailable(e)
-              ? 'offline'
-              : /authenticat|permission denied|not found|access denied|could not read username|403|401/i.test(
-                    e.stderr || '',
-                  )
-                ? 'denied'
-                : 'unknown') as Read,
-            oid: '',
-          }))
+          .catch((e) => {
+            const failure = readFailure(e, !app && !!repo && /^https:\/\//i.test(url))
+            const read: Read =
+              failure === 'network' || failure === 'timeout'
+                ? 'offline'
+                : failure === 'https' ||
+                    /authenticat|permission denied|not found|access denied|could not read username|403|401/i.test(
+                      e.stderr || '',
+                    )
+                  ? 'denied'
+                  : 'unknown'
+            return { read, oid: '', failure }
+          })
       : { read: 'unknown' as Read, oid: '' },
   ])
   let relation: Relation = 'unknown'
@@ -234,11 +267,13 @@ export async function inspectAccess(cwd: string, check = probe) {
     head,
     commit: identity.name && identity.email,
     read: tip.read,
+    ...('failure' in tip && { readFailure: tip.failure }),
     relation,
     tip: tip.oid,
     gh: account.state,
     account: account.login,
     ...connection,
+    ...(helper?.active ? { sessionHelper: true } : {}),
     ...rights,
     mismatch,
   }
@@ -247,6 +282,174 @@ export async function inspectAccess(cwd: string, check = probe) {
 }
 
 export type Access = Awaited<ReturnType<typeof inspectAccess>>
+
+export const helperTrialFailed =
+  'GitHub CLI 未能試讀遠端。未修改 Git 設定，請檢查網路與 GitHub CLI 登入狀態後再試。'
+
+export type GhHelper = {
+  active: boolean
+  remote: string
+  prepare(cwd: string, args: string[]): Promise<{ args: string[]; env: NodeJS.ProcessEnv }>
+}
+
+// Git alone talks to the CLI helper. No credential or config is stored by Studio.
+// Every invocation must still belong to the workspace and account that approved it.
+export async function useGhHelper(
+  root: string,
+  expected: string,
+  current: () => boolean,
+  check = probe,
+): Promise<{ report: Access; helper: GhHelper }> {
+  const dot = path.join(root, '.git')
+  function guard() {
+    if (
+      !current() ||
+      activeApp() ||
+      !fs.lstatSync(root).isDirectory() ||
+      fs.realpathSync.native(root) !== root ||
+      !fs.lstatSync(dot).isDirectory() ||
+      fs.lstatSync(path.join(dot, 'commondir'), { throwIfNoEntry: false }) ||
+      fs.lstatSync(path.join(dot, 'worktrees'), { throwIfNoEntry: false }) ||
+      fs.lstatSync(path.join(dot, 'config.lock'), { throwIfNoEntry: false })
+    )
+      throw Error(scopeChanged)
+    const file = fs.lstatSync(path.join(dot, 'config'))
+    if (!file.isFile() || file.nlink !== 1) throw Error(scopeChanged)
+    return [file.dev, file.ino, file.size, file.mtimeMs, file.ctimeMs].join(':')
+  }
+  try {
+    const initial = guard()
+    const before = await inspectAccess(root, check)
+    const { remote, account, repositoryId } = before
+    const repo = githubName(remote)
+    if (
+      before.fingerprint !== expected ||
+      !before.same ||
+      before.gh !== 'verified' ||
+      !account ||
+      before.mismatch ||
+      before.readFailure !== 'https' ||
+      !/^https:\/\/github\.com\//i.test(remote) ||
+      !repo ||
+      guard() !== initial
+    )
+      throw Error(scopeChanged)
+    const helper: GhHelper = {
+      active: true,
+      remote,
+      async prepare(cwd, args) {
+        try {
+          if (
+            !helper.active ||
+            cwd !== root ||
+            guard() !== initial ||
+            !['ls-remote', 'fetch', 'push'].includes(args[0]) ||
+            !args.includes('origin')
+          )
+            throw Error(scopeChanged)
+          const env: NodeJS.ProcessEnv = {
+            ...gitEnvironment(),
+            GH_HOST: 'github.com',
+            GH_PROMPT_DISABLED: '1',
+            GH_NO_UPDATE_NOTIFIER: '1',
+            GIT_ASKPASS: '',
+            SSH_ASKPASS_REQUIRE: 'never',
+            GCM_INTERACTIVE: 'never',
+            GIT_NO_LAZY_FETCH: '1',
+            LC_ALL: 'C',
+          }
+          for (const name of Object.keys(env))
+            if (/^(GIT_TRACE.*|GIT_CURL_VERBOSE|GH_DEBUG)$/i.test(name)) delete env[name]
+          const identity = await githubAccount(root, check)
+          if (identity.state === 'unavailable')
+            throw Object.assign(Error(scopeChanged), { code: 'ENETUNREACH' })
+          if (identity.state !== 'verified' || identity.login !== account) throw Error(scopeChanged)
+          if (repositoryId) {
+            const info = JSON.parse(
+              await check('gh', ['api', 'repos/' + repo, '--hostname', 'github.com'], env, root),
+            )
+            if (
+              String(info.id) !== repositoryId ||
+              info.full_name?.toLowerCase() !== repo.toLowerCase()
+            )
+              throw Error(scopeChanged)
+          }
+          const git = (...params: string[]) => check('git', params, env, root)
+          const [folder, directory, raw, url, push, keys] = await Promise.all([
+            git('rev-parse', '--show-toplevel'),
+            git('rev-parse', '--absolute-git-dir'),
+            git('config', '--get-all', 'remote.origin.url'),
+            git('remote', 'get-url', '--all', 'origin'),
+            git('remote', 'get-url', '--push', '--all', 'origin'),
+            git('config', '--local', '--null', '--list', '--name-only', '--no-includes'),
+          ])
+          if (
+            fs.realpathSync.native(folder) !== root ||
+            fs.realpathSync.native(directory) !== dot ||
+            raw !== remote ||
+            url !== remote ||
+            push !== remote ||
+            !helper.active ||
+            guard() !== initial ||
+            keys
+              .split('\0')
+              .some((k) =>
+                /^(?:extensions\.worktreeconfig|remote\.origin\.(?:vcs|uploadpack)|trace2\.)/i.test(k),
+              )
+          )
+            throw Error(scopeChanged)
+          const key = 'credential.' + remote + '.'
+          return {
+            args: [
+              '-c',
+              'credential.interactive=false',
+              '-c',
+              'credential.helper=',
+              '-c',
+              key + 'useHttpPath=true',
+              '-c',
+              key + 'helper=',
+              '-c',
+              key + 'helper=!gh auth git-credential',
+              '-c',
+              'http.' + remote + '.followRedirects=false',
+              '-c',
+              'http.' + remote + '.sslVerify=true',
+              ...args,
+            ],
+            env,
+          }
+        } catch (error) {
+          if (unavailable(error) || (error as NodeJS.ErrnoException).code === 'ENETUNREACH')
+            throw Object.assign(Error(scopeChanged), { code: 'ENETUNREACH' })
+          helper.active = false
+          throw Error(scopeChanged)
+        }
+      },
+    }
+    const report = await inspectAccess(root, check, helper)
+    if (
+      !helper.active ||
+      guard() !== initial ||
+      !report.same ||
+      report.remote !== remote ||
+      report.head !== before.head ||
+      report.account !== account ||
+      report.gh !== 'verified' ||
+      report.repositoryId !== repositoryId ||
+      report.visibility !== before.visibility
+    )
+      throw Error(scopeChanged)
+    if (report.read !== 'ok' || !report.sessionHelper) throw Error(helperTrialFailed)
+    const confirmed = await githubAccount(root, check)
+    if (confirmed.state !== 'verified' || confirmed.login !== account || guard() !== initial)
+      throw Error(scopeChanged)
+    return { report, helper }
+  } catch (error) {
+    if (error instanceof Error && error.message === helperTrialFailed) throw Error(helperTrialFailed)
+    throw Error(scopeChanged)
+  }
+}
 export function requirePushAccess(p: Access, rewrite = false) {
   if (!p.same) throw Error('請核對 origin，抓取與推送必須是同一個不含登入資訊的網址。')
   if (p.appMode) {

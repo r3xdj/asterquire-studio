@@ -74,7 +74,7 @@ export function checkSchema(root: string) {
   if (fs.statSync(file).size > 250000) return ''
   return schemaVersion(read(file))
 }
-// 0.1 and 0.2 use the same pair of files. Never trust a claimed version
+// 0.1 through 0.3 use the same pair of files. Never trust a claimed version
 // or run site code to decide whether protected drafts stay off the public site.
 export function respectsLockedDrafts(root: string) {
   try {
@@ -184,7 +184,7 @@ export function themeContract(manifest: unknown): string {
     api?.theme !== 1 ||
     api.format !== 1 ||
     typeof api.version !== 'string' ||
-    !satisfies(api.version, '>=0.1.0-beta <0.3.0-0', { includePrerelease: true }) ||
+    !satisfies(api.version, '>=0.1.0-beta <0.4.0-0', { includePrerelease: true }) ||
     !Array.isArray(api.capabilities) ||
     !capabilities.every((key) => api.capabilities.includes(key))
   )
@@ -200,7 +200,7 @@ export function inspectTheme(root: string) {
       ?.isFile()
   )
     throw Error(
-      '需要 Asterquire Theme 0.1.x–0.2.x（格式 1）與完整文章、文庫、設計器、設定及升級功能。請核對 package.json 和 src/content.config.ts。',
+      '需要 Asterquire Theme 0.1.x–0.3.x（格式 1）與完整文章、文庫、設計器、設定及升級功能。請核對 package.json 和 src/content.config.ts。',
     )
   return info
 }

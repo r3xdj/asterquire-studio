@@ -39,6 +39,15 @@ async function verify() {
     await assert.rejects(page.evaluate(() => window.studio.invoke('recent', null)))
     await page.getByRole('button', { name: 'English' }).click()
     await page.getByRole('button', { name: 'Check again' }).waitFor()
+    const methods = page.locator('.githubModes')
+    assert.equal(
+      await methods
+        .getByRole('button', { name: 'GitHub App', exact: true })
+        .getAttribute('aria-pressed'),
+      'true',
+    )
+    assert.equal(await page.locator('.setupCommand').count(), 0)
+    await methods.getByRole('button', { name: 'Git + gh', exact: true }).click()
     assert.equal(await page.locator('.setupCommand').count(), 2)
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),

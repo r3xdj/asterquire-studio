@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { GitCommitHorizontal, LockKeyhole, FileImage } from 'lucide-react'
-import type { RemoteReview, Results } from '../shared/api'
+import type { ReviewReason, RemoteReview, Results } from '../shared/api'
 import { tr, isEnglish } from './i18n'
 import { imeKey } from './composition'
 import { Changes } from './Changes'
@@ -36,40 +36,129 @@ function RemotePatch({ file, tip }: { file: ChangedFile; tip: string }) {
   return <Changes git patch={start < 0 ? result.patch : result.patch.slice(start + 1)} />
 }
 
+export type ReviewTarget = 'scope' | 'access' | 'account' | 'git'
+const help: Record<ReviewReason, [string, string, ReviewTarget]> = {
+  history: [
+    '此裝置尚未允許下載完整 Git 歷史。核對來源後再決定是否允許，無須開啟上鎖資料同步。',
+    'This device has not approved full Git history downloads. Review the source first. Protected file sync can stay off.',
+    'scope',
+  ],
+  https: [
+    'Git 未取得可用的 HTTPS 憑證。建議使用 GitHub App。想沿用 Git + gh，可在權限檢查中選擇本次使用 CLI。',
+    'Git could not authenticate over HTTPS. We recommend GitHub App. In Git + gh mode, Review access offers a temporary CLI option.',
+    'account',
+  ],
+  access: [
+    '無法核實遠端讀取權限。請核對儲存庫網址、登入帳號與授權範圍。',
+    'Cannot verify read access. Check the repository URL, signed-in account and repository permissions.',
+    'access',
+  ],
+  offline: [
+    '暫時無法連上遠端或 GitHub API。請檢查網路後重試。',
+    'Cannot reach the remote or GitHub API. Check your connection and retry.',
+    'access',
+  ],
+  account: [
+    '請先登入 GitHub，並確認 Git 和 Studio 使用相同帳號。',
+    'Sign in to GitHub and make sure Git and Studio use the same account.',
+    'account',
+  ],
+  remote: [
+    '無法確認唯一的 origin 和遠端 main。請核對讀取、推送網址和分支。',
+    'Cannot verify a single origin and remote main. Check both URLs and the branch.',
+    'access',
+  ],
+  branch: [
+    '請先確認本機位於 main 分支，且已有提交。',
+    'Check that the local branch is main and has a commit.',
+    'git',
+  ],
+  operation: [
+    '請先完成進行中的 Git 操作，再重新比對。',
+    'Finish the current Git operation before reviewing again.',
+    'git',
+  ],
+  changed: [
+    '來源或本機狀態已改變。請重新比對。',
+    'The source or local state changed. Review again.',
+    'git',
+  ],
+  diverged: [
+    '無法找到可供比對的共同版本。請先核對歷史，不會自動合併。',
+    'No shared revision was found. Check both histories. Nothing will be merged automatically.',
+    'git',
+  ],
+  failed: [
+    '未能完成比對。請重試或檢查 Git 權限與連線。',
+    'Review could not finish. Retry or check Git access and connectivity.',
+    'access',
+  ],
+}
+const actions: Record<ReviewTarget, [string, string]> = {
+  scope: ['檢查完整下載設定', 'Review download settings'],
+  account: ['檢查 GitHub 登入', 'Review GitHub sign-in'],
+  access: ['前往權限檢查', 'Review access'],
+  git: ['查看 Git 變更', 'View Git changes'],
+}
+
 export function RemoteChanges({
   ready,
+  repair,
   blocked,
 }: {
+  repair: (target: ReviewTarget) => void
   ready: (review: RemoteReview) => void
   blocked: boolean
 }) {
   const [query, search] = useState('')
   const [review, setReview] = useState<RemoteReview | null>()
-  const [failed, fail] = useState(false)
+  const [failed, fail] = useState<ReviewReason>()
+  const [attempt, retry] = useState(0)
   useEffect(() => {
     let current = true
-    void window.studio.invoke('remoteReview', null).then(
+    void window.studio.invoke('guidedReview', null).then(
       (value) => {
         if (!current) return
-        setReview(value)
-        if (value) ready(value)
+        if (!value.ok) return fail(value.reason)
+        setReview(value.review)
+        if (value.review) ready(value.review)
       },
       () => {
-        if (current) fail(true)
+        if (current) fail('failed')
       },
     )
     return () => {
       current = false
     }
-  }, [ready])
-  if (failed)
+  }, [ready, attempt])
+  if (failed) {
+    const lang = isEnglish() ? 1 : 0
+    const target = help[failed][2]
     return (
-      <p role="alert">
-        {isEnglish()
-          ? 'Review unavailable. Check Source sync → Review scope and allow full history downloads, then verify the connection and main branch.'
-          : '無法比對。請到「來源同步 → 檢查範圍」確認允許下載完整歷史，再檢查連線與 main 分支。'}
-      </p>
+      <section data-review-issue={failed}>
+        <p role="alert">{help[failed][lang]}</p>
+        <div className="row wrap">
+          <button type="button" className="primary" onClick={() => repair(target)}>
+            {actions[target][lang]}
+          </button>
+          {target === 'account' && (
+            <button type="button" onClick={() => repair('access')}>
+              {actions.access[lang]}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              fail(undefined)
+              retry((n) => n + 1)
+            }}
+          >
+            {isEnglish() ? 'Retry review' : '重新比對'}
+          </button>
+        </div>
+      </section>
     )
+  }
   if (review === undefined) return <p role="status">{tr('正在取得遠端版本並比對檔案…')}</p>
   if (!review) return <p role="status">{tr('遠端 main 沒有新的提交。')}</p>
   return (

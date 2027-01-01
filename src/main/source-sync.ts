@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { ReviewReason } from '../shared/api'
 import type { Access } from './git-access'
 import type { Store } from './store'
 import { hash, inside, version } from './store'
@@ -63,12 +64,31 @@ export function requireScope(access: Access, flags: Sensitive, store?: Storage) 
   if (flags.locked && !selected.locked)
     throw Error('請先在這台裝置同意同步上鎖原稿、素材與完整密碼表。')
 }
+// Git can interpret a drive letter as an SSH host on Unix. Exclude UNC paths,
+// file:// URLs and scp syntax from the disconnected-workflow exception.
+export function localOrigin(remote: string) {
+  return process.platform === 'win32'
+    ? /^(?:[a-z]:[\\/]|\/(?![\\/])|\.\.?[\\/])/i.test(remote)
+    : /^(?:\/(?!\/)|\.\.?\/)/.test(remote)
+}
+export function downloadProblem(access: Access, store?: Storage): ReviewReason | undefined {
+  if (!access.remote || !access.same) return 'remote'
+  if (access.read === 'offline' || access.gh === 'unavailable') return 'offline'
+  if (access.mismatch || access.gh === 'signedOut') return 'account'
+  if (access.gh === 'unused') {
+    if (!localOrigin(access.remote)) return 'remote'
+    return access.read === 'ok' ? undefined : 'access'
+  }
+  if (!access.account) return 'account'
+  if (!access.appMode && access.readFailure === 'https') return 'https'
+  const scope = deviceScope(access, store)
+  if (!scope.verified) return 'access'
+  if (!scope.selected.receive) return 'history'
+}
 export function requireDownload(access: Access, store?: Storage) {
-  // A local path remote can be used for disconnected Git workflows. It has no private write grant.
-  if (!access.same || access.read !== 'ok' || access.mismatch) throw Error(scopeChanged)
-  if (access.gh === 'unused' && /^(?:[a-z]:[\\/]|\/(?!\/)|\.\.?[\\/])/i.test(access.remote)) return
-  if (!deviceScope(access, store).selected.receive)
-    throw Error('請先在 Git 同步中心確認此裝置可下載完整 Git 歷史。')
+  const problem = downloadProblem(access, store)
+  if (problem === 'history') throw Error('請先在 Git 同步中心確認此裝置可下載完整 Git 歷史。')
+  if (problem) throw Error(scopeChanged)
 }
 
 export async function scopeReport(root: string, access: Access, store: Storage) {

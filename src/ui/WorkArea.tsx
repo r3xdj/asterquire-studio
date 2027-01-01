@@ -16,6 +16,7 @@ import { Changes } from './Changes'
 import { SourceSync, StickyResolution } from './SourceSync'
 import { LocalDrafts } from './LocalDrafts'
 import { GitAccess, PrivateFiles } from './GitAccess'
+import { PendingLink } from './RepairLink'
 import { accessSummary } from './access-summary'
 import './git-panel.css'
 import { Independent, gameRoute } from './Independent'
@@ -389,6 +390,10 @@ function Git() {
         {operationError && (
           <div className="gitIssue row" role="alert">
             <span className="grow">{operationError}</span>
+            {remote && g && <button onClick={()=>{
+              s.gitGuide={target:s.access?.read==='ok'?'scope':'access',remote:g.remote}
+              s.update()
+            }}>{s.access?.read==='ok'?(isEnglish()?'Review sync scope':'核對同步範圍'):(isEnglish()?'Review access':'前往權限檢查')}</button>}
             <button onClick={() => reportOperation('')}>{tr('關閉')}</button>
           </div>
         )}
@@ -402,7 +407,7 @@ function Git() {
         )}
         {unsaved > 0 && connected && (
           <small role="status">
-            有 {unsaved} 份未存原稿，請按 Ctrl+Shift+S 儲存全部，再進行 Git 操作。
+            有 {unsaved} 份未存原稿，請按 Ctrl+Shift+S 儲存全部，再進行 Git 操作。<PendingLink/>
           </small>
         )}
         {connected && g && (g.rebasing || onMain) && (

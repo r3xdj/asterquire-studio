@@ -11,6 +11,20 @@ import { readSiteFields, changeSiteFields, services, siteConfig } from '../src/s
 import { threeWay } from '../src/shared/merge'
 import { project, word } from './temporary'
 
+test('format 1 accepts the supported Theme releases and stops at the next minor', (t) => {
+  const { root, put, manifest } = project(t)
+  for (const version of ['0.1.0-beta', '0.2.0-beta', '0.3.0-beta', '0.3.1']) {
+    manifest.asterquire.version = version
+    put('package.json', manifest)
+    assert.equal(inspectTheme(root).themeVersion, version)
+  }
+  for (const version of ['0.4.0-alpha', '0.4.0', '1.0.0']) {
+    manifest.asterquire.version = version
+    put('package.json', manifest)
+    assert.throws(() => inspectTheme(root))
+  }
+})
+
 test('unknown or changed capabilities prevent writing', (t) => {
   const { root, profile, put, manifest } = project(t)
   assert.equal(inspectTheme(root).themeVersion, manifest.asterquire.version)
@@ -145,8 +159,7 @@ test('batch operations revalidate a plan before any write and preserve the full 
     const revision = w.history().find((h) => paths.every((p) => h.previews.includes(p)))!
     assert.ok(revision)
     w.restore(revision.id)
-    for (const [i, p] of paths.entries())
-      assert.equal(w.open(p).raw, i === 2 ? edited : docs[i].raw)
+    for (const [i, p] of paths.entries()) assert.equal(w.open(p).raw, i === 2 ? edited : docs[i].raw)
   } finally {
     w.close()
   }

@@ -644,14 +644,15 @@ export class Studio {
   access?: Results['gitAccess']
   accessAt=0
   private lastNotification=''
+  gitGuide?: { target: 'access'|'scope'; remote:string }
   private accessRequest = 0
-  async checkAccess() {
+  async checkAccess(useHelper?:string) {
     const project = this.project
     if (!project?.git || !this.editable || window.studio.practice) return
     const id = ++this.accessRequest
     this.access = undefined
     this.update()
-    const report = await api('gitAccess', null)
+    const report = useHelper ? await api('useGhHelper',{root:project.root,expected:useHelper}) : await api('gitAccess', null)
     if (this.project !== project || id !== this.accessRequest) return
     this.access = report
     this.accessAt=Date.now()
@@ -833,6 +834,7 @@ export class Studio {
   }
   go(v: View, filter = 'all', batch = false) {
     this.endOverlay()
+    if(v!=='git') this.gitGuide=undefined
     const old = this.view + '|' + this.filter + '|' + this.batchMode,
       newKey = v + '|' + filter + '|' + batch
     if (old !== newKey || (v === 'edit' && this.focus !== this.routeId)) {
@@ -912,6 +914,7 @@ export class Studio {
     this.base.clear()
     this.conflict.clear()
     clearEditors()
+    this.gitGuide = undefined
     this.git = undefined
     this.access = undefined
     this.gitOutput = ''
@@ -1804,6 +1807,17 @@ export class Studio {
               !!confirmed,
               {
                 expanded: incoming === 'review',
+                repair: (to) => {
+                  if (!project || this.project!==project || this.switching || this.closing || this.sheet || this.git?.remote!==target?.remote) return
+                  if(to==='account'){
+                    void import('./RepairLink').then(({openRepair})=>{if(this.project===project)return openRepair('account')}).catch(this.notice)
+                    return
+                  }
+                  this.gitGuide=to==='git'?undefined:{target:to, remote:target?.remote??''}
+                  if(this.view!=='git')this.go('git')
+                  else this.update()
+                  if(to==='git')requestAnimationFrame(()=>document.querySelector('.gitBar')?.scrollIntoView({block:'start'}))
+                },
                 blocked: !!this.pending.length || !!project?.buffers.length,
               },
             )

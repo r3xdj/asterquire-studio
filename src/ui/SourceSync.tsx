@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { revealControl } from './RepairLink'
+import { useEffect, useRef, useState } from 'react'
 import { api, useStudio } from './studio'
 import { askStudio } from './Confirm'
 import { isEnglish } from './i18n'
@@ -24,9 +25,28 @@ export function SourceSync() {
     locked: false,
     receive: false,
   })
+  const guide = s.gitGuide
+  const [guided, guideScope] = useState(false)
+  const receive = useRef<HTMLInputElement>(null)
+  const reviewButton = useRef<HTMLButtonElement>(null)
+  const approved = !!review?.selected.receive && !review.changed
   const visibility = access?.visibility
   const changed = !!review && !!access && review.accessFingerprint !== access.fingerprint
   const dirty = review && JSON.stringify(review.selected) !== JSON.stringify(scope)
+  useEffect(() => {
+    if (guide?.target !== 'scope' || !g || guide.remote !== g.remote || s.gitGuide !== guide) return
+    s.gitGuide = undefined
+    guideScope(true)
+    if (!review || changed) {
+      if (!dirty && !waiting) void run({ action: 'review' })
+      else revealControl(reviewButton.current)
+    } else revealControl(receive.current?.disabled ? reviewButton.current : receive.current)
+  }, [guide, g?.remote])
+  useEffect(() => {
+    if (!guided || waiting || s.view !== 'git') return
+    if (!review || changed || !review.verified) revealControl(reviewButton.current)
+    else revealControl(receive.current)
+  }, [guided, review, waiting, changed])
   async function run(request: Input['sourceScope']) {
     const workspace = s.project
     wait(true)
@@ -99,15 +119,43 @@ export function SourceSync() {
             {access.tip?.slice(0, 10) || '—'}
           </small>
         )}
-        <button disabled={waiting} onClick={() => run({ action: 'review' })}>
+        <button ref={reviewButton} disabled={waiting} onClick={() => run({ action: 'review' })}>
           {waiting ? t('核對中…', 'Checking…') : t('檢查範圍', 'Review scope')}
         </button>
         {review && (
-          <button disabled={waiting} onClick={() => setReview(undefined)}>
+          <button
+            disabled={waiting}
+            onClick={() => {
+              setReview(undefined)
+              guideScope(false)
+            }}
+          >
             {t('收合', 'Close')}
           </button>
         )}
       </div>
+      {access && access.read !== 'ok' && access.gh !== 'unused' && (
+        <div className="row wrap" role="status">
+          <span>
+            {access.readFailure === 'https'
+              ? t('Git 的 HTTPS 認證失敗，請先檢查登入。', 'Check Git HTTPS authentication first.')
+              : t(
+                  '尚未核實遠端讀取，請先檢查權限。',
+                  'Check read access before changing download settings.',
+                )}
+          </span>
+          <button
+            onClick={() => {
+              if (g) {
+                s.gitGuide = { target: 'access', remote: g.remote }
+                s.update()
+              }
+            }}
+          >
+            {t('前往權限檢查', 'Review access')}
+          </button>
+        </div>
+      )}
       {visibility === 'public' ? (
         <p className="gitIssue" role="alert">
           {publicSourceWarning()}
@@ -117,6 +165,17 @@ export function SourceSync() {
           {t(
             '無法核實私人來源庫。暫停敏感同步，仍可在本機編輯。',
             'Private source unverified. Sensitive sync is paused. You can still edit locally.',
+          )}
+        </p>
+      ) : access?.read !== 'ok' ? null : approved && !changed ? (
+        <p>
+          {t('已允許這台裝置下載完整歷史。', 'Full history downloads are approved on this device.')}
+        </p>
+      ) : !review ? (
+        <p>
+          {t(
+            '檢查此裝置的同步範圍和完整下載權限。',
+            'Review this device’s sync scope and download permission.',
           )}
         </p>
       ) : (
@@ -157,6 +216,7 @@ export function SourceSync() {
             <label key={key}>
               <input
                 type="checkbox"
+                ref={key === 'receive' ? receive : undefined}
                 disabled={key === 'receive' ? !review.verified : !review.eligible}
                 checked={scope[key]}
                 onChange={(e) => setScope({ ...scope, [key]: e.target.checked })}
@@ -177,6 +237,29 @@ export function SourceSync() {
                     )}
             </label>
           ))}
+          {guided && (
+            <p role="status">
+              {t(
+                '只在可信任的裝置允許完整下載，這會包含已提交的私人檔案。勾選後請儲存，再重新比對。',
+                'Only allow full downloads on a trusted device. History includes committed private files. Save your choice, then review again.',
+              )}
+            </p>
+          )}
+          <div className="row wrap">
+            <button
+              disabled={!review.verified || (!dirty && !review.changed)}
+              onClick={() => run({ action: 'save', expected: review.fingerprint, scope })}
+            >
+              {t('儲存此裝置的選擇', 'Save device preferences')}
+            </button>
+            {approved && !dirty && (
+              <button
+                onClick={() => void s.gitAction('pull', undefined, undefined, 'review').catch(s.notice)}
+              >
+                {t('重新檢視並拉取', 'Review and pull again')}
+              </button>
+            )}
+          </div>
           <p>
             {t(
               '關閉不刪檔、不改索引或 .gitignore。推送不能逐檔排除已提交的紀錄。',
@@ -242,12 +325,6 @@ export function SourceSync() {
             })}
           </div>
           <div className="row wrap">
-            <button
-              disabled={!review.verified || (!dirty && !review.changed)}
-              onClick={() => run({ action: 'save', expected: review.fingerprint, scope })}
-            >
-              {t('儲存此裝置的選擇', 'Save device preferences')}
-            </button>
             <button
               disabled={!selection.length || dirty}
               onClick={() => run({ action: 'include', expected: review.fingerprint, files: selection })}

@@ -3,6 +3,7 @@ import { ArrowRight, Cloud, Undo2 } from 'lucide-react'
 import { same } from '../shared/state'
 import { templateProblem, type Template, type TemplateChange } from '../shared/templates'
 import { useStudio } from './studio'
+import { RepairLink } from './RepairLink'
 
 type Review = TemplateChange & { cancel?: boolean }
 export function TemplateShelf({ saveLocal }: { saveLocal: (item: Template) => void }) {
@@ -12,7 +13,16 @@ export function TemplateShelf({ saveLocal }: { saveLocal: (item: Template) => vo
   const [checked, check] = useState(false)
   const local = s.prefs.templates.map(({ name, body }) => ({ name, body }))
   if (!config?.templates)
-    return <small>若想在其他裝置使用，請先到「私人設定庫」啟用範本，再逐份核對。</small>
+    return (
+      <div className="row wrap">
+        <small>若想在其他裝置使用，請先到「私人設定庫」啟用範本，再逐份核對。</small>
+        {!window.studio.practice && (
+          <RepairLink
+            to={conflicts.length ? 'cloud-conflicts' : !config ? 'cloud' : 'cloud-templates'}
+          />
+        )}
+      </div>
+    )
   const repo = config.repo
   const ids = [...new Set([...Object.keys(base), ...Object.keys(current)])]
   function preview(id: string, value: Template | null, cancel = false) {
@@ -49,7 +59,11 @@ export function TemplateShelf({ saveLocal }: { saveLocal: (item: Template) => vo
         本機修改需重新確認才會送出。收到的範本可在新增文章和 / 選單使用。移除同步版不會清掉本機原件或
         Git 歷史。
       </p>
-      {conflicts.length > 0 && <p role="alert">請先在「私人設定庫」核對衝突。</p>}
+      {conflicts.length > 0 && (
+        <p role="alert">
+          請先在「私人設定庫」核對衝突。 <RepairLink to="cloud-conflicts" />
+        </p>
+      )}
       {pick ? (
         <div className="shareReview">
           <div className="row wrap">

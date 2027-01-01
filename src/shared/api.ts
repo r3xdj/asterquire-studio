@@ -253,7 +253,9 @@ export const commands = {
     token: text.optional(),
   }),
   gitAccess: z.null(),
+  useGhHelper: z.strictObject({ root: text.min(1).max(4000), expected: text.regex(/^[a-f0-9]{64}$/) }),
   remoteReview: z.null(),
+  guidedReview: z.null(),
   remotePatch: z.object({ tip: text, path: text }),
   monitor: z.null(),
   browse: z.string().min(1).max(8192),
@@ -297,6 +299,20 @@ export const commands = {
     message: text.optional(),
   }),
 }
+export type ReviewReason =
+  | 'history'
+  | 'https'
+  | 'access'
+  | 'offline'
+  | 'account'
+  | 'remote'
+  | 'branch'
+  | 'operation'
+  | 'changed'
+  | 'diverged'
+  | 'failed'
+export type GuidedReview =
+  { ok: true; review: RemoteReview | null } | { ok: false; reason: ReviewReason }
 export type RemoteReview = {
   access: string
   head: string
@@ -452,9 +468,11 @@ export type Results = {
     conflicts: import('./sticky-merge').StickyConflict[]
   }
   remoteReview: RemoteReview | null
+  guidedReview: GuidedReview
   remotePatch: { patch: string } | { large: true } | { directory: true }
   incoming: { head: string; remote: string; dirty: boolean } | null
   gitAccess: import('../main/git-access').Access
+  useGhHelper: import('../main/git-access').Access
   monitor: import('../main/deployment').Monitor
   browse: void
   openReport: void

@@ -63,6 +63,7 @@ export function IdentityRoom({ data, change }: Props) {
         GitHub 個人帳號
         <input
           placeholder={base.github || 'GitHub 帳號'}
+          data-repair="github-name"
           maxLength={39}
           spellCheck={false}
           value={current.github ?? ''}

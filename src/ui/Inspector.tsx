@@ -7,6 +7,9 @@ import { useStudio, api } from './studio'
 import { jump } from './TextEditor'
 import { LinkReview } from './LinkReview'
 import { ReleaseTarget } from './ReleaseTarget'
+import { PendingLink, PreviewRepair, RepairLink } from './RepairLink'
+import { services } from '../shared/site-settings'
+import { localOrigin } from '../shared/site-origin'
 import { locked } from '../shared/model'
 type Report = Results['audit']
 const groups = {
@@ -276,10 +279,14 @@ export function Inspector({ relations = false }: { relations?: boolean }) {
     }
   }, [serial, revision, relations])
   async function open(path: string, line: number) {
+    const current = s.project
     await s.open(path)
+    if (current !== s.project || s.current?.path !== path || s.view !== 'edit') return
     s.raw = true
     s.update()
-    requestAnimationFrame(() => jump(line))
+    requestAnimationFrame(() => {
+      if (current === s.project && s.current?.path === path && s.view === 'edit') jump(line)
+    })
   }
   if (error)
     return (
@@ -400,6 +407,19 @@ export function Inspector({ relations = false }: { relations?: boolean }) {
     <>
       <Health report={report} open={open} />
       <ReleaseTarget />
+      {s.entries.some((e) => e.path === services) && (
+        <div className="box row wrap">
+          <span className="grow">
+            {s.project?.siteOrigin === localOrigin || s.project?.siteOrigin === 'https://example.org'
+              ? t(
+                  '正式網址尚未設定或仍為範例，發布前請核對。',
+                  'Set the public URL before publishing. The current URL is missing or still a placeholder.',
+                )
+              : t('正式網址', 'Public URL') + ' · ' + s.project?.siteOrigin}
+          </span>
+          <RepairLink to="site-url" />
+        </div>
+      )}
       <div className="box">
         <h3>
           正式文章 · {posts.length - hidden} 篇　排除草稿 · {hidden} 篇
@@ -409,6 +429,18 @@ export function Inspector({ relations = false }: { relations?: boolean }) {
           {report.media.length} 處本機圖片引用。
         </p>
         <p className="mut">依磁碟版本檢查。建置會停止預覽，只在隔離副本執行。</p>
+        <div className="row wrap">
+          <PreviewRepair />
+          <PendingLink />
+          {errors.length > 0 && (
+            <button
+              type="button"
+              onClick={() => void open(errors[0].path, errors[0].line).catch(s.notice)}
+            >
+              {t('前往第一個阻擋發布的問題', 'Go to first blocking issue')} · {errors.length}
+            </button>
+          )}
+        </div>
         {s.pending.length > 0 && (
           <button onClick={() => s.write(true)}>儲存全部未存稿 · {s.pending.length}</button>
         )}

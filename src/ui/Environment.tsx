@@ -5,6 +5,7 @@ import { api, useStudio } from './studio'
 import { GitHubAccount } from './GitHubAccount'
 import { ConnectOrigin } from './AppRepository'
 import { isEnglish, schemaLabel, tr } from './i18n'
+import { openRepair, previewRepair } from './RepairLink'
 import type { Results } from '../shared/api'
 type Report = Results['environment']
 const gitStatus: Record<string, string> = {
@@ -59,7 +60,19 @@ export function ProjectHint() {
               : ''
   if (!hint) return null
   return (
-    <button className="setupHint" onClick={() => s.go('settings')}>
+    <button
+      className="setupHint"
+      onClick={() => {
+        const to = !s.editable
+          ? 'workspace'
+          : !online
+            ? 'environment'
+            : s.githubPending && !window.studio.practice
+              ? 'account'
+              : (previewRepair() ?? 'environment')
+        void openRepair(to).catch(s.notice)
+      }}
+    >
       {online ? <CircleAlert /> : <WifiOff />}
       <span className="grow">
         {!s.editable ? '唯讀 · ' : ''}
@@ -266,8 +279,8 @@ export function Environment() {
     }
   }
   const reason = limitation(p)
-  const row = (label: string, detail: string, ok = true) => (
-    <div className="envLine">
+  const row = (label: string, detail: string, ok = true, target?: string) => (
+    <div className="envLine" data-repair={target} tabIndex={target ? -1 : undefined}>
       {ok ? <CheckCircle2 /> : <CircleAlert className="attention" />}
       <b>{tr(label)}</b>
       <span>{detail}</span>
@@ -277,7 +290,7 @@ export function Environment() {
     <>
       <div className="row">
         <h3 className="grow">本機環境</h3>
-        <button disabled={busy || authorizing} onClick={refresh}>
+        <button data-repair="environment" disabled={busy || authorizing} onClick={refresh}>
           <RefreshCw />
           {busy ? '檢查中…' : '重新檢查環境'}
         </button>
@@ -287,7 +300,7 @@ export function Environment() {
           <strong className="grow">
             {p.name} {p.version && ' · ' + p.version}
           </strong>
-          <button disabled={authorizing} onClick={() => s.show('connect')}>
+          <button data-repair="workspace" disabled={authorizing} onClick={() => s.show('connect')}>
             <FolderOpen />
             重新連接
           </button>
@@ -311,6 +324,7 @@ export function Environment() {
                 ? '. Select a compatible Node.js version and restart Studio.'
                 : '，請使用符合專案的 Node.js 後重啟 Studio。'),
           p.nodeMatches,
+          'runtime',
         )}
         {row(
           'npm',
@@ -321,6 +335,7 @@ export function Environment() {
                 : ' · 缺少套件管理與正式建置工具'
               : ''),
           p.npm !== '未找到',
+          'npm',
         )}
         {row(
           'Astro',
@@ -348,6 +363,7 @@ export function Environment() {
                   .join(en ? '. ' : '。')
               : tr('已核對直接依賴及 Astro 執行檔'),
           p.installed && !p.mismatch.length,
+          'dependencies',
         )}
         {s.editable && (
           <InstallSite

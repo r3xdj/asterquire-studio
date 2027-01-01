@@ -137,7 +137,7 @@ export function GitHubAccount({ screen, disabled, onPending, onSelect, onChange 
       setAccount(next)
       const signing = !!next.code
       if (signing && screen === 'connect') needsCheck.current = true
-      select(next.enabled || signing || (!workspace && !!after))
+      select(next.enabled || signing || screen === 'setup' || (!workspace && !!after))
       block(signing)
       if (signing) expand(true)
       report(signing && after === 'denied' ? 'retrying' : after)
@@ -247,12 +247,17 @@ export function GitHubAccount({ screen, disabled, onPending, onSelect, onChange 
     'To change accounts, switch modes or sign out, save and quit Studio. Reopen it and manage sign-in before opening a site.',
   )
   return (
-    <section className="githubAccount" aria-label={t('GitHub 登入方式', 'GitHub sign-in method')}>
+    <section
+      className="githubAccount"
+      tabIndex={-1}
+      aria-label={t('GitHub 登入方式', 'GitHub sign-in method')}
+    >
       <div className="row wrap">
         <UserRound />
         <strong className="grow">
-          {t('目前 · ', 'Current · ')}
-          {account?.enabled ? 'GitHub App' : 'Git + gh'}
+          {screen === 'setup' && !account?.enabled
+            ? t('建議使用 GitHub App', 'GitHub App recommended')
+            : t('目前 · ', 'Current · ') + (account?.enabled ? 'GitHub App' : 'Git + gh')}
           {signedIn ? ' · @' + account.login : ''}
           {signedIn &&
             !expanded &&
@@ -261,6 +266,18 @@ export function GitHubAccount({ screen, disabled, onPending, onSelect, onChange 
               ? t(' · 僅本次登入', ' · Session only')
               : t(' · 系統安全儲存不可用，僅本次登入', ' · Secure storage unavailable, session only'))}
         </strong>
+        {screen === 'connect' && account && !account.enabled && !expanded && (
+          <button
+            type="button"
+            disabled={busy || signing || needsCheck.current}
+            onClick={() => {
+              expand(true)
+              select(true)
+            }}
+          >
+            {t('設定 GitHub App（推薦）', 'Set up GitHub App (recommended)')}
+          </button>
+        )}
         {screen === 'connect' && (
           <button
             type="button"
@@ -286,6 +303,9 @@ export function GitHubAccount({ screen, disabled, onPending, onSelect, onChange 
               className="row wrap githubModes"
               aria-label={t('選擇登入方式', 'Choose sign-in method')}
             >
+              <button type="button" disabled={busy} aria-pressed={appMode} onClick={() => select(true)}>
+                GitHub App
+              </button>
               <button
                 type="button"
                 disabled={busy}
@@ -294,16 +314,13 @@ export function GitHubAccount({ screen, disabled, onPending, onSelect, onChange 
               >
                 Git + gh
               </button>
-              <button type="button" disabled={busy} aria-pressed={appMode} onClick={() => select(true)}>
-                GitHub App
-              </button>
             </div>
           )}
           {!appMode ? (
             <p>
               {t(
-                '使用現有 Git 身分、GitHub CLI 登入與 Git 傳輸設定。也可改用 GitHub App 自動設定提交身分。',
-                'Use your existing Git identity, GitHub CLI and Git transport settings. GitHub App can set your commit identity automatically.',
+                '建議使用 GitHub App，免設定提交身分與 HTTPS 登入。若要切換，請在開啟網站前選擇 GitHub App。Git + gh 沿用現有設定。',
+                'We recommend GitHub App for automatic commit identity and HTTPS sign-in. Choose it before opening a site. Git + gh keeps your existing setup.',
               )}
             </p>
           ) : (
@@ -320,7 +337,12 @@ export function GitHubAccount({ screen, disabled, onPending, onSelect, onChange 
                   'Install Asterquire Studio on GitHub and select your site repositories. For Asterquire Cloud, also select the separate private settings repository.',
                 )}
               </p>
-              <button type="button" disabled={busy} onClick={() => void browser('install')}>
+              <button
+                data-repair="grant"
+                type="button"
+                disabled={busy}
+                onClick={() => void browser('install')}
+              >
                 <ExternalLink />
                 {t('安裝或選擇儲存庫', 'Install or choose repositories')}
               </button>
@@ -376,6 +398,7 @@ export function GitHubAccount({ screen, disabled, onPending, onSelect, onChange 
                       className="active"
                       type="button"
                       disabled={busy}
+                      data-repair="account"
                       onClick={() => void change('start')}
                     >
                       {working

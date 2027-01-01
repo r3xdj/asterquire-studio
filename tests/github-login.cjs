@@ -78,7 +78,8 @@ async function verify() {
       await account.locator('.githubDevice code').waitFor()
     }
     await page.locator('.setupPanel .primary:enabled').waitFor()
-    await button('GitHub App').click()
+    assert.equal(await button('GitHub App').getAttribute('aria-pressed'), 'true')
+    assert.equal((await requests()).opened.length, 0)
     await button('使用 GitHub App 登入').waitFor()
     await page.getByRole('button', { name: 'English' }).click()
     assert.equal(await page.locator('.setupCommand').count(), 0)

@@ -3,7 +3,7 @@ import { tr, isEnglish } from './i18n'
 import { createRoot } from 'react-dom/client'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { RemoteReview } from '../shared/api'
-import { RemoteChanges } from './RemoteChanges'
+import { RemoteChanges, type ReviewTarget } from './RemoteChanges'
 import {
   ArrowRight,
   Camera,
@@ -54,7 +54,7 @@ const actions = {
 } as const
 type Action = keyof typeof actions
 type Decision = 'cancel' | 'accept' | 'save' | RemoteReview
-type PullOptions = { expanded: boolean; blocked: boolean }
+type PullOptions = { expanded: boolean; blocked: boolean; repair: (target: ReviewTarget) => void }
 function Question({
   message,
   action,
@@ -147,7 +147,14 @@ function Question({
         </div>
         <div id="decisionDetail">
           {expanded ? (
-            <RemoteChanges ready={setReview} blocked={!!pull?.blocked} />
+            <RemoteChanges
+              ready={setReview}
+              blocked={!!pull?.blocked}
+              repair={(target) => {
+                done('cancel')
+                queueMicrotask(() => pull?.repair(target))
+              }}
+            />
           ) : (
             <>
               {subject && (

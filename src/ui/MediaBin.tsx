@@ -1,4 +1,4 @@
-import { tr } from './i18n'
+import { isEnglish, tr } from './i18n'
 import { clipType } from './drop-marker'
 import { askStudio } from './Confirm'
 import { hasComposition, imeKey } from './composition'
@@ -167,6 +167,7 @@ export function ClipStrip({ doc, body }: { doc: Entry; body: string }) {
   const [stars, star] = useMemory<string[]>('clip-stars', [])
   const [selected, pick] = useState<string[]>([])
   const [editing, edit] = useState('')
+  const [inUse, reviewUsage] = useState<{ path: string; name: string; global: boolean }>()
   const [options, adjust] = useState(false)
   const [zoom, look] = useState('')
   const [focusDrop, light] = useState(false)
@@ -301,11 +302,14 @@ export function ClipStrip({ doc, body }: { doc: Entry; body: string }) {
     if (s.current?.path === path && s.editable && files.length) insertImages(files.map(src))
   }
   async function remove(name: string) {
+    reviewUsage(undefined)
     if (!s.editable || s.pending.length) return s.notice('請先儲存全部文件後再回收素材')
     const args = { name, path, global, trash: true },
       preview = await api('media', args)
-    if (preview.refs.length || preview.unknown)
-      return s.notice('仍有引用或無法完整核對，請到素材庫確認')
+    if (preview.refs.length || preview.unknown) {
+      if (s.current?.path === path) reviewUsage({ path, name, global })
+      return
+    }
     if (
       s.current?.path !== path ||
       s.pending.length ||
@@ -614,6 +618,21 @@ export function ClipStrip({ doc, body }: { doc: Entry; body: string }) {
       </div>
       {open && (
         <>
+          {inUse?.path === path && inUse.global === global && (
+            <div className="row wrap" role="status">
+              <span className="grow">
+                {isEnglish()
+                  ? 'References need review. Nothing was deleted.'
+                  : '仍有引用或無法完整核對，未回收素材。'}
+              </span>
+              <button type="button" onClick={() => locate(inUse.name)}>
+                {isEnglish() ? 'Review references' : '核對素材引用'} · {inUse.name}
+              </button>
+              <button type="button" onClick={() => reviewUsage(undefined)}>
+                {isEnglish() ? 'Dismiss' : '關閉'}
+              </button>
+            </div>
+          )}
           {options && (
             <div className="binOptions">
               <select

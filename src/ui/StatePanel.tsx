@@ -7,6 +7,7 @@ import { wantsPreferences } from '../shared/state'
 import { useState } from 'react'
 import type { Choices, SyncConfig } from '../shared/state'
 import { useStudio } from './studio'
+import { RepairLink } from './RepairLink'
 import { stages } from '../shared/planning'
 function label(key: string) {
   const names: Record<string, string> = {
@@ -171,7 +172,7 @@ export function StatePanel() {
   const list = s.stateLink.conflicts
   const selected = review === s.stateLink.review ? choices : {}
   return (
-    <section className="box" id="asterquire-cloud">
+    <section className="box" id="asterquire-cloud" tabIndex={-1}>
       <h3 className="row">
         <Cloud /> Asterquire Cloud · {tr('私人設定庫')}
       </h3>
@@ -181,12 +182,21 @@ export function StatePanel() {
       {!s.online && (!active || editing) && (
         <p role="status">目前離線，可繼續寫作。連線後可同步已選的項目。</p>
       )}
+      <div className="row wrap">
+        {!s.editable && <RepairLink to="workspace" />}
+        {s.project?.appMode && <RepairLink to="grant" />}
+        {(s.githubPending || s.stateLink.retry || s.stateLink.recheck) && (
+          <RepairLink to="account" />
+        )}
+        {active?.templates && <RepairLink to="templates" />}
+      </div>
       <fieldset disabled={s.syncing || !s.editable} className="statePrefs">
         {!active || editing ? (
           <>
             <label>
               GitHub 擁有者 / 設定庫
               <input
+                data-repair="cloud-repo"
                 placeholder="擁有者 / 設定庫名稱"
                 aria-invalid={invalid}
                 aria-describedby={invalid ? 'cloudError' : 'cloudFormat'}
@@ -294,6 +304,7 @@ export function StatePanel() {
               ).map(([key, text]) => (
                 <label className="row" key={key}>
                   <input
+                    data-repair={key === 'templates' ? 'cloud-templates' : undefined}
                     type="checkbox"
                     disabled={key === 'board' && !config.plans}
                     checked={
@@ -367,6 +378,7 @@ export function StatePanel() {
             <div className="row wrap">
               <strong className="grow">{active.repo}</strong>
               <button
+                data-repair="cloud-edit"
                 disabled={!!list.length}
                 onClick={() => {
                   adjust(active)
@@ -434,7 +446,11 @@ export function StatePanel() {
                       (key.length === 3 ? label(key[2]) : '刪除與修改')
                     : label(item.key)
               return (
-                <div className="box cloudConflict" key={item.key}>
+                <div
+                  className="box cloudConflict"
+                  key={item.key}
+                  data-repair={library ? 'template-conflict' : undefined}
+                >
                   <strong>{heading}</strong>
                   {card?.localOnly && key[0] === 'plans' && item.local === '刪除' && (
                     <small className="cloudExplanation">

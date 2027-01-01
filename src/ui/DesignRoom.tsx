@@ -43,6 +43,8 @@ import { IdentityRoom } from './IdentityRoom'
 import { navigationFile } from '../shared/composer'
 import './design-room.css'
 import { VisualDesigner } from './VisualDesigner'
+import { revealControl } from './RepairLink'
+import { presentation } from '../shared/site-settings'
 
 const panels = [
   ['字型', Type],
@@ -151,6 +153,7 @@ function Pages({ data, change, dirty }: Props & { dirty: boolean }) {
             <label>
               <input
                 type="checkbox"
+                data-repair={p.id === 'stickies' ? 'stickies-page' : undefined}
                 checked={p.enabled}
                 disabled={p.id === 'articles'}
                 aria-label={tr(name) + (isEnglish() ? ' · ' : '') + tr('啟用')}
@@ -263,6 +266,7 @@ function Features({ data, change }: Props) {
               <label className="lookCheck" key={k}>
                 <input
                   type="checkbox"
+                  data-repair={k === 'profile' ? 'profile-feature' : undefined}
                   checked={enabled(k)}
                   onChange={(e) => set([k], e.target.checked)}
                 />
@@ -393,7 +397,7 @@ function Cards({ data, change }: Props) {
           update({ cards: cards.map((r, n) => (i === n ? { ...r, ...v } : r)) })
         const entry = source.find((e) => sourceKey(e) === card.source)
         return (
-          <section key={i} className="designPane">
+          <section key={i} className="designPane" data-card-index={i}>
             <div className="row">
               <b className="grow">字卡 {i + 1}</b>
               <button
@@ -532,6 +536,7 @@ function Release({ data, change }: Props) {
               {i ? '最大寬度（px）' : '圖片品質'}
               <input
                 type="number"
+                data-image-option={key}
                 disabled={!images.enabled}
                 min={i ? 320 : 1}
                 max={i ? 8192 : 100}
@@ -593,6 +598,48 @@ function issueLabel(path: PropertyKey[]) {
   return path.join(' · ')
 }
 
+function issueDestination(path: PropertyKey[], data: Appearance) {
+  const [group, key, index, field] = path
+  const pages: Record<string, number> = {
+    fonts: 0,
+    webFonts: 0,
+    overrides: 0,
+    modules: 1,
+    blocks: 1,
+    syntax: 2,
+    pages: 3,
+    features: 4,
+    home: 5,
+    shelf: 5,
+    images: 6,
+    art: 7,
+    identity: 9,
+  }
+  const panel = pages[String(group)]
+  if (typeof panel !== 'number') return
+  let selector: string | undefined
+  if (group === 'home') {
+    if (key === 'links') {
+      const links = data.home?.links ?? []
+      const i =
+        typeof index === 'number'
+          ? index
+          : links.findIndex((link, n) => links.slice(0, n).some((item) => item.href === link.href))
+      if (i >= 0) selector = (field === 'label' ? '#hero-item-' : '#hero-url-') + i
+    } else if (key === 'note' || key === 'story') selector = '[data-home-item="' + key + '"]'
+    else if (key === 'storyRange')
+      selector = '[data-story-range="' + (index === 'lines' ? 'lines' : 'start') + '"]'
+  } else if (group === 'shelf' && key === 'cards' && typeof index === 'number')
+    selector =
+      '[data-card-index="' +
+      index +
+      '"] ' +
+      (field === 'lines' || field === 'start' ? 'input[type="number"]:invalid' : 'textarea')
+  else if (group === 'images' && (key === 'quality' || key === 'maxWidth'))
+    selector = '[data-image-option="' + key + '"]:enabled'
+  else if (group === 'identity' && key === 'github') selector = '[data-repair="github-name"]'
+  return { panel, selector }
+}
 export function DesignRoom({ doc }: { doc: Opened }) {
   const studio = useStudio()
   const [src] = useState(doc.raw)
@@ -637,8 +684,21 @@ export function DesignRoom({ doc }: { doc: Opened }) {
     return <p role="alert">無法辨識外觀設定版本或欄位，未修改原稿。請檢查 appearance.json。</p>
   const result = appearanceSchema.safeParse(data)
   const error = result.error?.issues[0]
+  const destination = error && issueDestination(error.path, data)
   const stale = doc.raw !== src || studio.conflict.has(doc.id) || studio.current !== doc
   const dirty = JSON.stringify(data) !== JSON.stringify(initial)
+  function revealPanel(panel: number, selector?: string) {
+    choose(panel)
+    show(false)
+    requestAnimationFrame(() => {
+      if (studio.current !== doc) return
+      const active = document.querySelector<HTMLElement>(
+        '.designRoom .designTabs [aria-pressed="true"]',
+      )
+      const field = selector ? document.querySelector<HTMLElement>('.designRoom ' + selector) : null
+      revealControl(field ?? active)
+    })
+  }
   function record(value: Appearance, reset = false) {
     const el = document.activeElement
     const text =
@@ -751,6 +811,24 @@ export function DesignRoom({ doc }: { doc: Opened }) {
             change={change}
             out={out}
             blocked={!!error || stale || busy || migration || !studio.editable}
+            repair={(target) => {
+              if (target === 'profile') return revealPanel(4, '[data-repair="profile-feature"]')
+              if (target === 'stickies') return revealPanel(3, '[data-repair="stickies-page"]')
+              if (dirty || stale || busy || studio.current !== doc) return
+              studio.show('')
+              void studio
+                .open(presentation, 'compose')
+                .then(() => {
+                  if (studio.current?.path === presentation && studio.sheet === 'compose')
+                    requestAnimationFrame(() =>
+                      revealControl(document.querySelector('[data-repair="home-cards"]')),
+                    )
+                })
+                .catch(studio.notice)
+            }}
+            canOpenCards={
+              !dirty && !stale && !busy && studio.entries.some((e) => e.path === presentation)
+            }
             back={() => {
               choose(0)
               show(false)
@@ -882,6 +960,15 @@ export function DesignRoom({ doc }: { doc: Opened }) {
                     ? tr('請核對起始行與擷取行數')
                     : tr('請填寫連結文字和網址')
                   : '請核對範圍、文字或色碼。'}
+              {destination && (capable || destination.panel < 8) && (
+                <button
+                  type="button"
+                  onClick={() => revealPanel(destination.panel, destination.selector)}
+                >
+                  {isEnglish() ? 'Go to ' : '前往'}
+                  {tr(panels[destination.panel][0])} →
+                </button>
+              )}
             </span>
           ) : (
             <small>{dirty ? '待套用 · 跨頁調整將一併保留' : '調整後可先核對差異'}</small>

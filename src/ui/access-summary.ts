@@ -12,6 +12,20 @@ export function accessSummary(info: Results['gitAccess']) {
     '請在 GitHub App 安裝設定中選取此儲存庫，並核對帳號權限。',
     'Select this repository in the GitHub App installation and check account permissions.',
   )
+  const readIssue =
+    info.readFailure === 'https'
+      ? t(
+          'Git 無法取得有效的 HTTPS 憑證。建議使用 GitHub App，或本次使用 GitHub CLI。',
+          'Git could not authenticate over HTTPS. Use GitHub App or try GitHub CLI for this session.',
+        )
+      : info.readFailure === 'timeout'
+        ? t(
+            '遠端讀取逾時。請檢查連線並重試。',
+            'Remote read timed out. Check your connection and retry.',
+          )
+        : info.readFailure === 'network'
+          ? t('暫時無法連上遠端。', 'Cannot reach the remote.')
+          : ''
   const transport = info.kind === 'https' ? 'HTTPS' : info.kind === 'ssh' ? 'SSH' : 'Git'
   const rows = [
     [
@@ -44,33 +58,39 @@ export function accessSummary(info: Results['gitAccess']) {
         ? '@' + info.login
         : appMode
           ? signIn
-          : info.viaCli
+          : info.sessionHelper
             ? t(
-                '已設定 gh 助手。Git 實際帳號仍待伺服器確認。',
-                'gh helper configured. Git account remains unverified.',
+                '本次使用 GitHub CLI，不寫入 Git 設定。',
+                'Using GitHub CLI for this session. Git settings are unchanged.',
               )
-            : info.kind === 'https'
+            : info.viaCli
               ? t(
-                  'Git 自行選擇憑證，無法從 gh 登入推定帳號。',
-                  'Git selects credentials independently of gh.',
+                  '已設定 gh 助手。Git 實際帳號仍待伺服器確認。',
+                  'gh helper configured. Git account remains unverified.',
                 )
-              : info.kind === 'ssh'
+              : info.kind === 'https'
                 ? t(
-                    '未能辨識帳號，請檢查 SSH 金鑰與主機設定。',
-                    'Account unknown. Check your SSH key and host configuration.',
+                    'Git 自行選擇憑證，無法從 gh 登入推定帳號。',
+                    'Git selects credentials independently of gh.',
                   )
-                : t('使用遠端指定的傳輸方式。', 'Using the configured Git transport.'),
+                : info.kind === 'ssh'
+                  ? t(
+                      '未能辨識帳號，請檢查 SSH 金鑰與主機設定。',
+                      'Account unknown. Check your SSH key and host configuration.',
+                    )
+                  : t('使用遠端指定的傳輸方式。', 'Using the configured Git transport.'),
     ],
     [
       t('遠端讀取', 'Remote read'),
-      {
-        ok: t('成功', 'Succeeded'),
-        offline: t('離線待驗', 'Offline, pending'),
-        denied: appMode
-          ? grant
-          : t('拒絕，請檢查 URL 和 Git 登入。', 'Denied. Check URL and Git credentials.'),
-        unknown: t('無法確認，請檢查 origin 與網路。', 'Unknown. Check origin and network access.'),
-      }[info.read],
+      readIssue ||
+        {
+          ok: t('成功', 'Succeeded'),
+          offline: t('離線待驗', 'Offline, pending'),
+          denied: appMode
+            ? grant
+            : t('拒絕，請檢查 URL 和 Git 登入。', 'Denied. Check URL and Git credentials.'),
+          unknown: t('無法確認，請檢查 origin 與網路。', 'Unknown. Check origin and network access.'),
+        }[info.read],
     ],
     [
       'Push URL',

@@ -75,6 +75,14 @@ async function check() {
     await page.locator('.connect form button.primary').click()
     await page.getByRole('button', { name: '技能與領域' }).click()
     const [skills, fields] = [0, 1].map((i) => page.locator('.profileBadges').nth(i))
+    const retired = ['Cryptography', 'AI Safety', 'Algebra']
+    for (const name of retired) {
+      assert.equal(await fields.locator('[data-tag="' + name + '"]').count(), 0)
+      await fields.locator('input[type=search]').fill(name)
+      await fields.getByRole('button', { name: '自訂領域' }).click()
+      assert.equal(await fields.locator('.badgeEditor .badgeIcon').innerText(), name[0])
+      assert.equal(await fields.locator('.badgeEditor option[value="' + name + '"]').count(), 0)
+    }
     const id = randomUUID()
     await skills.locator('input[type=search]').fill('Rust')
     await skills.locator('[data-tag="Rust"]').click()
@@ -119,6 +127,8 @@ async function check() {
       }
       await openProjects()
       assert.equal(await mode.inputValue(), 'none')
+      for (const name of retired)
+        assert.equal(await mode.locator('option[value="preset:' + name + '"]').count(), 0)
       await mode.selectOption('preset:Astro')
       await picker.locator('.badgeIcon svg').waitFor()
       await mode.selectOption('symbol')

@@ -88,7 +88,8 @@ import { environment, initializeGit } from './environment'
 import { starter } from './starter'
 import { inspectTheme } from './contract'
 import { BlogGit } from './git'
-import { inspectAccess } from './git-access'
+import { inspectAccess, useGhHelper, type GhHelper } from './git-access'
+import { scopeChanged } from './source-sync'
 import { catalogue, saveCatalogue, ideas } from './collections'
 import { inspectArticle, exportArticle } from './export-article'
 import { exportBook } from './export-book'
@@ -115,6 +116,12 @@ let plan: ImportPlan | undefined
 const games = new PackagePlayer()
 const monitors = new WeakMap<Workspace, Monitor>()
 const reviews = new WeakMap<Workspace, NonNullable<Results['remoteReview']>>()
+let reviewSequence = 0
+let ghHelper: GhHelper | undefined
+function blogGit(w: Workspace) {
+  const helper = ghHelper?.active ? ghHelper : undefined
+  return new BlogGit(w.root, w.store, (root) => inspectAccess(root, undefined, helper), helper)
+}
 let statusScan: ReturnType<BlogGit['status']> | undefined
 let syncingState = false
 let busy = false,
@@ -129,6 +136,8 @@ const event = (name: string) => {
   if (win && !win.isDestroyed()) win.webContents.send('studio:change', name)
 }
 function release() {
+  if (ghHelper) ghHelper.active = false
+  ghHelper = undefined
   diagnostics?.abort()
   games.close()
   games.status = undefined
@@ -288,6 +297,7 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
   if (!setupComplete && key !== 'display') throw Error('請先完成本機環境檢查')
   if (practice) {
     if (key === 'recent' || key === 'choose') return practice
+    if (key === 'guidedReview') return { ok: false, reason: 'remote' }
     guardPractice(practice, key, arg)
   }
   if (key === 'display') return scale.change(arg)
@@ -526,6 +536,40 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
     w.store.save('prefs.json', arg)
     return stateLink?.status()
   }
+  if (key === 'guidedReview' || key === 'remoteReview') {
+    // A failed retry invalidates any old approval. A slower previous request
+    // must not restore it after another review or a workspace switch.
+    const sequence = ++reviewSequence
+    reviews.delete(w)
+    const current = () => w === workspace && sequence === reviewSequence && !busy
+    try {
+      if (busy) {
+        if (key === 'guidedReview') return { ok: false, reason: 'operation' }
+        throw Error('目前有其他作業進行中')
+      }
+      w.authorize()
+      if (!w.info.git || w.info.gitLinked) {
+        if (key === 'guidedReview') return { ok: false, reason: 'remote' }
+        throw Error('尚未連接 Git')
+      }
+      const source = blogGit(w)
+      const result =
+        key === 'guidedReview'
+          ? await source.guidedReview(current)
+          : { ok: true as const, review: await source.review(current) }
+      if (!current()) {
+        if (key === 'guidedReview') return { ok: false, reason: 'changed' }
+        throw Error('工作區已切換')
+      }
+      w.authorize()
+      if (!result.ok) return result
+      if (result.review) reviews.set(w, result.review)
+      return key === 'guidedReview' ? result : result.review
+    } catch (error) {
+      if (key === 'guidedReview') return { ok: false, reason: 'failed' }
+      throw error
+    }
+  }
   w.authorize(['backup', 'history', 'previous', 'restore', 'keepCopy'].includes(key))
   if (key === 'reader') {
     if (arg.action === 'close') return reader.close()
@@ -537,10 +581,7 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
     await reader.syncDisplay(win).catch(() => {})
     return
   }
-  if (
-    (busy && ['stateSync', 'backup', 'remoteReview'].includes(key)) ||
-    (syncingState && key === 'stateSync')
-  )
+  if ((busy && ['stateSync', 'backup'].includes(key)) || (syncingState && key === 'stateSync'))
     throw Error('目前有其他作業進行中')
   if (key === 'stateSync') {
     syncingState = true
@@ -607,14 +648,6 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
       .filter((tx) => tx.files.length > 1)
       .slice(0, 100)
       .map((tx) => ({ id: tx.id, label: tx.label, paths: tx.files.map((f) => f.path) }))
-  if (key === 'remoteReview') {
-    if (!w.info.git) throw Error('尚未連接 Git')
-    const review = await new BlogGit(w.root, w.store).review()
-    if (w !== workspace) throw Error('工作區已切換')
-    if (review) reviews.set(w, review)
-    else reviews.delete(w)
-    return review
-  }
   if (key === 'remotePatch') {
     const review = reviews.get(w)
     if (!review || review.tip !== arg.tip) throw Error('請重新檢視遠端差異')
@@ -624,13 +657,40 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
   }
   if (key === 'gitAccess') {
     if (practice || !w.info.git) throw Error('尚未連接 Git')
-    const result = await inspectAccess(w.root)
+    const result = await inspectAccess(w.root, undefined, ghHelper)
     if (w !== workspace) throw Error('工作區已切換')
     return result
   }
+  if (key === 'useGhHelper') {
+    const current = () => {
+      if (
+        practice ||
+        w !== workspace ||
+        !w.info.git ||
+        w.info.gitLinked ||
+        arg.root !== w.root ||
+        activeApp()
+      )
+        return false
+      w.authorize()
+      return true
+    }
+    if (!current() || busy || syncingState || ghHelper?.active) throw Error(scopeChanged)
+    busy = true
+    ++reviewSequence
+    reviews.delete(w)
+    try {
+      const { report, helper } = await useGhHelper(w.root, arg.expected, current)
+      if (!current()) throw Error(scopeChanged)
+      ghHelper = helper
+      return report
+    } finally {
+      busy = false
+    }
+  }
   if (key === 'incoming') {
     if (!w.info.git) return null
-    const update = await new BlogGit(w.root, w.store).incoming()
+    const update = await blogGit(w).incoming()
     return w === workspace ? update : null
   }
   if (key === 'monitor') {
@@ -850,8 +910,14 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
           reader.close()
         if (key === 'check') return await preview.check()
         if (!w.info.git) throw Error('尚未連接 Git')
-        const source = new BlogGit(w.root, w.store)
-        if (key === 'sourceScope') return await source.sourceScope(arg)
+        const source = blogGit(w)
+        if (key === 'sourceScope') {
+          if (arg.action === 'save') {
+            ++reviewSequence
+            reviews.delete(w)
+          }
+          return await source.sourceScope(arg)
+        }
         if (key === 'commitScope') return await source.commitScope(arg.files)
         if (key === 'stickyResolution') {
           if (arg.token) {
@@ -874,7 +940,7 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
           reviews.delete(w)
           w.authorize()
         }
-        if (key === 'rewritePlan') return await new BlogGit(w.root, w.store).rewritePlan()
+        if (key === 'rewritePlan') return await source.rewritePlan()
         if (key === 'rewrite') {
           const prompt = await dialog.showMessageBox(win, {
             icon: path.join(__dirname, 'asterquire.png'),
@@ -896,14 +962,14 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
           })
           if (prompt.response !== 1) throw Error('已取消覆寫')
           w.authorize()
-          return await new BlogGit(w.root, w.store).overwrite(arg)
+          return await source.overwrite(arg)
         }
         if (arg.operation === 'commit') {
           const issue = audit(w).issues.find((i) => i.blocking && arg.files?.includes(i.path))
           if (issue) throw Error('請先修正 ' + issue.path + ' · ' + issue.message)
         }
         if (!['status', 'diff'].includes(arg.operation)) preview.stop()
-        return await new BlogGit(w.root, w.store).act(arg)
+        return await source.act(arg)
       } finally {
         busy = false
       }

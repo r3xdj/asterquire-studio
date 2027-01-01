@@ -293,7 +293,15 @@ export function StickyBoard({ entry }: { entry: Opened }) {
   })
 
   const [error, report] = useState('')
-  if (!data) return <p role="alert">看板格式異常。請先到版本紀錄比對或還原便利貼。</p>
+  if (!data)
+    return (
+      <p role="alert">
+        看板格式異常。請先到版本紀錄比對或還原便利貼。{' '}
+        <button type="button" onClick={() => app.go('history', 'current')}>
+          版本紀錄
+        </button>
+      </p>
+    )
   const list = data.notes,
     intro = data.intro
   const idx = list.findIndex((n) => n.id === (key || seed.id))

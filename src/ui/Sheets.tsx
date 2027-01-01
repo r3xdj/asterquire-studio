@@ -698,6 +698,7 @@ function ArticleForm({ fresh }: { fresh: boolean }) {
             <label>
               正文範本
               <select
+                data-repair="template-picker"
                 disabled={busy}
                 value={snippet}
                 onChange={(e) => {

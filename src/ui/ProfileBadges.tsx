@@ -1,15 +1,19 @@
 import { useState, useEffect } from 'react'
 import { ArrowLeft, ArrowRight, X, Plus, Pencil, GripVertical } from 'lucide-react'
-import { catalog, describeBadge, domains, tools, type Badge } from '../shared/profile-icons'
+import {
+  presets,
+  describeBadge,
+  editableBadge,
+  domains,
+  tools,
+  type Badge,
+} from '../shared/profile-icons'
 import { SiteImageField } from './SiteImageField'
 import { api } from './studio'
 import { isEnglish } from './i18n'
 import './profile-badges.css'
 const t = (zh: string, en: string) => (isEnglish() ? en : zh)
 const translations: Record<string, string> = {
-  Cryptography: '密碼學',
-  'AI Safety': '人工智慧安全',
-  Algebra: '代數',
   Mathematics: '數學',
   Physics: '物理',
   Chemistry: '化學',
@@ -44,7 +48,6 @@ const translations: Record<string, string> = {
 }
 export const displayName = (name: string) =>
   !isEnglish() && Object.hasOwn(translations, name) ? translations[name] + ' · ' + name : name
-const data = (v: Badge) => (typeof v === 'string' ? { name: v } : v)
 export function Icon({ value, missing }: { value: Badge; missing?: string }) {
   const { color, image, path, symbol, outline } = describeBadge(value)
   const [src, set] = useState('')
@@ -110,8 +113,9 @@ export function ProfileBadges({
   const filtered = options.filter((k) =>
     displayName(k).toLowerCase().includes(query.trim().toLowerCase()),
   )
-  const names = values.map((v) => data(v).name.trim().toLowerCase())
-  const item = values[index] !== undefined ? data(values[index]) : null
+  const names = values.map((v) => editableBadge(v).name.trim().toLowerCase())
+  const item = values[index] !== undefined ? editableBadge(values[index]) : null
+  const existingIcon = item?.icon && !presets.has(item.icon)
   const update = (patch: Partial<Exclude<Badge, string>>) => {
     if (item) set(values.map((v, i) => (i === index ? { ...item, ...patch } : v)))
   }
@@ -125,7 +129,7 @@ export function ProfileBadges({
   }
   function add(name: string) {
     if (names.includes(name.toLowerCase())) return edit(names.indexOf(name.toLowerCase()))
-    set([...values, name])
+    set([...values, options.includes(name) ? name : { name }])
     search('')
     edit(values.length)
   }
@@ -158,7 +162,7 @@ export function ProfileBadges({
       </p>
       <div className="row wrap">
         {values.map((v, i) => {
-          const name = data(v).name
+          const name = editableBadge(v).name
           return (
             <div
               className="badgeItem"
@@ -299,13 +303,18 @@ export function ProfileBadges({
           ) : (
             <select
               aria-label={t('圖示', 'Icon')}
-              value={item.icon || ''}
+              value={existingIcon ? 'existing' : item.icon || ''}
               onChange={(e) => update({ icon: e.target.value || undefined })}
             >
               <option value="">
                 {t('依名稱選擇，找不到時顯示首字', 'Match by name or use first letter')}
               </option>
-              {[...catalog.keys()].map((k) => (
+              {existingIcon && (
+                <option hidden disabled value="existing">
+                  {t('原有圖示', 'Existing icon')}
+                </option>
+              )}
+              {[...presets.keys()].map((k) => (
                 <option key={k} value={k}>
                   {displayName(k)}
                 </option>
