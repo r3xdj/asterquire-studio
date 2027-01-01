@@ -16,7 +16,6 @@ export const commands = {
     'start',
     'status',
     'check',
-    'later',
     'skip',
     'unskip',
     'toggle',

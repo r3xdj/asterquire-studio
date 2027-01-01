@@ -291,7 +291,7 @@ Keep the current site and complete Studio data directory together. Reopen the sa
 
 ## Compatibility, updates and removal
 
-| Studio 0.3.0-beta | Project requirement |
+| Studio 0.3.1-beta | Project requirement |
 | --- | --- |
 | Theme version | `asterquire.version` in `package.json` from `0.1.0-beta` up to but excluding `0.3.0-0` |
 | Protocol and content | `asterquire.theme` and `asterquire.format` both `1` with matching required files and `src/content.config.ts` |
@@ -299,7 +299,7 @@ Keep the current site and complete Studio data directory together. Reopen the sa
 
 **Theme upgrades** are independent of Studio. Make a separate backup. Restart Studio, inspect the existing site and choose **Create a site or update a theme → Update or restore**. Point to a clean checkout pinned to the new revision. Click **Review changes**. Check the commit, settings and file lists. Move custom work into overrides and resolve conflicts before **Back up and apply locally**. Use **Restore last backup** to undo the most recent upgrade, or quit Studio and run `node scripts/theme.mjs rollback` in the site. Restoration stops on conflicting edits. Reinstall site dependencies, check, build and preview before committing.
 
-**Studio updates** appear under the star at the top left. View the installed version and release notes or check for updates now. Studio checks GitHub Releases once at launch, even before sign-in. Beta builds include newer prereleases. Choose **Remind me tomorrow** or **Ignore this version**. The latter persists across restarts and allows reminders for later releases. You can still check manually and choose **Undo ignore**.
+**Studio updates** appear under the star at the top left. View the installed version and release notes or check for updates now. Studio checks GitHub Releases once at launch, even before sign-in. Beta builds include newer prereleases. Expand **Release notes** for formatted changes. Viewing or closing the notice keeps reminders on for the next launch. If GitHub is unavailable, Studio labels the last known update. Only **Ignore this version** stops reminders for that release. Later versions still trigger a notice. You can still check manually and choose **Undo ignore**.
 
 - Windows x64 NSIS and Linux x64 AppImage installations can opt into downloads of matching assets with GitHub SHA-256 digests. Studio verifies and caches the file only. A digest from the same host cannot independently establish publisher identity. Verify the source and publisher, save, quit and install manually. Use the original package manager for pacman, deb or rpm updates and removal.
 - To upgrade or roll back a source installation, clone Studio in a fresh folder, run `git checkout --detach COMMIT` with a verified revision and repeat dependency installation. For packages, use a trusted compatible earlier build. If the older app cannot read newer formats, preserve current data and use a separate copy of the pre-upgrade backup.

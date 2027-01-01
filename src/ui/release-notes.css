@@ -1,0 +1,41 @@
+.releaseDetails {
+  margin-bottom: 12px;
+}
+.releaseDetails summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+.releaseNotes {
+  margin: 8px 0 12px;
+  max-height: min(360px, 42vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  line-height: 1.55;
+  font-size: 14px;
+  user-select: text;
+}
+.updateReminder .releaseNotes {
+  max-height: min(220px, 32vh);
+}
+.releaseNotes :is(h1, h2, h3, h4, h5, h6) {
+  font-size: 1.08em;
+  line-height: 1.35;
+  margin: 1em 0 .4em;
+}
+.releaseNotes h1 { font-size: 1.2em; }
+.releaseNotes :is(p, ul, ol, pre, blockquote, table) { margin: .6em 0; }
+.releaseNotes :is(ul, ol) { padding-left: 1.5em; }
+.releaseNotes li + li { margin-top: .3em; }
+.releaseNotes > :first-child { margin-top: 0; }
+.releaseNotes > :last-child { margin-bottom: 0; }
+.releaseNotes blockquote { padding-left: .8em; border-left: 3px solid var(--accent); }
+.releaseNotes a[href] { color: var(--accent); text-decoration: underline; }
+.releaseNotes code { font-size: .93em; background: var(--side); padding: .1em .25em; }
+.releaseNotes pre { white-space: pre-wrap; }
+.releaseNotes :is(th, td) { border: 1px solid var(--line); padding: .25em .4em; }
+.releaseNotes table { border-collapse: collapse; }

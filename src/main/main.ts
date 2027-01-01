@@ -10,6 +10,7 @@ import { DesktopScale } from './display'
 import { reportURL, type Monitor } from './deployment'
 import { shell } from 'electron'
 import { Updates, type Install } from './updates'
+import { releaseLink } from '../shared/release-link'
 import { profileBackup, writeSettings } from './profile'
 import { retention } from './retention'
 import { StateSync } from './sync'
@@ -382,8 +383,10 @@ async function execute<K extends keyof Input>(key: K, payload: unknown) {
     const file = path.join(app.getPath('userData'), 'last.json')
     return fs.existsSync(file) ? JSON.parse(read(file)).root : ''
   }
-  if (key === 'browse' && arg === 'https://github.com/r3xdj/astro-theme-asterquire')
-    return shell.openExternal(arg)
+  if (key === 'browse') {
+    const link = releaseLink(arg)
+    if (link) return shell.openExternal(link)
+  }
   if (key === 'starter') {
     if (busy || practice || workspace) throw Error('請先儲存並重啟工作室，再於連接頁管理主題')
     busy = true

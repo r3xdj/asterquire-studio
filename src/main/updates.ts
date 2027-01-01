@@ -55,7 +55,7 @@ export function selectRelease(rows: unknown, current: string, install: Install, 
       {
         version,
         url: root + '/tag/' + tag,
-        notes: (body || '').slice(0, 5000),
+        notes: (body || '').slice(0, 65_536),
         // Keep DMG downloads in the browser so macOS handles first-open checks.
         installerReady: files.length === 1,
         file: install !== 'dmg' && files.length === 1 ? files[0] : undefined,
@@ -125,16 +125,16 @@ export async function cacheAsset(file: FileInfo, folder: string, request = fetch
 const settings = z.object({
   schema: z.literal(1),
   skip: z.string(),
-  snooze: z.number(),
-  // Older preferences used a global deadline. Respect it until it expires.
-  snoozeVersion: z.string().default(''),
+  // Read older files but never carry an old deferral into the next launch.
+  snooze: z.number().transform(() => 0),
+  lastAvailable: z.string().default(''),
   automatic: z.boolean(),
 })
 export type Action =
-  'start' | 'status' | 'check' | 'later' | 'skip' | 'unskip' | 'toggle' | 'download' | 'show' | 'open'
+  'start' | 'status' | 'check' | 'skip' | 'unskip' | 'toggle' | 'download' | 'show' | 'open'
 export class Updates {
   private latest?: ReturnType<typeof selectRelease>
-  private options = { schema: 1 as const, skip: '', snooze: 0, snoozeVersion: '', automatic: false }
+  private options = { schema: 1 as const, skip: '', snooze: 0, lastAvailable: '', automatic: false }
   private state = 'unchecked'
   private downloaded = ''
   private busy = false
@@ -183,12 +183,15 @@ export class Updates {
     }
   }
   snapshot() {
-    const available = this.latest
     const ignored = semver.valid(this.options.skip)
-    const snoozed =
-      !!available &&
-      this.options.snooze > Date.now() &&
-      (!this.options.snoozeVersion || available.version === this.options.snoozeVersion)
+    // A cached version can remind, but it cannot supply a download or a URL.
+    const version = semver.valid(this.options.lastAvailable)
+    const cached = !this.latest && ['rate', 'offline'].includes(this.state) &&
+      version && semver.gt(version, this.current) &&
+      (!semver.prerelease(version) || semver.prerelease(this.current))
+      ? { version, url: root + '/tag/v' + version, installerReady: false, file: undefined, notes: '' }
+      : undefined
+    const available = this.latest ?? cached
     return {
       current: this.current,
       install: this.install,
@@ -198,14 +201,13 @@ export class Updates {
       readOnly: this.readOnly,
       automatic: this.options.automatic,
       ignored,
-      snoozed,
+      cached: !!cached,
       downloaded: !!this.downloaded,
       busy: this.busy,
       notify:
         !!available &&
-        (this.install !== 'dmg' || available.installerReady) &&
-        available.version !== ignored &&
-        !snoozed,
+        (this.install !== 'dmg' || available.installerReady || !!cached) &&
+        available.version !== ignored,
     }
   }
   async run(action: Action, open: (url: string) => Promise<void>, show: (p: string) => void) {
@@ -234,6 +236,16 @@ export class Updates {
           )
             this.downloaded = ''
           this.latest = result
+          const lastAvailable = result && (this.install !== 'dmg' || result.installerReady)
+            ? result.version : ''
+          if (!this.readOnly && this.options.lastAvailable !== lastAvailable) {
+            try {
+              this.save({ lastAvailable })
+            } catch {
+              // A read-only profile must not suppress a successful check.
+              this.readOnly = true
+            }
+          }
           this.state = !result
             ? 'current'
             : this.downloaded
@@ -249,17 +261,14 @@ export class Updates {
           )
             await this.download()
         }
-      } else if (action === 'later' && this.latest) {
-        const tomorrow = new Date()
-        tomorrow.setHours(24, 0, 0, 0)
-        this.save({ snooze: tomorrow.getTime(), snoozeVersion: this.latest.version })
-      } else if (action === 'skip' && this.latest)
-        this.save({ skip: this.latest.version, snooze: 0, snoozeVersion: '' })
-      else if (action === 'unskip') this.save({ skip: '' })
+      } else if (action === 'skip') {
+        const available = this.snapshot().available
+        if (available) this.save({ skip: available.version })
+      } else if (action === 'unskip') this.save({ skip: '' })
       else if (action === 'toggle') this.save({ automatic: !this.options.automatic })
       else if (action === 'download') await this.download()
       else if (action === 'show' && this.downloaded) show(this.downloaded)
-      else if (action === 'open') await open(this.latest?.url || root)
+      else if (action === 'open') await open(this.snapshot().available?.url || root)
     } catch {
       this.state = ['start', 'check'].includes(action) ? 'offline' : 'error'
     } finally {

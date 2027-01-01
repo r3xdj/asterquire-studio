@@ -1,7 +1,7 @@
 {
   "name": "asterquire-studio",
   "private": true,
-  "version": "0.3.0-beta",
+  "version": "0.3.1-beta",
   "scripts": {
     "build": "node scripts/build.mjs",
     "manual": "node scripts/manual.mjs",

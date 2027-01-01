@@ -1,8 +1,10 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { BellRing, ExternalLink, X } from 'lucide-react'
 import type { Results, Input } from '../shared/api'
 import { api } from './studio'
 import { isEnglish } from './i18n'
+import { renderReleaseNotes } from './release-markdown'
+import './release-notes.css'
 const t = (zh: string, en: string) => (isEnglish() ? en : zh)
 let snapshot: Results['updates'] | undefined
 const listeners = new Set<() => void>()
@@ -42,6 +44,30 @@ function watchLanguage(update: () => void) {
   observer.observe(document.documentElement, { attributeFilter: ['lang'] })
   return () => observer.disconnect()
 }
+function ReleaseNotes({ text }: { text: string }) {
+  const html = useMemo(() => renderReleaseNotes(text), [text])
+  const [failed, setFailed] = useState(false)
+  return (
+    <>
+      <div
+        className="releaseNotes"
+        role="region"
+        aria-label={t('更新內容', 'Release notes')}
+        tabIndex={0}
+        onClick={(event) => {
+          const link = (event.target as Element).closest('a[href]')
+          if (!link) return
+          event.preventDefault()
+          setFailed(false)
+          void api('browse', link.getAttribute('href')!).catch(() => setFailed(true))
+        }}
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+      {failed && <p role="alert">{t('無法開啟瀏覽器', 'Could not open your browser.')}</p>}
+    </>
+  )
+}
+
 export function UpdateReminder() {
   const state = useUpdates()
   const [hidden, hide] = useState(false)
@@ -97,6 +123,15 @@ export function UpdateReminder() {
             ? t('安裝檔尚未上架', 'Installer pending')
             : t('不會自動安裝', 'Manual installation only')}
       </p>
+      {state.cached && (
+        <p>{t('暫時無法連線，顯示上次查到的版本。', 'Offline. Showing the last known update.')}</p>
+      )}
+      {state.available.notes.trim() && (
+        <details className="releaseDetails">
+          <summary>{t('更新內容', 'Release notes')}</summary>
+          <ReleaseNotes text={state.available.notes} />
+        </details>
+      )}
       {state.readOnly && (
         <p>
           {t(
@@ -120,8 +155,8 @@ export function UpdateReminder() {
         </button>
         {!state.readOnly && (
           <>
-            <button type="button" disabled={state.busy} onClick={() => void run('later')}>
-              {t('明天提醒', 'Remind me tomorrow')}
+            <button type="button" disabled={state.busy} onClick={() => hide(true)}>
+              {t('下次啟動提醒', 'Remind on next launch')}
             </button>
             <button type="button" disabled={state.busy} onClick={() => void run('skip')}>
               {t('忽略此版本', 'Ignore this version')}
@@ -181,19 +216,8 @@ export function UpdatePanel() {
       {available && (
         <>
           <h4>v{available.version}</h4>
-          <div
-            style={{
-              whiteSpace: 'pre-wrap',
-              maxHeight: 145,
-              overflow: 'auto',
-              overflowWrap: 'anywhere',
-            }}
-          >
-            {available.notes}
-          </div>
-          {state?.snoozed && (
-            <p>{t('將於明天開啟工作室時再次提醒。', 'Reminder deferred until tomorrow’s launch.')}</p>
-          )}
+          {available.notes.trim() && <ReleaseNotes text={available.notes} />}
+          {state?.cached && <p>{t('上次查到的版本', 'Last known update')}</p>}
           {state && !state.readOnly && available.version !== state.ignored && (
             <button type="button" onClick={() => void run('skip')}>
               {t('忽略此版本', 'Ignore this version')}

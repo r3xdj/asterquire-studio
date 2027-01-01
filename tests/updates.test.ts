@@ -5,6 +5,7 @@ import path from 'node:path'
 import fs from 'node:fs'
 import { randomBytes, createHash } from 'node:crypto'
 import { selectRelease, Updates } from '../src/main/updates'
+import { renderReleaseNotes } from '../src/ui/release-markdown'
 import { catalog, describeBadge, domains, tools } from '../src/shared/profile-icons'
 import { about } from '../src/shared/blog-v1'
 
@@ -28,6 +29,34 @@ function publish(version: string) {
     ],
   }
 }
+test('Release notes render both languages, formatting and trusted links without loading images', () => {
+  const url = 'https://github.com/r3xdj/asterquire-studio/releases'
+  const body = [
+    '## News',
+    '',
+    '> [!IMPORTANT]',
+    '> **Read first**',
+    '',
+    '- [Open](' + url + ')',
+    '- `npm ci`',
+    '',
+    '![Image](https://example.org/image.png)',
+    '<b>text</b> [other](https://example.org/)',
+    '',
+    'text '.repeat(1024),
+    '## 更新內容',
+  ].join('\n')
+  const update = selectRelease([{ ...publish('0.2.0-beta'), body }], baseline, 'windows', 'x64')
+  const html = renderReleaseNotes(update!.notes)
+  assert.match(html, /<h2>News<\/h2>/)
+  assert.match(html, /<strong>IMPORTANT<\/strong>/)
+  assert.match(html, /<strong>Read first<\/strong>/)
+  assert.match(html, /<li><a href="https:\/\/github.com\/r3xdj\/asterquire-studio\/releases"/)
+  assert.match(html, /<code>npm ci<\/code>/)
+  assert.match(html, /<h2>更新內容<\/h2>/)
+  assert.doesNotMatch(html, /<img|<b>|example\.org/)
+})
+
 test('Channel, order, release ownership, architecture and staged availability', () => {
   const stable = publish('0.1.0'),
     next = publish('0.1.1-beta.10')
@@ -191,41 +220,45 @@ test('Launch checks once, ignores only the chosen version and keeps manual relea
   assert.equal(fs.existsSync(path.join(dir, 'updates')), false)
 })
 
-test('Tomorrow is the next local day, scoped to one release across restarts', async (ctx) => {
-  const dir = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'updates-snooze-'))
+test('Viewing keeps reminders on across restarts, including when GitHub is unavailable', async (ctx) => {
+  const dir = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'updates-view-'))
   ctx.after(() => fs.rmSync(dir, { recursive: true, force: true }))
-  ctx.mock.timers.enable({ apis: ['Date'], now: new Date(2025, 0, 5, 23, 59, 30) })
+  const prefs = path.join(dir, 'updates.json')
+  fs.writeFileSync(prefs, JSON.stringify({
+    schema: 1, skip: '', snooze: Date.now() + 86_400_000, automatic: false,
+  }))
   const rows = [publish('0.2.0-beta.1')]
-  const restart = () => {
-    const client = new Updates(dir, baseline, 'source', 'x64', async () => Response.json(rows))
-    return (action: Parameters<Updates['run']>[0]) =>
-      client.run(
-        action,
-        async () => assert.fail(),
-        () => assert.fail(),
-      )
+  let status = 200
+  const open = async (url: string) =>
+    assert.equal(url, 'https://github.com/r3xdj/asterquire-studio/releases/tag/v0.2.0-beta.1')
+  const restart = (current = baseline) => {
+    const client = new Updates(dir, current, 'windows', 'x64', async () =>
+      status === 200 ? Response.json(rows) : new Response(null, { status }))
+    return (action: Parameters<Updates['run']>[0]) => client.run(action, open, () => assert.fail())
   }
   const launch = restart()
-  await launch('start')
-  assert.equal((await launch('later')).notify, false)
-  const deferred = await restart()('start')
-  assert.equal(deferred.snoozed, true)
-  assert.equal(deferred.notify, false)
+  assert.ok((await launch('start')).notify)
+  assert.ok((await launch('open')).notify)
+  assert.ok((await restart()('start')).notify)
+  status = 503
+  const offline = restart()
+  const known = await offline('start')
+  assert.ok(known.notify && known.cached)
+  assert.equal(known.available?.file, undefined)
+  await offline('open')
+  assert.equal((await restart('0.2.0-beta.1')('start')).notify, false)
+  status = 429
+  assert.ok((await restart()('start')).notify)
+  await offline('skip')
+  assert.equal((await restart()('start')).notify, false)
+  status = 200
+  assert.equal((await restart()('start')).notify, false)
   rows.push(publish('0.2.0-beta.2'))
   assert.ok((await restart()('start')).notify)
-  rows.pop()
-  ctx.mock.timers.tick(30_000)
-  assert.ok((await restart()('start')).notify)
-  const prefs = path.join(dir, 'updates.json')
-  fs.writeFileSync(prefs, JSON.stringify({ schema: 0, skipped: 'v0.2.0-beta.1' }))
+  rows.length = 0
   assert.equal((await restart()('start')).notify, false)
-  fs.writeFileSync(
-    prefs,
-    JSON.stringify({ schema: 1, skip: '', snooze: Date.now() + 500, automatic: false }),
-  )
+  status = 503
   assert.equal((await restart()('start')).notify, false)
-  ctx.mock.timers.tick(500)
-  assert.ok((await restart()('start')).notify)
 })
 
 test('Profile catalog and custom badges survive schema round trips', () => {

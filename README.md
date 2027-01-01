@@ -8,26 +8,26 @@ Asterquire Studio is the dedicated desktop editor for [Asterquire Theme](https:/
 
 ## Download and install
 
-**[v0.3.0-beta](https://github.com/r3xdj/asterquire-studio/releases/tag/v0.3.0-beta)** · Choose one installer. [Verify the file](#verify-the-file) before running the steps below in your download folder. Already installed? Go to [first launch](#first-launch) or [create or connect a site](#create-or-connect-a-site).
+**[v0.3.1-beta](https://github.com/r3xdj/asterquire-studio/releases/tag/v0.3.1-beta)** · Choose one installer. [Verify the file](#verify-the-file) before running the steps below in your download folder. Already installed? Go to [first launch](#first-launch) or [create or connect a site](#create-or-connect-a-site).
 
 | Platform | Download | Install and launch |
 | --- | --- | --- |
-| Windows x64 | [Setup.exe](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.0-beta/Asterquire-Studio-0.3.0-beta-windows-x64-setup.exe) | Run the installer, then open Studio from the Start menu. |
-| macOS · Apple Silicon | [DMG](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.0-beta/Asterquire-Studio-0.3.0-beta-macos-arm64.dmg) | Open the DMG, drag Studio to Applications, eject the image and launch Studio from Applications. |
-| Arch / CachyOS | [pkg.tar.zst](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.0-beta/Asterquire-Studio-0.3.0-beta-linux-x64.pkg.tar.zst) | `sudo pacman -U ./Asterquire-Studio-0.3.0-beta-linux-x64.pkg.tar.zst` |
-| Debian / Ubuntu | [DEB](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.0-beta/Asterquire-Studio-0.3.0-beta-linux-x64.deb) | `sudo apt install ./Asterquire-Studio-0.3.0-beta-linux-x64.deb` |
-| Fedora | [RPM](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.0-beta/Asterquire-Studio-0.3.0-beta-linux-x64.rpm) | `sudo dnf install ./Asterquire-Studio-0.3.0-beta-linux-x64.rpm` |
-| Other Linux x64 | [AppImage](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.0-beta/Asterquire-Studio-0.3.0-beta-linux-x64.AppImage) | `chmod +x ./Asterquire-Studio-0.3.0-beta-linux-x64.AppImage` then `./Asterquire-Studio-0.3.0-beta-linux-x64.AppImage` |
+| Windows x64 | [Setup.exe](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.1-beta/Asterquire-Studio-0.3.1-beta-windows-x64-setup.exe) | Run the installer, then open Studio from the Start menu. |
+| macOS · Apple Silicon | [DMG](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.1-beta/Asterquire-Studio-0.3.1-beta-macos-arm64.dmg) | Open the DMG, drag Studio to Applications, eject the image and launch Studio from Applications. |
+| Arch / CachyOS | [pkg.tar.zst](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.1-beta/Asterquire-Studio-0.3.1-beta-linux-x64.pkg.tar.zst) | `sudo pacman -U ./Asterquire-Studio-0.3.1-beta-linux-x64.pkg.tar.zst` |
+| Debian / Ubuntu | [DEB](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.1-beta/Asterquire-Studio-0.3.1-beta-linux-x64.deb) | `sudo apt install ./Asterquire-Studio-0.3.1-beta-linux-x64.deb` |
+| Fedora | [RPM](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.1-beta/Asterquire-Studio-0.3.1-beta-linux-x64.rpm) | `sudo dnf install ./Asterquire-Studio-0.3.1-beta-linux-x64.rpm` |
+| Other Linux x64 | [AppImage](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.1-beta/Asterquire-Studio-0.3.1-beta-linux-x64.AppImage) | `chmod +x ./Asterquire-Studio-0.3.1-beta-linux-x64.AppImage` then `./Asterquire-Studio-0.3.1-beta-linux-x64.AppImage` |
 
 ### Verify the file
 
-Get the checksum list for your platform ([Windows](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.0-beta/SHA256SUMS-windows-x64.txt) · [macOS](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.0-beta/SHA256SUMS-macos-arm64.txt) · [Linux](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.0-beta/SHA256SUMS-linux-x64.txt)). In your download folder, run the command below and compare its full hash with the line for the **same filename**. You only need one installer. Skip the update JSON files.
+Get the checksum list for your platform ([Windows](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.1-beta/SHA256SUMS-windows-x64.txt) · [macOS](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.1-beta/SHA256SUMS-macos-arm64.txt) · [Linux](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.1-beta/SHA256SUMS-linux-x64.txt)). In your download folder, run the command below and compare its full hash with the line for the **same filename**. You only need one installer. Skip the update JSON files.
 
 | Platform | Checksum command |
 | --- | --- |
-| Windows PowerShell | `(Get-FileHash .\Asterquire-Studio-0.3.0-beta-windows-x64-setup.exe -Algorithm SHA256).Hash` |
-| macOS | `shasum -a 256 Asterquire-Studio-0.3.0-beta-macos-arm64.dmg` |
-| Linux x64 | `sha256sum Asterquire-Studio-0.3.0-beta-linux-x64.*` |
+| Windows PowerShell | `(Get-FileHash .\Asterquire-Studio-0.3.1-beta-windows-x64-setup.exe -Algorithm SHA256).Hash` |
+| macOS | `shasum -a 256 Asterquire-Studio-0.3.1-beta-macos-arm64.dmg` |
+| Linux x64 | `sha256sum Asterquire-Studio-0.3.1-beta-linux-x64.*` |
 
 The Windows installer is unsigned. The Mac app is ad hoc signed and has no Apple notarization. If macOS cannot verify the developer, confirm the source and checksum before following the [Mac first-launch guide](docs/MACOS.md#install-and-open-a-dmg). Stop if the checksum differs, the source is unknown or your OS reports damage or malware.
 
@@ -81,7 +81,7 @@ In Studio, choose **English** if needed. Under **Connect a Blog**, select **`my-
 Skip this if you installed the desktop app. Run these commands outside your site folder. On subsequent launches, run `npm start` in `asterquire-studio`.
 
 ```sh
-git clone --branch v0.3.0-beta https://github.com/r3xdj/asterquire-studio.git
+git clone --branch v0.3.1-beta https://github.com/r3xdj/asterquire-studio.git
 cd asterquire-studio
 npm ci --include=optional
 node node_modules/electron/install.js

@@ -8,26 +8,26 @@ Asterquire Studio 是 [Asterquire Theme](https://github.com/r3xdj/astro-theme-as
 
 ## 下載與安裝
 
-**[v0.3.0-beta](https://github.com/r3xdj/asterquire-studio/releases/tag/v0.3.0-beta)** · 選一個安裝檔，在下載目錄先[核對檔案](#核對檔案)，再依下表安裝。已安裝 Studio 的使用者可直接前往[首次設定](#首次設定)或[建立或連接網站](#建立或連接網站)。
+**[v0.3.1-beta](https://github.com/r3xdj/asterquire-studio/releases/tag/v0.3.1-beta)** · 選一個安裝檔，在下載目錄先[核對檔案](#核對檔案)，再依下表安裝。已安裝 Studio 的使用者可直接前往[首次設定](#首次設定)或[建立或連接網站](#建立或連接網站)。
 
 | 系統 | 下載 | 安裝與啟動 |
 | --- | --- | --- |
-| Windows x64 | [Setup.exe](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.0-beta/Asterquire-Studio-0.3.0-beta-windows-x64-setup.exe) | 雙擊安裝檔，依指示完成安裝，再從開始功能表開啟 Studio。 |
-| macOS · Apple 晶片 | [DMG](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.0-beta/Asterquire-Studio-0.3.0-beta-macos-arm64.dmg) | 打開 DMG，將 Studio 拖入「應用程式」，退出映像檔後從「應用程式」啟動。 |
-| Arch / CachyOS | [pkg.tar.zst](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.0-beta/Asterquire-Studio-0.3.0-beta-linux-x64.pkg.tar.zst) | `sudo pacman -U ./Asterquire-Studio-0.3.0-beta-linux-x64.pkg.tar.zst` |
-| Debian / Ubuntu | [DEB](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.0-beta/Asterquire-Studio-0.3.0-beta-linux-x64.deb) | `sudo apt install ./Asterquire-Studio-0.3.0-beta-linux-x64.deb` |
-| Fedora | [RPM](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.0-beta/Asterquire-Studio-0.3.0-beta-linux-x64.rpm) | `sudo dnf install ./Asterquire-Studio-0.3.0-beta-linux-x64.rpm` |
-| 其他 Linux x64 | [AppImage](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.0-beta/Asterquire-Studio-0.3.0-beta-linux-x64.AppImage) | `chmod +x ./Asterquire-Studio-0.3.0-beta-linux-x64.AppImage`，再執行 `./Asterquire-Studio-0.3.0-beta-linux-x64.AppImage` |
+| Windows x64 | [Setup.exe](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.1-beta/Asterquire-Studio-0.3.1-beta-windows-x64-setup.exe) | 雙擊安裝檔，依指示完成安裝，再從開始功能表開啟 Studio。 |
+| macOS · Apple 晶片 | [DMG](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.1-beta/Asterquire-Studio-0.3.1-beta-macos-arm64.dmg) | 打開 DMG，將 Studio 拖入「應用程式」，退出映像檔後從「應用程式」啟動。 |
+| Arch / CachyOS | [pkg.tar.zst](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.1-beta/Asterquire-Studio-0.3.1-beta-linux-x64.pkg.tar.zst) | `sudo pacman -U ./Asterquire-Studio-0.3.1-beta-linux-x64.pkg.tar.zst` |
+| Debian / Ubuntu | [DEB](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.1-beta/Asterquire-Studio-0.3.1-beta-linux-x64.deb) | `sudo apt install ./Asterquire-Studio-0.3.1-beta-linux-x64.deb` |
+| Fedora | [RPM](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.1-beta/Asterquire-Studio-0.3.1-beta-linux-x64.rpm) | `sudo dnf install ./Asterquire-Studio-0.3.1-beta-linux-x64.rpm` |
+| 其他 Linux x64 | [AppImage](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.1-beta/Asterquire-Studio-0.3.1-beta-linux-x64.AppImage) | `chmod +x ./Asterquire-Studio-0.3.1-beta-linux-x64.AppImage`，再執行 `./Asterquire-Studio-0.3.1-beta-linux-x64.AppImage` |
 
 ### 核對檔案
 
-下載同平台的校驗清單（[Windows](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.0-beta/SHA256SUMS-windows-x64.txt) · [macOS](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.0-beta/SHA256SUMS-macos-arm64.txt) · [Linux](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.0-beta/SHA256SUMS-linux-x64.txt)）。在下載目錄執行下表指令，與清單中**同檔名**的完整雜湊比對。Linux 只需選一個安裝檔，不必下載所有格式或更新用的 JSON。
+下載同平台的校驗清單（[Windows](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.1-beta/SHA256SUMS-windows-x64.txt) · [macOS](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.1-beta/SHA256SUMS-macos-arm64.txt) · [Linux](https://github.com/r3xdj/asterquire-studio/releases/download/v0.3.1-beta/SHA256SUMS-linux-x64.txt)）。在下載目錄執行下表指令，與清單中**同檔名**的完整雜湊比對。Linux 只需選一個安裝檔，不必下載所有格式或更新用的 JSON。
 
 | 系統 | 檢查指令 |
 | --- | --- |
-| Windows PowerShell | `(Get-FileHash .\Asterquire-Studio-0.3.0-beta-windows-x64-setup.exe -Algorithm SHA256).Hash` |
-| macOS | `shasum -a 256 Asterquire-Studio-0.3.0-beta-macos-arm64.dmg` |
-| Linux x64 | `sha256sum Asterquire-Studio-0.3.0-beta-linux-x64.*` |
+| Windows PowerShell | `(Get-FileHash .\Asterquire-Studio-0.3.1-beta-windows-x64-setup.exe -Algorithm SHA256).Hash` |
+| macOS | `shasum -a 256 Asterquire-Studio-0.3.1-beta-macos-arm64.dmg` |
+| Linux x64 | `sha256sum Asterquire-Studio-0.3.1-beta-linux-x64.*` |
 
 Windows 安裝程式未簽章，Mac 版採臨時簽章且未經 Apple 公證。若 Mac 無法驗證開發者，請先核對來源和檔案，再依[首次開啟指南](docs/MACOS.md#安裝與首次開啟)操作。校驗不符、來源不明，或系統警告檔案損壞或含惡意軟體時，請停止安裝。
 
@@ -81,7 +81,7 @@ npm ci --include=optional
 已安裝桌面版可跳過。在網站目錄外執行以下指令。下次只需在 `asterquire-studio` 執行 `npm start`。
 
 ```sh
-git clone --branch v0.3.0-beta https://github.com/r3xdj/asterquire-studio.git
+git clone --branch v0.3.1-beta https://github.com/r3xdj/asterquire-studio.git
 cd asterquire-studio
 npm ci --include=optional
 node node_modules/electron/install.js
